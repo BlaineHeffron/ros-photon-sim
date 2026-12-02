@@ -1,0 +1,4 @@
+# Local agent tooling config (machine-specific paths)
+.agent_bus/
+.codex/
+.mcp.json
