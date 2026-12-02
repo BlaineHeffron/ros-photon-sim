@@ -6,8 +6,24 @@ measurement data.
 
 ## Status
 
-No model code yet. This repository currently holds the scope and working rules.
-The model will be written in Rust.
+The emission model core of [docs/model-spec.md](docs/model-spec.md) (Section 9,
+items 2, 3, 4 and 6) is in `src/main.rs`: Eqs. 1-4 and 6, the weighted
+chi-square of Section 4.3, a simplex minimiser, and recovery checks on
+synthetic series. No real data is read yet; file readers and the test driver
+(items 1 and 5) are not written.
+
+## Build and run the checks
+
+Requires a Rust toolchain (stable).
+
+```sh
+cargo fmt --check
+cargo clippy --all-targets -- -D warnings
+cargo test                 # rung selector, minimiser, recovery with truth beta = 0
+cargo run --release        # prints per-replicate recovery for truth beta = 0 and beta = 1
+```
+
+The same three checks run in GitHub Actions (`.github/workflows/ci.yml`).
 
 ## Aim
 
