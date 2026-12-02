@@ -240,14 +240,20 @@ fn fit_medium(d: &Series, s: f64) -> Fit {
     fit_with(d, s, &starts, |v, _| medium(d, v))
 }
 
+/// F, A, T_e and t0 in full precision, so that every statistic can be recomputed from the
+/// record; a value on a bound is marked.
 fn medium_params(f: &Fit) -> String {
+    let b = |v: f64| match v == 0.0 {
+        true => format!("{v} (on bound)"),
+        false => format!("{v}"),
+    };
     let v = &f.v;
     format!(
         "F = {}, A = {}, T_e = {} h, t0 = {} h",
-        on(v[0], &[0.0]),
-        on(v[1], &[0.0]),
-        num(v[2]),
-        on(v[3], &[0.0])
+        b(v[0]),
+        b(v[1]),
+        v[2],
+        b(v[3])
     )
 }
 
@@ -1283,16 +1289,10 @@ mod tests {
             t0: f.v[3],
             s: 0.0,
         };
-        let r: Vec<f64> = d
-            .sec
-            .iter()
-            .zip(&d.y)
-            .map(|(s, y)| {
-                let c = s.iter().map(|&(j, _)| f.v[0] + f.v[1] * ell(mid(j), &fit));
-                let c = c.sum::<f64>() / s.len() as f64;
-                (y - c) / c
-            })
-            .collect();
+        let c = means(&d, |j, _| f.v[0] + f.v[1] * ell(mid(j), &fit));
+        // the calibration is weighted at s = 0.05, not at the raised s nor at T1's 0.02
+        assert!(near(f.chi2, chi2(&d, Some(&c), S_SYS), 1e-12));
+        let r: Vec<f64> = c.iter().zip(&d.y).map(|(c, y)| (y - c) / c).collect();
         let want = (r.iter().map(|r| r * r).sum::<f64>() / r.len() as f64).sqrt();
         assert!(
             rms > 0.05 && near(rms, want, 1e-12) && fx.s == rms,
@@ -1680,6 +1680,13 @@ mod tests {
         f[9..].fill(vec![100.0; 600]);
         let r = t7(&f);
         assert!(r.v == NotComputable && r.stats[0].1.is_err());
+        // six files with p = 1, five with p = 2, one without a jump: the median is 1 or 2
+        // depending on the missing p, so whether it is >= 1.7 is unknown (A1.21)
+        let mut f: Vec<_> = (0..11)
+            .map(|i| power_file(5000.0, if i < 6 { 1.0 } else { 2.0 }))
+            .collect();
+        f.push(vec![100.0; 600]);
+        assert_eq!(t7(&f).v, NotComputable);
         // an exponential decay is acceptable to the exponential fit: a fail
         let e: Vec<f64> = (0..600)
             .map(|k| {
@@ -1793,7 +1800,8 @@ mod tests {
             shape: Shape {
                 mu0: 0.4,
                 kappa: 0.5,
-                c_mu: if i > 0 { c_mu } else { 0.0 },
+                // half in step 2, so that T9 (ii) must read step 1
+                c_mu: [0.0, c_mu, 0.5 * c_mu][i],
                 beta: if i == 2 { beta } else { 0.0 },
             },
             fits: [
@@ -1849,15 +1857,16 @@ mod tests {
     }
 
     /// An ascorbate file with t_inj = 10 h: 600 cps up to 9.5 h, `before` cps from 9.5 h to
-    /// 10 h, a zero block of 200 s, 1000 cps up to 10.5 h, then `after` cps. Five zeros at
-    /// 2 h are not a block.
+    /// 10 h, a zero block of 200 s, 1000 cps up to 10.5 h, `after` cps up to 11 h, then
+    /// `after` + 500. Five zeros at 2 h are not a block.
     fn asc_file(before: f64, after: f64) -> Rec {
         rec(50_000, |j| match j {
             7200..7205 | 36_000..36_200 => 0.0,
             ..7200 | 7205..34_200 => 600.0,
             34_200..36_000 => before,
             36_200..37_800 => 1000.0,
-            _ => after,
+            37_800..39_600 => after,
+            _ => after + 500.0,
         })
     }
 
@@ -2079,13 +2088,13 @@ mod tests {
         assert!(!ls[0].l1_earns);
         // the run-a fit with c_mu and beta free: shape of four, three nuisances
         assert_eq!(beta.expect("the fit of T9 (iv)").v.len(), 7);
-        // ladder k calibrates on run k: its L0 calibration fit is the L0 fit to run k
-        for (k, l) in ls.iter().enumerate() {
-            assert_eq!(
-                l.steps[0].fits[0].v,
-                calibrate(&series[k], L0, &TRUTH_FIXED).v,
-                "{k}"
-            );
+        // ladder k calibrates on run k and holds out the other two in order: its L0 step is
+        // the L0 step scored on [k, then the others in file order]
+        for (l, o) in ls.iter().zip([[0, 1, 2], [1, 0, 2], [2, 0, 1]]) {
+            let s = score(&o.map(|k| series[k].clone()), L0, &TRUTH_FIXED);
+            for (a, b) in l.steps[0].fits.iter().zip(&s.fits) {
+                assert_eq!(a.v, b.v, "{o:?}");
+            }
         }
     }
 
