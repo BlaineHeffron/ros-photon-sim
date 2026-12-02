@@ -15,7 +15,7 @@ const RULE_DROP: f64 = 9.0;
 
 /// Shape parameters shared by all runs (Section 2.3). Labels from the spec:
 /// mu0 (h^-1) supported, kappa speculative, c_mu speculative, beta speculative.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy)]
 struct Shape {
     mu0: f64,
     kappa: f64,
@@ -43,7 +43,7 @@ struct Fixed {
 
 /// Rung selector (Section 4.1): which of c_mu and beta are free.
 /// A pinned parameter takes its null value 0.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy)]
 struct Rung {
     c_mu: bool,
     beta: bool,
@@ -333,8 +333,11 @@ fn synth(s: &Shape, n: &Nuisance, x: &Fixed, depth: f64, rng: &mut StdRng) -> Se
 /// Standard deviation of the synthetic oxygen fluctuation (synthetic choice).
 const O_SD: f64 = 0.1;
 
-/// Synthetic truth. Every value here is an arbitrary synthetic choice, not taken
-/// from data or literature, except c_mu = 0.9 and the beta values (task acceptance).
+/// Synthetic truth. c_mu = 0.9 and the beta values are set by the task. The other
+/// values were chosen so that magnitudes resemble the summary numbers quoted in spec
+/// Section A (floor near 100 cps, net peaks near 1000-1700 cps, start level of run c
+/// near 1500 cps, drop near 12-13 h); no dataset file was read and nothing was fitted.
+/// T_e, t0, mu0, kappa, the oxygen dip depths and O_SD are arbitrary.
 const TRUTH_FIXED: Fixed = Fixed {
     f: 100.0,
     t_e: 2.0,
