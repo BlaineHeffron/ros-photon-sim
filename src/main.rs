@@ -113,7 +113,7 @@ fn growth(t: f64, s: &Shape, t_half: f64) -> (f64, f64) {
         }
     }
     let u = 0.5 * (lo + hi);
-    (u, (1.0 + k) * (1.0 - u) / (1.0 + k - u))
+    (u, (1.0 + k) * (1.0 - u) / (k + (1.0 - u)))
 }
 
 /// Expected count rate C_r(t) in cps.
@@ -126,15 +126,18 @@ fn rate(t: f64, o: f64, s: &Shape, n: &Nuisance, x: &Fixed) -> f64 {
 
 /// Weighted chi-square of Section 4.3, var_i = C_i/live_i + (s C_i)^2, with C_i the
 /// model rate. Infinite outside the parameter domain (mu0 > 0, kappa >= 0,
-/// 0 <= c_mu <= 1, C > 0) so that the simplex search rejects the point.
+/// 0 <= c_mu <= 1, A >= 0, G >= 0, C finite and > 0) so that the simplex search
+/// rejects the point. A and G are count rates (Section 2.3); a negative G would
+/// let rung L0 fall, which Section 4.1 excludes.
 fn chi2(d: &Series, s: &Shape, n: &Nuisance, x: &Fixed) -> f64 {
-    if !(s.mu0 > 0.0 && s.kappa >= 0.0 && (0.0..=1.0).contains(&s.c_mu)) {
+    if !(s.mu0 > 0.0 && s.kappa >= 0.0 && (0.0..=1.0).contains(&s.c_mu) && n.a >= 0.0 && n.g >= 0.0)
+    {
         return f64::INFINITY;
     }
     let mut sum = 0.0;
     for i in 0..d.t.len() {
         let c = rate(d.t[i], d.o[i], s, n, x);
-        if c.is_nan() || c <= 0.0 {
+        if !c.is_finite() || c <= 0.0 {
             return f64::INFINITY;
         }
         sum += (d.y[i] - c).powi(2) / (c / d.live[i] + (S_SYS * c).powi(2));
@@ -211,9 +214,9 @@ fn minimise(f: impl Fn(&[f64]) -> f64, starts: &[Vec<f64>]) -> (Vec<f64>, f64) {
 /// A from the first bin, G from the largest bin, t_half at the quartiles of the span.
 fn nuisance_starts(d: &Series, x: &Fixed) -> Vec<[f64; 3]> {
     let (t0, t1) = (d.t[0], d.t[d.t.len() - 1]);
-    let g = d.y.iter().cloned().fold(f64::MIN, f64::max) - x.f;
+    let g = (d.y.iter().cloned().fold(f64::MIN, f64::max) - x.f).max(0.0);
     [0.25, 0.5, 0.75]
-        .map(|q| [d.y[0] - x.f, g, t0 + q * (t1 - t0)])
+        .map(|q| [(d.y[0] - x.f).max(0.0), g, t0 + q * (t1 - t0)])
         .to_vec()
 }
 
@@ -427,6 +430,66 @@ mod tests {
         let (s, n) = split(&[0.4, 0.5, 0.9, 100.0, 1000.0, 12.0], L1);
         assert_eq!((s.c_mu, s.beta), (0.9, 0.0));
         assert_eq!(n.t_half, 12.0);
+        let (s, n) = split(
+            &[0.4, 0.5, 0.9, 1.0, 100.0, 1000.0, 12.0],
+            Rung { beta: true, ..L1 },
+        );
+        assert_eq!((s.c_mu, s.beta, n.t_half), (0.9, 1.0, 12.0));
+        let (s, n) = split(
+            &[0.4, 0.5, 1.0, 100.0, 1000.0, 12.0],
+            Rung { beta: true, ..L0 },
+        );
+        assert_eq!((s.c_mu, s.beta, n.a), (0.0, 1.0, 100.0));
+    }
+
+    fn close(a: f64, b: f64) -> bool {
+        (a - b).abs() <= 1e-9 * b.abs().max(1.0)
+    }
+
+    #[test]
+    fn growth_matches_eq3_by_hand() {
+        let s = |kappa| split(&[0.4, kappa, 0.0, 0.0, 0.0], L0).0;
+        assert!(close(growth(12.0, &s(0.5), 12.0).0, 0.5));
+        let (u, phi) = growth(10.0, &s(0.0), 12.0); // kappa = 0: exponential before arrest
+        assert!(close(u, 0.5 * (-0.8f64).exp()) && close(phi, 1.0));
+        assert_eq!(growth(14.0, &s(0.0), 12.0), (1.0, 0.0));
+        assert_eq!(growth(14.0, &s(1e-17), 12.0), (1.0, 0.0)); // no 0/0 past arrest
+        let ((u, phi), h) = (growth(12.5, &s(0.5), 12.0), 1e-4);
+        let du =
+            (growth(12.5 + h, &s(0.5), 12.0).0 - growth(12.5 - h, &s(0.5), 12.0).0) / (2.0 * h);
+        assert!((du - 0.4 * u * phi).abs() < 1e-7, "{du} {}", 0.4 * u * phi);
+    }
+
+    #[test]
+    fn rate_matches_eqs_1_2_6_by_hand() {
+        // F = 100, T_e = 2, t0 = 0.25; kappa = 1 at t = t_half gives u = 1/2, phi = 2/3,
+        // so sigma = 300 * 0.5 * (0.4 + 0.6 * 2/3) * 0.5^2 = 30 at o = 0.5, beta = 2.
+        let v = |t_half| [0.4, 1.0, 0.6, 2.0, 20.0, 300.0, t_half];
+        let c = |t: f64| {
+            let (s, n) = split(&v(t), Rung { beta: true, ..L1 });
+            rate(t, 0.5, &s, &n, &TRUTH_FIXED)
+        };
+        assert!(close(c(0.5), 100.0 + 20.0 + 30.0)); // l(t_ref) = 1
+        let ell = (1.0f64 + 2.0 / 1.75).ln() / (1.0f64 + 2.0 / 0.75).ln(); // l(1.5 h)
+        assert!(close(c(1.5), 100.0 + 20.0 * ell + 30.0));
+    }
+
+    #[test]
+    fn chi2_and_rule_by_hand() {
+        let d = Series {
+            t: vec![0.5],
+            y: vec![110.0],
+            live: vec![1.0],
+            o: vec![1.0],
+        };
+        let (s, n) = split(&[0.4, 1.0, 0.0, 0.0, 0.5], L0); // C = F = 100
+        let x = &TRUTH_FIXED;
+        assert!(close(chi2(&d, &s, &n, x), 100.0 / 125.0)); // var = 100/1 + (0.05 * 100)^2
+        assert!(chi2(&d, &s, &Nuisance { g: -1.0, ..n }, x).is_infinite());
+        assert!(chi2(&d, &s, &Nuisance { a: -1.0, ..n }, x).is_infinite());
+        assert!(chi2(&d, &Shape { c_mu: 1.1, ..s }, &n, x).is_infinite());
+        assert!(!earns([45.5, 45.51], [50.0, 50.0]) && earns([45.5, 45.5], [50.0, 50.0]));
+        assert!(!earns([30.0, 51.0], [50.0, 50.0]));
     }
 
     #[test]
