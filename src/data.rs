@@ -64,19 +64,11 @@ pub struct Tally {
     pub skipped: usize,
 }
 
-/// Applies the exclusions of Section 5.4 to counts y in 1 s bins and bins the rest
-/// into windows of step seconds (300 or 3600) aligned to the file start. settle
-/// removes the first 0.5 h (files recorded in the bioreactor vessel). A window is kept
-/// if at least 80 % of its step seconds survive; seconds past the end of the file do
-/// not survive. Returns per kept window its nominal centre (h), the mean rate over its
-/// surviving seconds (cps) and those seconds, each with ln o (Section 5.5): o is the pO2
-/// reading at its centre by `oxygen` (po2 = probe times in h, values), or 1 without a probe.
-pub fn bin(
-    y: &[f64],
-    step: usize,
-    settle: bool,
-    po2: Option<(&[f64], &[f64])>,
-) -> Result<(Series, Tally), String> {
+/// The exclusions of Section 5.4 on counts y in 1 s bins: true for each removed second.
+/// The zero-block and spike rules always apply; settle also removes the first 0.5 h
+/// (files recorded in the bioreactor vessel). Rules are evaluated independently on the
+/// raw series (A1.16).
+pub fn mask(y: &[f64], settle: bool) -> (Vec<bool>, Tally) {
     let n = y.len();
     let mut out = vec![false; n];
     let mut tally = Tally::default();
@@ -106,6 +98,36 @@ pub fn bin(
         tally.settle = n.min(1800);
         out[..tally.settle].fill(true);
     }
+    (out, tally)
+}
+
+/// Applies the exclusions of Section 5.4 (`mask`) and bins the rest by `grid`.
+pub fn bin(
+    y: &[f64],
+    step: usize,
+    settle: bool,
+    po2: Option<(&[f64], &[f64])>,
+) -> Result<(Series, Tally), String> {
+    let (out, mut tally) = mask(y, settle);
+    let s = grid(y, &out, step, po2)?;
+    tally.kept = s.t.len();
+    tally.skipped = y.len().div_ceil(step) - tally.kept;
+    Ok((s, tally))
+}
+
+/// Bins counts y, with out the removed seconds, into windows of step seconds (300 or
+/// 3600) aligned to the file start. A window is kept if at least 80 % of its step
+/// seconds survive; seconds past the end of the file do not survive. Returns per kept
+/// window its nominal centre (h), the mean rate over its surviving seconds (cps) and
+/// those seconds, each with ln o (Section 5.5): o is the pO2 reading at its centre by
+/// `oxygen` (po2 = probe times in h, values), or 1 without a probe.
+pub fn grid(
+    y: &[f64],
+    out: &[bool],
+    step: usize,
+    po2: Option<(&[f64], &[f64])>,
+) -> Result<Series, String> {
+    let n = y.len();
     let mut s = Series {
         t: vec![],
         y: vec![],
@@ -126,12 +148,65 @@ pub fn bin(
             s.y.push(rows.iter().map(|&j| y[j]).sum::<f64>() / rows.len() as f64);
             s.sec
                 .push(rows.into_iter().zip(o.iter().map(|o| o.ln())).collect());
-            tally.kept += 1;
-        } else {
-            tally.skipped += 1;
         }
     }
-    Ok((s, tally))
+    Ok(s)
+}
+
+/// Mean rate over the surviving rows that lie in [lo, hi) seconds (row k covers k s to
+/// k + 1 s), if at least 80 % of the nominal hi - lo seconds survive (Section 5.4, A1.15);
+/// rows outside the file do not survive. Otherwise an error naming the interval.
+pub fn mean(y: &[f64], out: &[bool], lo: f64, hi: f64) -> Result<f64, String> {
+    let rows = (lo.ceil().max(0.0) as usize..(hi.floor().max(0.0) as usize).min(y.len()))
+        .filter(|&j| !out[j]);
+    let (sum, k) = rows.fold((0.0, 0usize), |(s, k), j| (s + y[j], k + 1));
+    match k > 0 && 5.0 * k as f64 >= 4.0 * (hi - lo) {
+        true => Ok(sum / k as f64),
+        false => Err(format!(
+            "{k} of the {} s from {:.4} h to {:.4} h survive (80 % rule)",
+            hi - lo,
+            lo / 3600.0,
+            hi / 3600.0
+        )),
+    }
+}
+
+/// Bins of the logarithmic fits of Section 4.5 (A1.18): bin m holds the rows k whose time
+/// time(k) satisfies e_m <= t < e_(m+1), e_m = lo (hi/lo)^(m/bins), the last bin also t =
+/// hi. A bin is kept if at least 80 % of the rows that fall in it survive; a bin in which
+/// no row falls is dropped. The rows kept are stored as given, with ln o = 0.
+pub fn log_bins(
+    y: &[f64],
+    out: &[bool],
+    rows: std::ops::Range<usize>,
+    time: impl Fn(usize) -> f64,
+    (lo, hi, bins): (f64, f64, usize),
+) -> Series {
+    let e = |m: usize| lo * (hi / lo).powf(m as f64 / bins as f64);
+    let mut all = vec![vec![]; bins];
+    for k in rows.filter(|&k| k < y.len()) {
+        let t = time(k);
+        if let Some(m) =
+            (0..bins).find(|&m| e(m) <= t && (t < e(m + 1) || (m + 1 == bins && t == hi)))
+        {
+            all[m].push(k);
+        }
+    }
+    let mut s = Series {
+        t: vec![],
+        y: vec![],
+        sec: vec![],
+        approx: false,
+    };
+    for (m, r) in all.into_iter().enumerate() {
+        let kept: Vec<usize> = r.iter().copied().filter(|&k| !out[k]).collect();
+        if !kept.is_empty() && 5 * kept.len() >= 4 * r.len() {
+            s.t.push(e(m));
+            s.y.push(kept.iter().map(|&k| y[k]).sum::<f64>() / kept.len() as f64);
+            s.sec.push(kept.into_iter().map(|k| (k, 0.0)).collect());
+        }
+    }
+    s
 }
 
 /// o_r of Section 2.3 at the times (h): the probe reading (times pt in h, values pv)
@@ -177,7 +252,7 @@ pub fn on_grid(pt: &[f64], pv: &[f64], grid: &[f64]) -> Result<Vec<f64>, String>
 }
 
 /// How a dataset file is laid out (Section 1.1).
-enum Kind {
+pub(crate) enum Kind {
     /// 1 s counts in column 2, column 1 the index in s; true if recorded in the bioreactor.
     Counts(bool),
     /// Probe file: time in h, pH, pO2, stirring, temperature.
@@ -186,7 +261,11 @@ enum Kind {
     Rows,
 }
 
-const FILES: [(&str, char, Kind); 23] = [
+/// The dataset files in scope of the readers, with delimiter and layout. The driver
+/// names them by index: 0-2 runs a, b, c; 3-5 their probes; 6 the copy of run c (read by
+/// `check` only); 7, 8 the 0.1 mM and 1 mM ascorbate runs; 9 S2; 10 S3; 11-22 the
+/// Fenton files a-l.
+pub(crate) const FILES: [(&str, char, Kind); 23] = [
     (
         "Fig4/4a/a_bioreactor_yeast-wt-YPD_BAL.csv",
         ';',
@@ -299,6 +378,73 @@ const FILES: [(&str, char, Kind); 23] = [
         Kind::Rows,
     ),
 ];
+
+/// Reads dataset file i of FILES under dir in its dialect, with the SHA-256 of its bytes.
+pub fn load(dir: &str, i: usize) -> Result<(Vec<Vec<f64>>, String), String> {
+    let (name, sep, _) = &FILES[i];
+    let bytes = std::fs::read(format!("{dir}/{name}")).map_err(|e| format!("{name}: {e}"))?;
+    let text = std::str::from_utf8(&bytes).map_err(|e| format!("{name}: {e}"))?;
+    let rows = read(text, *sep).map_err(|e| format!("{name}: {e}"))?;
+    Ok((rows, sha256(&bytes)))
+}
+
+/// SHA-256 of bytes (FIPS 180-4), in lower-case hex.
+pub fn sha256(bytes: &[u8]) -> String {
+    let mut k = [0u32; 64];
+    let mut h = [0u32; 8];
+    // the constants are the first 32 bits of the fractional parts of the cube roots of
+    // the first 64 primes (k) and of the square roots of the first 8 (h)
+    let primes: Vec<u64> = (2u64..)
+        .filter(|n| (2..*n).all(|d| n % d != 0))
+        .take(64)
+        .collect();
+    let frac = |x: f64| ((x - x.floor()) * 4294967296.0) as u32;
+    for (i, &p) in primes.iter().enumerate() {
+        k[i] = frac((p as f64).cbrt());
+        if i < 8 {
+            h[i] = frac((p as f64).sqrt());
+        }
+    }
+    let mut m = bytes.to_vec();
+    m.push(0x80);
+    m.resize((m.len() + 8).div_ceil(64) * 64, 0);
+    let n = m.len();
+    m[n - 8..].copy_from_slice(&(8 * bytes.len() as u64).to_be_bytes());
+    for c in m.chunks(64) {
+        let mut w = [0u32; 64];
+        for i in 0..64 {
+            w[i] = if i < 16 {
+                u32::from_be_bytes(c[4 * i..4 * i + 4].try_into().unwrap())
+            } else {
+                let s0 = w[i - 15].rotate_right(7) ^ w[i - 15].rotate_right(18) ^ (w[i - 15] >> 3);
+                let s1 = w[i - 2].rotate_right(17) ^ w[i - 2].rotate_right(19) ^ (w[i - 2] >> 10);
+                w[i - 16]
+                    .wrapping_add(s0)
+                    .wrapping_add(w[i - 7])
+                    .wrapping_add(s1)
+            };
+        }
+        let mut v = h;
+        for i in 0..64 {
+            let s1 = v[4].rotate_right(6) ^ v[4].rotate_right(11) ^ v[4].rotate_right(25);
+            let ch = (v[4] & v[5]) ^ (!v[4] & v[6]);
+            let t1 = v[7]
+                .wrapping_add(s1)
+                .wrapping_add(ch)
+                .wrapping_add(k[i])
+                .wrapping_add(w[i]);
+            let s0 = v[0].rotate_right(2) ^ v[0].rotate_right(13) ^ v[0].rotate_right(22);
+            let maj = (v[0] & v[1]) ^ (v[0] & v[2]) ^ (v[1] & v[2]);
+            v.rotate_right(1);
+            v[0] = t1.wrapping_add(s0).wrapping_add(maj);
+            v[4] = v[4].wrapping_add(t1);
+        }
+        for i in 0..8 {
+            h[i] = h[i].wrapping_add(v[i]);
+        }
+    }
+    h.iter().map(|x| format!("{x:08x}")).collect()
+}
 
 /// Structural check: reads every in-scope dataset file under dir and prints one table
 /// row per file with structural facts only (no count values or statistics of them).

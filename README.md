@@ -13,8 +13,10 @@ averaged over the surviving seconds of each bin (Eq. 10), the weighted
 chi-square of Section 4.3, a simplex minimiser, and recovery checks on
 synthetic series made in 1 s rows. Recovery searches use the approximation that
 Section 5.5 permits, checked exactly at every returned point; fits of series
-read from a file are exact throughout. The model is not yet run on real data;
-the test driver (item 5) is not written.
+read from a file are exact throughout. The driver (item 5, `src/driver.rs`) runs
+the S2 calibration, the ladder and its secondary analyses, and every registered
+test (T1-T13), and writes the results with a provenance record. It has been run
+on synthetic datasets only; it has not been run on real data.
 
 ## Build and run the checks
 
@@ -23,10 +25,11 @@ Requires a Rust toolchain (stable).
 ```sh
 cargo fmt --check
 cargo clippy --all-targets -- -D warnings
-cargo test                 # readers, binning, Eq. 10 against its oracle, the control, recovery (beta = 0)
+cargo test                 # readers, binning, Eq. 10, the control, recovery (beta = 0), T1-T13, run on a synthetic dataset
 cargo run --release        # prints per-replicate recovery for truth beta = 0 and beta = 1
 cargo run --release -- check <dir>                   # structural facts of the dataset files
-cargo test --release -- --ignored --nocapture        # timing table
+cargo run --release -- run <dir>                     # every registered test, rung scores, band, provenance
+cargo test --release -- --ignored --nocapture        # timing table; run at real length, twice
 ```
 
 The same three checks run in GitHub Actions (`.github/workflows/ci.yml`).
