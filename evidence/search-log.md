@@ -74,10 +74,10 @@ In the Europe PMC rows, `UPE` stands for: `("ultraweak photon emission" OR "ultr
 | E11 | paper-search, Europe PMC only | `(Vladimirov OR Proskurnina OR Izmailov) AND chemiluminescence AND kinetics` | 20 | Vladimirov2011; Romodin2021; Romodin2022 |
 | E12 | paper-search, Europe PMC only | `"singlet oxygen" AND "dimol" AND (lipid OR biological)` | 20 | none new |
 | P26 | paper-search federated | `Saccharomyces cerevisiae polyunsaturated fatty acids desaturase lipid peroxidation susceptibility` | 10 | OlmosOrizaba2022 |
-| E13 (2026-12-02, Europe PMC REST directly) | paper-search, Europe PMC only | `ABSTRACT:(chemiluminescence) AND ABSTRACT:(neutrophil* OR phagocyte* OR leukocyte* OR granulocyte*) AND ABSTRACT:("mathematical model*" OR "kinetic model*" OR "computational model*" OR simulation*)` | 4 (total) | none (off-target; the phrase `"mathematical model*"` does not match "modeling") |
-| E14 (2026-12-02, Europe PMC REST directly) | paper-search, Europe PMC only | `ABSTRACT:(chemiluminescence) AND ABSTRACT:(mitochondri* OR hepatocyte* OR yeast OR tissue) AND ABSTRACT:("mathematical model*" OR "kinetic model*") AND ABSTRACT:("reactive oxygen" OR "lipid peroxidation" OR superoxide OR "singlet oxygen")` | 0 (total) | none |
-| E15 (2026-12-02, Europe PMC REST directly) | paper-search, Europe PMC only | `TITLE:(chemiluminescence OR "photon emission" OR biophoton*) AND TITLE:(model OR modeling OR modelling OR simulation)` | 111 (total; first 50 screened) | none new (mostly SPECT imaging and analytical chemistry; Ponya2022 already cited; 10.1021/jp404891h is electrochemical luminol, not cells) |
-| E16 (2026-12-02, Europe PMC REST directly) | paper-search, Europe PMC only | `ABSTRACT:(chemiluminescence) AND ABSTRACT:(granulocyte* OR neutrophil* OR phagocyte* OR leukocyte*) AND ABSTRACT:("mathematical modeling" OR "mathematical modelling" OR "kinetic modeling" OR "kinetic modelling" OR "mathematical model")` | 1 (total) | Tikhonova2020 (abstract only; closed) |
+| E13 (2026-12-02, Europe PMC REST directly) | Europe PMC REST API | `ABSTRACT:(chemiluminescence) AND ABSTRACT:(neutrophil* OR phagocyte* OR leukocyte* OR granulocyte*) AND ABSTRACT:("mathematical model*" OR "kinetic model*" OR "computational model*" OR simulation*)` | 4 (total) | none (off-target; the phrase `"mathematical model*"` does not match "modeling") |
+| E14 (2026-12-02, Europe PMC REST directly) | Europe PMC REST API | `ABSTRACT:(chemiluminescence) AND ABSTRACT:(mitochondri* OR hepatocyte* OR yeast OR tissue) AND ABSTRACT:("mathematical model*" OR "kinetic model*") AND ABSTRACT:("reactive oxygen" OR "lipid peroxidation" OR superoxide OR "singlet oxygen")` | 0 (total) | none |
+| E15 (2026-12-02, Europe PMC REST directly) | Europe PMC REST API | `TITLE:(chemiluminescence OR "photon emission" OR biophoton*) AND TITLE:(model OR modeling OR modelling OR simulation)` | 111 (total; first 50 screened) | none new (mostly SPECT imaging and analytical chemistry; Ponya2022 already cited; 10.1021/jp404891h is electrochemical luminol, not cells) |
+| E16 (2026-12-02, Europe PMC REST directly) | Europe PMC REST API | `ABSTRACT:(chemiluminescence) AND ABSTRACT:(granulocyte* OR neutrophil* OR phagocyte* OR leukocyte*) AND ABSTRACT:("mathematical modeling" OR "mathematical modelling" OR "kinetic modeling" OR "kinetic modelling" OR "mathematical model")` | 1 (total) | Tikhonova2020 (abstract only; closed) |
 
 ## 2. Targeted lookups (Crossref bibliographic query, 3 rows each)
 
@@ -105,14 +105,14 @@ Crossref reference lists were retrieved for:
 - Crowther et al. 2026 (10.1002/nap2.70340): 150 references.
 - Crogman et al. 2026 (10.3390/biophysica6050087): 33 references.
 
-Both lists were screened by DOI and title. Taken forward: Cadenas1980smp (10.1042/bj1860659), Burgos2017onco (10.18632/oncotarget.23175), Kobayashi2014 (10.1371/journal.pone.0105700), Mould2024 and Havaux2022. Forward citation searches (works citing a key paper) were not run in this pass.
+Both lists were screened by DOI and title. Taken forward: Cadenas1980smp (10.1042/bj1860659), Burgos2017onco (10.18632/oncotarget.23175), Kobayashi2014 (10.1371/journal.pone.0105700), Mould2024 and Havaux2022. Forward citation searches (works citing a key paper) were not run in this pass. The coordinator's earlier searches M23–M29 did run them and are not repeated here.
 
 **Added after checker review (2026-12-02).** The checker found Tikhonova et al. 2020 (10.1016/j.freeradbiomed.2020.06.014) by Europe PMC queries. I reran my own versions (E13–E16 above), and E16 returns it. The abstract was read from Europe PMC (PMID 32763412); OpenAlex lists the paper as closed. Chasing the group one step:
 
 - `AUTH:"Grinevich AA" AND (chemiluminescence OR model)`: 7 records.
 - `AUTH:"Safronova VG" AND chemiluminescence`: 12 records.
 
-Abstracts for the group's 2018 (10.1016/j.imbio.2017.10.020), 2024 (10.1016/j.freeradbiomed.2024.03.006) and 2025 (10.1016/j.freeradbiomed.2025.08.026) papers describe kinetic parameters and ROC or statistical analysis but no mathematical model. No earlier model paper by the group was found. The other records are not about chemiluminescence modelling. The coordinator's earlier searches M23–M29 did run them and are not repeated here.
+Abstracts for the group's 2018 (10.1016/j.imbio.2017.10.020), 2024 (10.1016/j.freeradbiomed.2024.03.006) and 2025 (10.1016/j.freeradbiomed.2025.08.026) papers describe kinetic parameters and ROC or statistical analysis but no mathematical model. No earlier model paper by the group was found. The other records are not about chemiluminescence modelling.
 
 ## 4. Additional sources added by judgement (not from a logged query)
 
