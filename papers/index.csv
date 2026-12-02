@@ -1,0 +1,61 @@
+citation_key,doi,file_name,licence,fetched_from,fetched_date,status_or_reason
+Pospisil2019,10.3390/biom9070258,Pospisil2019.pdf,cc-by,https://www.mdpi.com/2218-273X/9/7/258/pdf?version=1563359994,2026-12-02,retrieved
+Prasad2018,10.3389/fphys.2018.01109,Prasad2018.pdf,cc-by,https://www.frontiersin.org/articles/10.3389/fphys.2018.01109/pdf,2026-12-02,retrieved
+Mano2014,10.1038/srep05938,Mano2014.pdf,cc-by-nc-nd,https://www.nature.com/articles/srep05938.pdf,2026-12-02,retrieved
+Boveris1980,10.1073/pnas.77.1.347,,"publisher free-to-read, no licence stated",,2026-12-02,not retrieved: PMC holds scanned page images; PDF link is behind a reCAPTCHA challenge (not circumvented); Europe PMC render returned 403; PNAS PDF returned 403. Read from abstract.
+Cadenas1981brain,10.1042/bj1980645,,"publisher free-to-read, no licence stated",,2026-12-02,not retrieved: PMC holds scanned page images only; PDF behind reCAPTCHA (not circumvented); publisher PDF returned 403. Read from abstract.
+Cadenas1980smp,10.1042/bj1860659,,"publisher free-to-read, no licence stated",,2026-12-02,not retrieved: PMC holds scanned page images only; PDF behind reCAPTCHA (not circumvented); publisher PDF returned 403. Read from abstract.
+Cadenas1981hep,10.1111/j.1432-1033.1981.tb05640.x,,"publisher free-to-read, no licence stated",,2026-12-02,not retrieved: publisher (Wiley) free-to-read PDF returned HTTP 403 to scripted request; no PMC copy. Read from abstract.
+Fedorova2006,10.3998/ark.5550190.0008.815,Fedorova2006.pdf,cc-by,https://www.arkat-usa.org/get-file/19063/,2026-12-02,retrieved
+Shimizu2025,10.1016/j.redox.2025.103687,Shimizu2025.xml,cc-by,https://www.ebi.ac.uk/europepmc/webservices/rest/PMC12152903/fullTextXML,2026-12-02,retrieved (Europe PMC full-text JATS XML)
+Havaux2022,10.3390/antiox11071333,Havaux2022.pdf,cc-by,https://www.mdpi.com/2076-3921/11/7/1333/pdf?version=1657175052,2026-12-02,retrieved
+Rac2015,10.1038/srep08882,Rac2015.pdf,cc-by,https://www.nature.com/articles/srep08882.pdf,2026-12-02,retrieved
+Brash2023,10.1111/php.13781,Brash2023.html,"publisher free-to-read, no licence stated",https://pmc.ncbi.nlm.nih.gov/articles/PMC10065968/,2026-12-02,retrieved (PMC article HTML page; PDF behind reCAPTCHA)
+Crogman2026,10.3390/biophysica6050087,Crogman2026.pdf,cc-by,https://www.mdpi.com/2673-4125/6/5/87/pdf,2026-12-02,retrieved
+Crowther2026,10.1002/nap2.70340,Crowther2026.xml,cc-by,https://www.ebi.ac.uk/europepmc/webservices/rest/PMC13687937/fullTextXML,2026-12-02,retrieved (Europe PMC full-text JATS XML)
+Salvador1995,10.3109/10715769509064029,,publisher copyright (paywalled),,2026-12-02,not retrieved: paywalled; no open copy found (OpenAlex). Read from abstract.
+Antunes1996,10.1016/s0891-5849(96)00185-2,,publisher copyright (paywalled),,2026-12-02,not retrieved: paywalled; no open copy found (OpenAlex). Read from abstract.
+Sharov1996,10.1002/(sici)1099-1271(199603)11:2<91::aid-bio376>3.0.co;2-h,,publisher copyright (paywalled),,2026-12-02,not retrieved: paywalled; no open copy found (OpenAlex). Read from abstract.
+Vladimirov2011,10.1134/s0006350911060200,,publisher copyright (paywalled),,2026-12-02,not retrieved: paywalled; no open copy found (OpenAlex). Read from abstract.
+Romodin2021,10.32607/actanaturae.10912,Romodin2021.xml,cc-by,https://www.ebi.ac.uk/europepmc/webservices/rest/PMC8526183/fullTextXML,2026-12-02,retrieved (Europe PMC full-text JATS XML)
+Romodin2022,10.32607/actanaturae.11427,Romodin2022.xml,cc-by,https://www.ebi.ac.uk/europepmc/webservices/rest/PMC9013440/fullTextXML,2026-12-02,retrieved (Europe PMC full-text JATS XML)
+Ivanova2012,10.4236/jbpc.2012.31011,Ivanova2012.pdf,cc-by,https://www.scirp.org/journal/PaperDownload.aspx?paperID=17183,2026-12-02,retrieved
+Naumov2023,10.3390/ijms24108486,Naumov2023.pdf,cc-by,https://www.mdpi.com/1422-0067/24/10/8486/pdf?version=1683624540,2026-12-02,retrieved
+Watanabe1993,10.1111/j.1751-1097.1993.tb02335.x,,publisher copyright (paywalled),,2026-12-02,not retrieved: paywalled; no open copy found (OpenAlex). Read from Crossref abstract.
+Gauthier2013,10.1016/j.bpj.2013.07.006,Gauthier2013.html,"publisher free-to-read, no licence stated",https://pmc.ncbi.nlm.nih.gov/articles/PMC3752118/,2026-12-02,retrieved (PMC article HTML page; PDF behind reCAPTCHA)
+Kembro2013,10.1016/j.bpj.2012.11.3808,Kembro2013.html,"publisher free-to-read, no licence stated",https://pmc.ncbi.nlm.nih.gov/articles/PMC3552263/,2026-12-02,retrieved (PMC article HTML page; PDF behind reCAPTCHA)
+Bazil2016,10.1016/j.bpj.2015.09.036,Bazil2016.html,"publisher free-to-read, no licence stated",https://pmc.ncbi.nlm.nih.gov/articles/PMC4776027/,2026-12-02,retrieved (PMC article HTML page; PDF behind reCAPTCHA)
+Selivanov2011,10.1371/journal.pcbi.1001115,Selivanov2011.pdf,cc-by,https://journals.plos.org/ploscompbiol/article/file?id=10.1371/journal.pcbi.1001115&type=printable,2026-12-02,retrieved
+Markevich2015,10.1016/j.bbabio.2015.04.005,Markevich2015.html,"publisher free-to-read, no licence stated",https://pmc.ncbi.nlm.nih.gov/articles/PMC4426091/,2026-12-02,retrieved (PMC article HTML page; PDF behind reCAPTCHA)
+Duong2021,10.1093/function/zqab050,Duong2021.xml,cc-by,https://www.ebi.ac.uk/europepmc/webservices/rest/PMC8788716/fullTextXML,2026-12-02,retrieved (Europe PMC full-text JATS XML)
+Mazat2019,10.1007/s00018-019-03381-1,Mazat2019.html,"publisher free-to-read, no licence stated",https://pmc.ncbi.nlm.nih.gov/articles/PMC11104992/,2026-12-02,retrieved (PMC article HTML page; PDF behind reCAPTCHA)
+Chenna2022,10.1152/ajpcell.00455.2021,Chenna2022.pdf,other-oa,https://edepot.wur.nl/574873,2026-12-02,retrieved
+Lim2015,10.1016/j.freeradbiomed.2015.07.009,,publisher copyright (paywalled),,2026-12-02,"not retrieved: paywalled; no open copy found (OpenAlex, Europe PMC). Read from abstract."
+Adimora2010,10.1089/ars.2009.2968,Adimora2010.html,"publisher free-to-read, no licence stated",https://pmc.ncbi.nlm.nih.gov/articles/PMC2935341/,2026-12-02,retrieved (PMC article HTML page; PDF behind reCAPTCHA)
+Ponya2022,10.1038/s41598-022-06323-3,Ponya2022.pdf,cc-by,https://www.nature.com/articles/s41598-022-06323-3.pdf,2026-12-02,retrieved
+Alvermann2015,10.1007/s00249-015-1011-3,Alvermann2015.pdf,arXiv non-exclusive distribution licence 1.0 (preprint v1),https://arxiv.org/pdf/1407.4689,2026-12-02,retrieved
+Vahalova2021,10.1038/s41598-021-89753-9,Vahalova2021.pdf,cc-by,https://www.nature.com/articles/s41598-021-89753-9.pdf,2026-12-02,retrieved
+Bereta2021,10.1038/s41598-020-79668-2,Bereta2021.pdf,cc-by,https://www.nature.com/articles/s41598-020-79668-2.pdf,2026-12-02,retrieved
+Burgos2017,10.1038/s41598-017-01229-x,Burgos2017.pdf,cc-by,https://www.nature.com/articles/s41598-017-01229-x.pdf,2026-12-02,retrieved
+Burgos2017onco,10.18632/oncotarget.23175,Burgos2017onco.html,cc-by,https://pmc.ncbi.nlm.nih.gov/articles/PMC5788618/,2026-12-02,retrieved (PMC article HTML page; PDF behind reCAPTCHA)
+Burgos2017gsh,10.1016/j.jphotobiol.2017.09.002,Burgos2017gsh.pdf,Leiden University non-exclusive licence (repository copy),https://scholarlypublications.universiteitleiden.nl/download/1887/58942/1?col=81522199380002711,2026-12-02,retrieved (Leiden University repository copy)
+Mould2026,10.1016/j.jphotobiol.2026.113585,,cc-by,,2026-12-02,"not retrieved: CC BY publisher PDF (ScienceDirect) returned HTTP 403 to scripted request; repository copies (WestminsterResearch, STFC ePubs) not reachable by script. Read from abstract."
+Esmaeilpour2020,10.1038/s41598-019-57352-4,Esmaeilpour2020.pdf,cc-by,https://www.nature.com/articles/s41598-019-57352-4.pdf,2026-12-02,retrieved
+Oros2018,10.1371/journal.pone.0198962,Oros2018.pdf,CC0,https://journals.plos.org/plosone/article/file?id=10.1371/journal.pone.0198962&type=printable,2026-12-02,retrieved
+Prasad2011,10.1371/journal.pone.0022345,Prasad2011.pdf,cc-by,https://journals.plos.org/plosone/article/file?id=10.1371/journal.pone.0022345&type=printable,2026-12-02,retrieved
+VanWijk2020,10.3389/fphys.2020.00717,VanWijk2020.pdf,cc-by,https://www.frontiersin.org/articles/10.3389/fphys.2020.00717/pdf,2026-12-02,retrieved
+Sasak2024,10.3390/molecules29174014,Sasak2024.pdf,cc-by,https://www.mdpi.com/1420-3049/29/17/4014/pdf?version=1724557466,2026-12-02,retrieved
+Quickenden1991,10.1016/1011-1344(91)80055-m,,publisher copyright (paywalled),,2026-12-02,not retrieved: paywalled; no open copy found (OpenAlex). Read from PubMed abstract.
+Ali2023,10.3390/ijms242115693,Ali2023.pdf,cc-by,https://www.mdpi.com/1422-0067/24/21/15693/pdf?version=1698654490,2026-12-02,retrieved
+Mould2024,10.3389/fphys.2024.1348915,Mould2024.pdf,cc-by,https://www.frontiersin.org/journals/physiology/articles/10.3389/fphys.2024.1348915/pdf,2026-12-02,retrieved
+Dlask2019,10.1371/journal.pone.0214427,Dlask2019.xml,cc-by,https://www.ebi.ac.uk/europepmc/webservices/rest/PMC6660117/fullTextXML,2026-12-02,retrieved (Europe PMC full-text JATS XML)
+Kobayashi2014,10.1371/journal.pone.0105700,Kobayashi2014.pdf,cc-by,https://journals.plos.org/plosone/article/file?id=10.1371/journal.pone.0105700&type=printable,2026-12-02,retrieved
+Wagner2013,10.1016/j.redox.2013.01.011,Wagner2013.xml,cc-by-nc-nd,https://www.ebi.ac.uk/europepmc/webservices/rest/PMC3736862/fullTextXML,2026-12-02,retrieved (Europe PMC full-text JATS XML)
+Doskey2016,10.1016/j.redox.2016.10.010,Doskey2016.xml,cc-by-nc-nd,https://www.ebi.ac.uk/europepmc/webservices/rest/PMC5106370/fullTextXML,2026-12-02,retrieved (Europe PMC full-text JATS XML)
+OlmosOrizaba2022,10.3390/life12071052,OlmosOrizaba2022.pdf,cc-by,https://www.mdpi.com/2075-1729/12/7/1052/pdf?version=1657780700,2026-12-02,retrieved
+Vahalova2020data,10.5281/zenodo.4382342,Vahalova2020data.zip,CC-BY-4.0,https://zenodo.org/records/4382343/files/A1501-data.zip?download=1,2026-12-02,"retrieved (dataset archive, version 10.5281/zenodo.4382343)"
+CrogmanCode2026,10.5281/zenodo.22001118,CrogmanCode2026.zip,Zenodo record CC-BY-4.0; LICENSE file in archive MIT,https://zenodo.org/records/22001118/files/hcrogmanvr%2Finfection-ros-upe-model-v1.0.0.zip?download=1,2026-12-02,retrieved (code/manuscript archive)
+CrogmanCode2026b,10.5281/zenodo.23138979,CrogmanCode2026b.zip,CC-BY-4.0 (Zenodo record),https://zenodo.org/records/23138980/files/hcrogmanvr%2FROS-Rabi-UPE-Model-v1.0.0.zip?download=1,2026-12-02,retrieved (code/manuscript archive)
+Oros2018data,10.5281/zenodo.1135265,,CC-BY-4.0 (DataCite also lists Embargoed Access),,2026-12-02,not downloaded: dataset (about 40 MB); Zenodo file listing and DataCite record read.
+Mould2026data,10.17632/p9strsym2t.1,,CC-BY-4.0 (DataCite),,2026-12-02,not downloaded: dataset; DataCite record read; Mendeley public file API returned an empty list.
+Tikhonova2020,10.1016/j.freeradbiomed.2020.06.014,,publisher copyright (paywalled),,2026-12-02,not retrieved: paywalled; OpenAlex lists no open copy. Read from Europe PMC abstract (PMID 32763412).
