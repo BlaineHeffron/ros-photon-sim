@@ -8,3 +8,7 @@
 # Downloaded full texts stay local; papers/index.csv is tracked
 /papers/*
 !/papers/index.csv
+
+# Dataset files stay local; data/README.md is tracked
+/data/*
+!/data/README.md
