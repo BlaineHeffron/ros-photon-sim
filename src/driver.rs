@@ -259,9 +259,16 @@ fn medium_params(f: &Fit) -> String {
 
 /// The S2 calibration (Section 4.3, A1.12, A2.7): Eq. 1 with S = 0 on the 1 h bins of S2
 /// at s = 0.05. The fractional RMS of its residuals raises s if above 0.05 (A1.24).
-/// Returns the fit, the RMS and the quantities fixed for every later fit.
-fn calibrate_s2(s2: &Rec) -> (Fit, f64, Fixed, usize) {
+/// Returns the fit, the RMS and the quantities fixed for every later fit; an error if
+/// fewer than 5 bins of 1 h survive, since a fit on dof <= 0 is not used.
+fn calibrate_s2(s2: &Rec) -> Result<(Fit, f64, Fixed, usize), String> {
     let d = data::grid(&s2.y, &s2.out, 3600, None).expect("no probe, no error");
+    if d.y.len() <= 4 {
+        return Err(format!(
+            "S2 calibration: {} bins of 1 h survive, no positive dof for F, A, T_e and t0",
+            d.y.len()
+        ));
+    }
     let f = fit_medium(&d, S_SYS);
     let c = medium(&d, &f.v).expect("a fit lies in its domain");
     let rms = c
@@ -276,7 +283,7 @@ fn calibrate_s2(s2: &Rec) -> (Fit, f64, Fixed, usize) {
         t0: f.v[3],
         s: S_SYS.max(rms),
     };
-    (f, rms, x, d.y.len())
+    Ok((f, rms, x, d.y.len()))
 }
 
 /// chi2/dof of a fit with k free parameters on d (A1.18); not computable if dof <= 0.
@@ -301,6 +308,18 @@ fn t1(s2: &Rec) -> Row {
         |k| k as f64 + 0.5,
         (1800.0, n as f64, 30),
     );
+    let text = (
+        "chi2/dof > 2 for (i) and <= 2 for (ii)",
+        "chi2/dof <= 2 for (i), or > 2 for (ii)",
+    );
+    if d.y.is_empty() {
+        let e: Stat = Err("no logarithmic bin keeps 80 % of its rows".into());
+        let stats = vec![
+            ("chi2/dof (i)".into(), e.clone()),
+            ("chi2/dof (ii)".into(), e),
+        ];
+        return row("T1", text, stats, None, None);
+    }
     let f = 0.5 * d.y[d.y.len() - 1];
     let starts = [0.5, 2.0, 8.0].map(|tau| {
         let a = (d.y[0] - f).max(0.0) * (d.t[0] / 3600.0 / tau).exp();
@@ -324,10 +343,7 @@ fn t1(s2: &Rec) -> Row {
     ];
     let mut r = row(
         "T1",
-        (
-            "chi2/dof > 2 for (i) and <= 2 for (ii)",
-            "chi2/dof <= 2 for (i), or > 2 for (ii)",
-        ),
+        text,
         stats,
         all(&[is(&ri, |v| v > 2.0), is(&rii, |v| v <= 2.0)]),
         any(&[is(&ri, |v| v <= 2.0), is(&rii, |v| v > 2.0)]),
@@ -386,6 +402,11 @@ fn t3(runs: [(&Rec, &Probe, &Stat); 2], f: f64) -> Row {
         });
         let om = td.clone().and_then(|td| {
             let k = samples(pr, (td - sec(0.25)) / 3600.0, (td + sec(0.5)) / 3600.0);
+            if k.len() < 2 {
+                return Err(
+                    "Omega: fewer than two pO2 samples in [t_d − 0.25 h, t_d + 0.5 h]".into(),
+                );
+            }
             let mut om = 0.0f64;
             for (a, &i) in k.iter().enumerate() {
                 for &j in &k[a + 1..] {
@@ -618,7 +639,10 @@ fn t7(fenton: &[Vec<f64>]) -> Row {
                     on(ex.v[0], &[0.0]),
                     num(ex.v[1])
                 ));
-                (Ok(pl.v[2]), per_dof(&ex, &d, 2))
+                let p = per_dof(&pl, &d, 3).map(|_| pl.v[2]);
+                let p = p.map_err(|e| format!("file {l}: power law, {e}"));
+                let r = per_dof(&ex, &d, 2).map_err(|e| format!("file {l}: exponential, {e}"));
+                (p, r)
             }
             Err(e) => (Err(format!("file {l}: {e}")), Err(format!("file {l}: {e}"))),
         };
@@ -847,27 +871,30 @@ fn t12(r: &Rec) -> Row {
     )
 }
 
-/// T13: the mean over the last 3600 rows of runs a, b, c and both ascorbate files, over F.
+/// T13: the mean over the last 3600 rows of runs a, b, c and both ascorbate files (cps),
+/// compared with 0.9 F and 0.8 F as Section 6.2 writes them, with no division.
 fn t13(recs: [&Rec; 5], f: f64) -> Row {
     let names = ["a", "b", "c", "0.1 mM", "1 mM"];
     let m = recs.map(|r| {
         let n = r.y.len() as f64;
-        r.ybar(n - 3600.0, n).map(|y| y / f)
+        r.ybar(n - 3600.0, n)
     });
-    let p = all(&m.each_ref().map(|s| is(s, |v| v >= 0.9)));
-    let fl = any(&m.each_ref().map(|s| is(s, |v| v < 0.8)));
+    let p = all(&m.each_ref().map(|s| is(s, |v| v >= 0.9 * f)));
+    let fl = any(&m.each_ref().map(|s| is(s, |v| v < 0.8 * f)));
     let stats = m
         .into_iter()
         .zip(names)
-        .map(|(s, n)| (format!("ȳ(last hour)/F, {n}"), s))
+        .map(|(s, n)| (format!("ȳ(last hour) (cps), {n}"), s))
         .collect();
-    row(
+    let mut r = row(
         "T13",
         ("ȳ(last hour) >= 0.9 F in every file", "< 0.8 F in any file"),
         stats,
         p,
         fl,
-    )
+    );
+    r.note = format!("F = {f} cps");
+    r
 }
 
 /// The band of Section 2.4 (A1.25, A2.6) in each 1 h bin of run d, for the rung and fit
@@ -1099,7 +1126,7 @@ pub fn run(dir: &str) -> Result<String, String> {
         })
         .collect::<Result<Vec<_>, _>>()?;
 
-    let (cal, rms, x, cal_bins) = calibrate_s2(&s2);
+    let (cal, rms, x, cal_bins) = calibrate_s2(&s2)?;
     let mut series = vec![];
     for (r, p) in runs.iter().zip(&probes) {
         series.push(data::grid(&r.y, &r.out, 3600, Some((&p.t, &p.po2)))?);
@@ -1256,6 +1283,12 @@ mod tests {
         let r = t1(&Rec::new(y, false));
         assert!(r.note.starts_with("3 bins with data"), "{}", r.note);
         assert_eq!(r.stats[1].1, Err("dof = -1, not positive".into()));
+        // every row removed (one zero block): no bin, so neither statistic is computable,
+        // and the S2 calibration has no positive dof
+        let none = Rec::new(vec![0.0; n], true);
+        let r = t1(&none);
+        assert!(r.v == NotComputable && r.stats.iter().all(|s| s.1.is_err()));
+        assert!(calibrate_s2(&none).unwrap_err().contains("0 bins of 1 h"));
     }
 
     #[test]
@@ -1269,7 +1302,8 @@ mod tests {
         let model = |j: usize| 100.0 + 300.0 * ell(mid(j), &x);
         // exact: the RMS is ~ 0 and s stays 0.05; 16 bins of 1 h (the first and the last
         // fail the 80 % rule)
-        let (f, rms, fx, bins) = calibrate_s2(&Rec::new((0..63_408).map(model).collect(), true));
+        let (f, rms, fx, bins) =
+            calibrate_s2(&Rec::new((0..63_408).map(model).collect(), true)).unwrap();
         assert!(rms < 1e-4 && fx.s == S_SYS && bins == 16, "{rms} {bins}");
         assert!(
             near(f.v[0], 100.0, 1e-4) && near(f.v[2], 1.3, 1e-4),
@@ -1281,7 +1315,7 @@ mod tests {
         // values (A1.24, A2.7), and s takes it
         let y = (0..63_408).map(|j| model(j) * if j / 3600 % 2 == 0 { 1.1 } else { 0.9 });
         let s2 = Rec::new(y.collect(), true);
-        let (f, rms, fx, _) = calibrate_s2(&s2);
+        let (f, rms, fx, _) = calibrate_s2(&s2).unwrap();
         let d = data::grid(&s2.y, &s2.out, 3600, None).unwrap();
         let fit = Fixed {
             f: f.v[0],
@@ -1441,6 +1475,22 @@ mod tests {
             near(val(&r, 1), 0.5, 1e-12) && r.v == Fail,
             "{}",
             val(&r, 1)
+        );
+        // pO2 sampled every 2 h: no pair in [t_d − 0.25 h, t_d + 0.5 h], so Ω is not computable
+        let (rb, _) = t3_run(200.0, 0.0);
+        let sparse = Probe {
+            t: (0..10).map(|i| 2.0 * i as f64 + 1.0).collect(),
+            ph: vec![7.0; 10],
+            po2: vec![50.0; 10],
+        };
+        let r = t3([(&rb, &sparse, &td), (&rc, &pc, &td)], 100.0);
+        assert!(
+            r.v == NotComputable
+                && r.stats[1]
+                    .1
+                    .as_ref()
+                    .unwrap_err()
+                    .contains("fewer than two")
         );
         // ȳ(t_d − 0.25 h) = F in run c: D_c needs a division by zero
         let (rb, pb) = t3_run(200.0, 0.0);
@@ -1687,6 +1737,24 @@ mod tests {
             .collect();
         f.push(vec![100.0; 600]);
         assert_eq!(t7(&f).v, NotComputable);
+        // six at p = 1 and six at p = 2: the median (seventh smallest) is 2, a fail
+        let f: Vec<_> = (0..12)
+            .map(|i| power_file(5000.0, if i < 6 { 1.0 } else { 2.0 }))
+            .collect();
+        assert_eq!(t7(&f).v, Fail);
+        // file l ends 2 s after its peak: two bins, the power law has dof −1, so p_l and the
+        // median are not computable
+        let mut f = vec![power_file(5000.0, 0.8); 12];
+        f[11].truncate(43);
+        let r = t7(&f);
+        assert!(
+            r.stats[12]
+                .1
+                .as_ref()
+                .unwrap_err()
+                .contains("file l: power law, dof = -1")
+        );
+        assert!(r.stats[0].1.is_err());
         // an exponential decay is acceptable to the exponential fit: a fail
         let e: Vec<f64> = (0..600)
             .map(|k| {
@@ -2000,13 +2068,17 @@ mod tests {
         let (ok, low, mid_) = (f(95.0), f(70.0), f(85.0));
         for (one, v) in [(&ok, Pass), (&low, Fail), (&mid_, Inconclusive)] {
             let r = t13([&ok, &ok, one, &ok, &ok], 100.0);
-            assert!(r.v == v && near(val(&r, 2), one.y[0] / 100.0, 1e-12));
+            assert!(r.v == v && val(&r, 2) == one.y[0]);
         }
         let mut y = vec![95.0; 10_000];
         y[7000..8000].fill(0.0);
         let gap = Rec::new(y, false);
         assert_eq!(t13([&ok, &ok, &ok, &gap, &ok], 100.0).v, NotComputable);
         assert_eq!(t13([&low, &ok, &ok, &gap, &ok], 100.0).v, Fail);
+        // F = 0 (inside the domain of A1.5): ȳ >= 0.9 F holds, nothing is divided and every
+        // statistic is finite
+        let r = t13([&ok, &ok, &ok, &ok, &ok], 0.0);
+        assert!(r.v == Pass && r.stats.iter().all(|s| s.1 == Ok(95.0)));
     }
 
     #[test]
@@ -2131,6 +2203,14 @@ mod tests {
         );
         let a64 = "ffe054fe7ae0cb6dc65c3af9b61d5209f439851db43d0ba5997337df154668eb";
         assert_eq!(data::sha256(&[b'a'; 64]), a64);
+        // the padding boundaries (55 bytes: one block; 63 bytes: two) and a million bytes;
+        // digests from sha256sum
+        let a55 = "9f4390f8d30c2dd92ec9f095b65e2b9ae9b0a925a5258e241c9f1e910f734318";
+        assert_eq!(data::sha256(&[b'a'; 55]), a55);
+        let a63 = "7d3e74a05d7db15bce4ad9ec0658ea98e3f06eeecf16b4c6fff2da457ddc2f34";
+        assert_eq!(data::sha256(&[b'a'; 63]), a63);
+        let million = "cdc76e5c9914fb9281a1c7e284d73e67f1809a48a497200e046d39ccc7112cd0";
+        assert_eq!(data::sha256(&vec![b'a'; 1_000_000]), million);
     }
 
     #[test]
@@ -2397,14 +2477,19 @@ mod tests {
         let t13 = cell(&out, "T13", 1);
         for (k, name, q, tol) in [
             (0, "a", 1.0, 0.15),
+            (1, "b", 1.0, 0.15),
             (2, "c", 1.0, 0.15),
             (3, "0.1 mM", 0.25, 0.02),
             (3, "1 mM", 0.0, 0.02),
         ] {
             let n = len[if name == "1 mM" { 4 } else { k }];
-            let want = true_mean(k, q, n - 3600, n) / 100.0;
+            let want = true_mean(k, q, n - 3600, n);
             assert!(
-                near(number(t13, &format!("ȳ(last hour)/F, {name}")), want, tol),
+                near(
+                    number(t13, &format!("ȳ(last hour) (cps), {name}")),
+                    want,
+                    tol
+                ),
                 "{name}: {t13} {want}"
             );
         }
