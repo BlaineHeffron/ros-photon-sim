@@ -66,7 +66,7 @@ impl Rec {
 
     /// t_d (Section 6.1, A1.23) in s: the edge shared by the two neighbouring kept
     /// windows with the most negative difference, both centres after `after` s; of
-    /// equal differences the earlier.
+    /// equal differences the earlier. If no difference is negative, the smallest.
     fn t_d(&self, after: f64) -> Stat {
         let mut best: Option<(f64, f64)> = None;
         for k in 1..self.w.t.len() {
@@ -273,9 +273,13 @@ fn calibrate_s2(s2: &Rec) -> (Fit, f64, Fixed, usize) {
     (f, rms, x, d.y.len())
 }
 
-/// chi2/dof of a fit with k free parameters on d (A1.18).
+/// chi2/dof of a fit with k free parameters on d (A1.18); not computable if dof <= 0.
 fn per_dof(f: &Fit, d: &Series, k: usize) -> Stat {
-    div(f.chi2, d.y.len() as f64 - k as f64, "dof")
+    let dof = d.y.len() as f64 - k as f64;
+    match dof > 0.0 {
+        true => Ok(f.chi2 / dof),
+        false => Err(format!("dof = {dof}, not positive")),
+    }
 }
 
 /// T1: fits (i) F + A e^(-t/tau) and (ii) Eq. 1 with S = 0 to S2 on 30 logarithmic bins
@@ -428,19 +432,31 @@ fn t4(runs: [(&Probe, &Stat); 2]) -> Row {
     });
     let p = all(&dt.each_ref().map(|d| is(d, |v| v <= 0.25)));
     let f = any(&dt.each_ref().map(|d| is(d, |v| v > 0.5)));
+    let note: Vec<String> = runs
+        .iter()
+        .zip(["b", "c"])
+        .map(
+            |((p, td), r)| match (*td).clone().and_then(|td| t_ph(p, td)) {
+                Ok(t) => format!("t_pH,{r} = {t} h"),
+                Err(e) => format!("t_pH,{r}: {e}"),
+            },
+        )
+        .collect();
     let [b, c] = dt;
     let stats = vec![
         ("abs(t_pH − t_d), b".into(), b),
         ("abs(t_pH − t_d), c".into(), c),
     ];
     let text = ("abs(t_pH − t_d) <= 0.25 h in both", "> 0.5 h in either");
-    row("T4", text, stats, p, f)
+    let mut r = row("T4", text, stats, p, f);
+    r.note = note.join("; ");
+    r
 }
 
-/// Lambda_r of T5 (Section 4.5, A1.19, A2.8, A2.9) and Â_r: Â by unweighted least
+/// λ_r (h⁻¹) and Â_r of T5 (Section 4.5, A1.19, A2.8, A2.9): Â by unweighted least
 /// squares of F + A l̄ on the grid windows with centres in 0.5-2 h, 0 if negative; λ the
 /// unweighted slope of ln(ȳ − F − Â l̄) against window time over centres in [t_d − 3 h,
-/// t_d − 0.5 h]; Λ = λ t_d / ln 240.
+/// t_d − 0.5 h].
 fn lambda(r: &Rec, td: &Stat, x: &Fixed) -> (Stat, Stat) {
     let lb = |k: usize| {
         let s = &r.w.sec[k];
@@ -460,21 +476,29 @@ fn lambda(r: &Rec, td: &Stat, x: &Fixed) -> (Stat, Stat) {
         let pts = pts
             .map(|k| Ok((r.time(k), net(k)?)))
             .collect::<Result<Vec<_>, String>>()?;
-        Ok(line(&pts)?.1 * td / 3600.0 / 240f64.ln())
+        Ok(line(&pts)?.1)
     });
     (big, a)
 }
 
-/// T5 on runs a, b and c.
+/// T5 on runs a, b and c: Λ = λ t_d / ln 240. The note gives t_d, λ and Â of each run.
 fn t5(runs: [&Rec; 3], tds: &[Stat; 3], x: &Fixed) -> Row {
     let (mut stats, mut note) = (vec![], vec![]);
     for (k, name) in ["a", "b", "c"].into_iter().enumerate() {
         let (l, a) = lambda(runs[k], &tds[k], x);
-        stats.push((format!("Lambda_{name}"), l));
-        note.push(match a {
-            Ok(a) => format!("Â_{name} = {} cps", on(a, &[0.0])),
-            Err(e) => format!("Â_{name}: {e}"),
-        });
+        let big = l
+            .clone()
+            .and_then(|l| Ok(l * tds[k].clone()? / 3600.0 / 240f64.ln()));
+        stats.push((format!("Lambda_{name}"), big));
+        let text = |s: Stat, f: &dyn Fn(f64) -> String| {
+            s.map_or_else(|e| format!(": {e}"), |v| format!(" = {}", f(v)))
+        };
+        note.push(format!(
+            "t_d,{name}{}; λ_{name}{}; Â_{name}{}",
+            text(tds[k].clone(), &|v| format!("{} h", v / 3600.0)),
+            text(l, &|v| format!("{v} h⁻¹")),
+            text(a, &|v| format!("{} cps", on(v, &[0.0])))
+        ));
     }
     let v: Vec<Option<bool>> = stats.iter().map(|s| is(&s.1, |v| v >= 0.85)).collect();
     let low: Vec<Option<bool>> = v.iter().map(|b| b.map(|b| !b)).collect();
@@ -535,11 +559,12 @@ fn t6(fenton: &[Vec<f64>]) -> Row {
     row("T6", ("0.7 <= q <= 1.3", "q < 0.5 or q > 1.5"), stats, p, f)
 }
 
-/// p of the power law and chi2/dof of the exponential for one Fenton file (T7, Section
-/// 4.5), with the fitted values. Starts committed before any dataset file was fitted
-/// (A1.13): A the first bin minus B (0 if negative); power law t_s = 1, 10 and 100 s with
-/// p = 1; exponential tau = 10, 50 and 200 s.
-fn t7_file(y: &[f64]) -> Result<(f64, Stat, String), String> {
+/// The 25 logarithmic bins of one Fenton file (T7, Section 4.5, A1.18), B, and the fits of
+/// the power law [A, t_s, p] and of the exponential [A, tau], both at s = 0.05. Starts
+/// committed before any dataset file was fitted (A1.13): A the first bin minus B (0 if
+/// negative); power law t_s = 1, 10 and 100 s with p = 1; exponential tau = 10, 50 and
+/// 200 s.
+fn t7_file(y: &[f64]) -> Result<(Series, f64, Fit, Fit), String> {
     let (_, kp, b) = jump(y)?;
     let none = vec![false; y.len()];
     let d = data::log_bins(
@@ -569,15 +594,7 @@ fn t7_file(y: &[f64]) -> Result<(f64, Stat, String), String> {
             (v[0] >= 0.0 && v[1] > 0.0).then(|| means(&d, f))
         },
     );
-    let note = format!(
-        "A = {}, t_s = {} s, power-law chi2/dof = {}, exponential A = {}, tau = {} s",
-        on(pl.v[0], &[0.0]),
-        num(pl.v[1]),
-        per_dof(&pl, &d, 3).map_or_else(|e| e, num),
-        on(ex.v[0], &[0.0]),
-        num(ex.v[1])
-    );
-    Ok((pl.v[2], per_dof(&ex, &d, 2), note))
+    Ok((d, b, pl, ex))
 }
 
 /// T7 on Fenton files a-l.
@@ -586,9 +603,16 @@ fn t7(fenton: &[Vec<f64>]) -> Row {
     let (mut ps, mut rs, mut note) = (vec![], vec![], vec![]);
     for (f, l) in fits.into_iter().zip(LETTERS) {
         let (p, r) = match f {
-            Ok((p, r, n)) => {
-                note.push(format!("{l}: {n}"));
-                (Ok(p), r)
+            Ok((d, _, pl, ex)) => {
+                note.push(format!(
+                    "{l}: A = {}, t_s = {} s, power-law chi2/dof = {}, exponential A = {}, tau = {} s",
+                    on(pl.v[0], &[0.0]),
+                    num(pl.v[1]),
+                    per_dof(&pl, &d, 3).map_or_else(|e| e, num),
+                    on(ex.v[0], &[0.0]),
+                    num(ex.v[1])
+                ));
+                (Ok(pl.v[2]), per_dof(&ex, &d, 2))
             }
             Err(e) => (Err(format!("file {l}: {e}")), Err(format!("file {l}: {e}"))),
         };
@@ -755,10 +779,11 @@ fn t10(r: &Rec, f: f64) -> Row {
 
 /// T11 on the 0.1 mM ascorbate file (A1.23, A2.9): the line through ln(ȳ − F) against
 /// window time over centres in [t_inj − 2 h, t_inj], carried forward as F plus its
-/// exponential; E and D over the kept windows with centres after t_inj up to t_d.
+/// exponential; E and D over the kept windows with centres after t_inj up to t_d. t_d is
+/// taken among windows after both 6 h and t_inj + 0.5 h (Section 6.1).
 fn t11(r: &Rec, f: f64) -> Row {
     let ti = r.t_inj();
-    let td = ti.clone().and_then(|t| r.t_d(t + sec(0.5)));
+    let td = ti.clone().and_then(|t| r.t_d((t + sec(0.5)).max(sec(6.0))));
     let ed = (|| {
         let (ti, td) = (ti.clone()?, td.clone()?);
         let net = |k: usize| ln(r.w.y[k] - f, "ȳ − F in a reference window");
@@ -966,7 +991,7 @@ fn outcomes(rows: &[Row]) -> String {
             .stats
             .iter()
             .map(|(n, s)| match s {
-                Ok(v) => format!("{n} = {}", num(*v)),
+                Ok(v) => format!("{n} = {v}"),
                 Err(_) => format!("{n}: not computable"),
             })
             .collect();
@@ -1021,6 +1046,21 @@ fn provenance(
     out
 }
 
+/// The primary ladder (run a calibrates) and the secondary ones (b, then c), and the
+/// run-a fit with c_mu and beta free, made for T9 (iv) only if L1 fails (A1.7).
+fn ladders(series: &[Series], x: &Fixed) -> (Vec<Ladder>, Option<Fit>) {
+    let ls = par([[0, 1, 2], [1, 0, 2], [2, 0, 1]].map(|o| {
+        let s = o.map(|k| series[k].clone());
+        move || ladder(&s, x)
+    }));
+    let beta = Rung {
+        c_mu: true,
+        beta: true,
+    };
+    let beta_fit = (!ls[0].l1_earns).then(|| calibrate(&series[0], beta, x));
+    (ls, beta_fit)
+}
+
 /// The command `run <dir>`: reads the dataset under dir (laid out as data/README.md
 /// describes; the copy of run c is not read), runs the S2 calibration, the three ladders
 /// and every test, and returns the results and the provenance record.
@@ -1058,20 +1098,7 @@ pub fn run(dir: &str) -> Result<String, String> {
     for (r, p) in runs.iter().zip(&probes) {
         series.push(data::grid(&r.y, &r.out, 3600, Some((&p.t, &p.po2)))?);
     }
-    let ls = par([[0, 1, 2], [1, 0, 2], [2, 0, 1]].map(|o| {
-        let s = o.map(|k| series[k].clone());
-        move || ladder(&s, &x)
-    }));
-    let beta_fit = (!ls[0].l1_earns).then(|| {
-        calibrate(
-            &series[0],
-            Rung {
-                c_mu: true,
-                beta: true,
-            },
-            &x,
-        )
-    });
+    let (ls, beta_fit) = ladders(&series, &x);
     let tds = runs.each_ref().map(|r| r.t_d(sec(6.0)));
     let mut tests = vec![
         t1(&s2),
@@ -1161,18 +1188,40 @@ mod tests {
 
     #[test]
     fn t1_cases() {
-        // Eq. 6 exactly (F = 100, A = 300, T_e = 2 h, t0 = 0.25 h): (ii) fits to chi2 ~ 0,
-        // a single exponential cannot follow it. Then a single exponential exactly.
+        // Eq. 6 exactly, off the starting points of fit_medium (F = 100, A = 300, T_e = 1.3 h,
+        // t0 = 0.4 h): (ii) fits to chi2 ~ 0, a single exponential cannot follow it. A zero
+        // block takes 2060 of the about 7100 rows of bin 29 (with the 60 s after it): under
+        // 80 % of the rows, so the bin is skipped and 29 remain.
         let n = 63_408;
-        let x = TRUTH_FIXED;
-        let medium = rec(n, |j| 100.0 + 300.0 * ell(mid(j), &x));
+        let x = Fixed {
+            f: 100.0,
+            t_e: 1.3,
+            t0: 0.4,
+            s: 0.0,
+        };
+        let e = |m: usize| 1800.0 * (n as f64 / 1800.0).powf(m as f64 / 30.0);
+        let gap = e(29).ceil() as usize + 100;
+        let medium = rec(n, |j| match j {
+            _ if (gap..gap + 2000).contains(&j) => 0.0,
+            _ => 100.0 + 300.0 * ell(mid(j), &x),
+        });
         let r = t1(&medium);
+        assert!(r.note.starts_with("29 bins with data"), "{}", r.note);
         assert!(
             val(&r, 0) > 2.0 && val(&r, 1) < 1e-3 && r.v == Pass,
             "{} {}",
             val(&r, 0),
             val(&r, 1)
         );
+        // Eq. 6 times 1.06 and 0.94 in alternate bins: (ii) cannot follow the steps. At
+        // s = 0.02 a residual of about 6 % weighs about (6/2)² per bin, so chi2/dof > 2; at
+        // s = 0.05 it would weigh about (6/5)², and chi2/dof would be below 2
+        let bin = |j: usize| (0..30).rev().find(|&m| j as f64 + 0.5 >= e(m)).unwrap_or(0);
+        let wavy = rec(n, |j| {
+            (100.0 + 300.0 * ell(mid(j), &x)) * if bin(j) % 2 == 0 { 1.06 } else { 0.94 }
+        });
+        let r = t1(&wavy);
+        assert!(val(&r, 1) > 2.0 && r.v == Fail, "{}", val(&r, 1));
         let exp = rec(n, |j| 100.0 + 300.0 * (-mid(j) / 1.5).exp());
         let r = t1(&exp);
         assert!(val(&r, 0) < 1e-3 && r.v == Fail, "{}", val(&r, 0));
@@ -1189,7 +1238,90 @@ mod tests {
         });
         let r = t1(&few);
         assert!(r.note.starts_with("4 bins with data"), "{}", r.note);
-        assert!(val(&r, 0) > 2.0 && r.stats[1].1 == Err("dof is 0".into()) && r.v == NotComputable);
+        assert!(
+            val(&r, 0) > 2.0
+                && r.stats[1].1 == Err("dof = 0, not positive".into())
+                && r.v == NotComputable
+        );
+        // three bins: dof −1 for (ii), not computable either (a negative chi2/dof is not
+        // compared with 2)
+        let mut y = few.y.clone();
+        y[..first(27.0) - 60].fill(0.0);
+        let r = t1(&Rec::new(y, false));
+        assert!(r.note.starts_with("3 bins with data"), "{}", r.note);
+        assert_eq!(r.stats[1].1, Err("dof = -1, not positive".into()));
+    }
+
+    #[test]
+    fn s2_calibration_raises_s_to_the_rms() {
+        let x = Fixed {
+            f: 100.0,
+            t_e: 1.3,
+            t0: 0.4,
+            s: 0.0,
+        };
+        let model = |j: usize| 100.0 + 300.0 * ell(mid(j), &x);
+        // exact: the RMS is ~ 0 and s stays 0.05; 16 bins of 1 h (the first and the last
+        // fail the 80 % rule)
+        let (f, rms, fx, bins) = calibrate_s2(&Rec::new((0..63_408).map(model).collect(), true));
+        assert!(rms < 1e-4 && fx.s == S_SYS && bins == 16, "{rms} {bins}");
+        assert!(
+            near(f.v[0], 100.0, 1e-4) && near(f.v[2], 1.3, 1e-4),
+            "{:?}",
+            f.v
+        );
+        // 1.1 and 0.9 times Eq. 6 in alternate hours. The RMS is the plain root mean square
+        // of the fractional residuals over the bins, (ȳ − C̄)/C̄ with C̄ from the fitted
+        // values (A1.24, A2.7), and s takes it
+        let y = (0..63_408).map(|j| model(j) * if j / 3600 % 2 == 0 { 1.1 } else { 0.9 });
+        let s2 = Rec::new(y.collect(), true);
+        let (f, rms, fx, _) = calibrate_s2(&s2);
+        let d = data::grid(&s2.y, &s2.out, 3600, None).unwrap();
+        let fit = Fixed {
+            f: f.v[0],
+            t_e: f.v[2],
+            t0: f.v[3],
+            s: 0.0,
+        };
+        let r: Vec<f64> = d
+            .sec
+            .iter()
+            .zip(&d.y)
+            .map(|(s, y)| {
+                let c = s.iter().map(|&(j, _)| f.v[0] + f.v[1] * ell(mid(j), &fit));
+                let c = c.sum::<f64>() / s.len() as f64;
+                (y - c) / c
+            })
+            .collect();
+        let want = (r.iter().map(|r| r * r).sum::<f64>() / r.len() as f64).sqrt();
+        assert!(
+            rms > 0.05 && near(rms, want, 1e-12) && fx.s == rms,
+            "{rms} {want}"
+        );
+        assert_eq!((fx.f, fx.t_e, fx.t0), (f.v[0], f.v[2], f.v[3]));
+    }
+
+    #[test]
+    fn t_d_and_t_inj() {
+        // 300 s windows at 2000 cps, then: a fall of 500 from window 71 (centre 5.96 h) to
+        // window 72 (6.04 h), not both after 6 h; equal falls of 200 at 8 h and at 9 h, of
+        // which the earlier is taken; a fall of 300 from window 115 to window 117 across
+        // window 116, which a zero block in its first 10 s and the 60 s after leave with
+        // 230 s, so it is skipped and 115 and 117 are not neighbours.
+        let r = rec(40_000, |j| match (j, j / 300) {
+            (34_800..34_810, _) => 0.0,
+            (_, ..72) => 2000.0,
+            (_, ..96) => 1500.0,
+            (_, ..108) => 1300.0,
+            (_, ..117) => 1100.0,
+            _ => 800.0,
+        });
+        assert_eq!(r.t_d(sec(6.0)), Ok(sec(8.0)));
+        // t_inj: five zeros at 1 h are not a block; the ten at 2 h are
+        let mut y = vec![50.0; 10_000];
+        y[3600..3605].fill(0.0);
+        y[7200..7210].fill(0.0);
+        assert_eq!(Rec::new(y, false).t_inj(), Ok(7200.0));
     }
 
     /// A file whose 300 s windows centred on 0.55, 1.25 and 2.5 h hold v[0], v[1], v[2],
@@ -1286,6 +1418,30 @@ mod tests {
                 val(&r, 1)
             );
         }
+        // Ω over every pair of raw samples in [t_d − 0.25 h, t_d + 0.5 h], samples within
+        // 1e-5 h of an end included: those at 9.75 h and 10.5 h are moved 5e-6 h outwards.
+        // pO2 100 at 9.58 h (before the interval), 80 at its start, 60 at 10 h, 40 at
+        // 10.25 h, 70 at its end, 50 elsewhere. The largest fall is 80 to 40, 0.5. (The first
+        // and last samples alone give 0.125; without the ends, 0.333; from t_d − 0.5 h, 0.6.)
+        let (rb, mut pb) = t3_run(200.0, 0.0);
+        let (rc, pc) = t3_run(200.0, 0.0);
+        pb.t[117] -= 5e-6;
+        pb.t[126] += 5e-6;
+        for (k, v) in [
+            (115, 100.0),
+            (117, 80.0),
+            (120, 60.0),
+            (123, 40.0),
+            (126, 70.0),
+        ] {
+            pb.po2[k] = v;
+        }
+        let r = t3([(&rb, &pb, &td), (&rc, &pc, &td)], 100.0);
+        assert!(
+            near(val(&r, 1), 0.5, 1e-12) && r.v == Fail,
+            "{}",
+            val(&r, 1)
+        );
         // ȳ(t_d − 0.25 h) = F in run c: D_c needs a division by zero
         let (rb, pb) = t3_run(200.0, 0.0);
         let (mut rc, pc) = t3_run(200.0, 0.0);
@@ -1307,6 +1463,22 @@ mod tests {
             t,
         };
         assert!(near(t_ph(&p, 36_000.0).unwrap(), 9.625, 1e-12));
+        // a second spike, of 6 at 11.5 h (sample 138), gives increases of +4 from sample 133
+        // to 134 and from 142 to 143, both within 2 h of t_d = 10 h: t_pH is midway between
+        // 133 and 134, 11.125 h
+        let ph2 = (0..300)
+            .map(|i| match i {
+                120 => 3.0,
+                138 => 6.0,
+                _ => 0.0,
+            })
+            .collect();
+        let p2 = Probe {
+            t: p.t.clone(),
+            ph: ph2,
+            po2: p.po2.clone(),
+        };
+        assert!(near(t_ph(&p2, 36_000.0).unwrap(), 11.125, 1e-12));
         let s = |h: f64| -> Stat { Ok(sec(h)) };
         for (b, c, v) in [
             (s(9.75), s(9.5), Pass),          // 0.125 h, 0.125 h
@@ -1354,12 +1526,53 @@ mod tests {
                 big(if std::ptr::eq(runs[0], &hi) { 0.6 } else { 0.3 }),
                 1e-9
             ));
-            assert!(
-                r.note.starts_with("Â_a = 0.0000 (on bound) cps"),
-                "{}",
-                r.note
-            );
+            assert!(r.note.contains("Â_a = 0.0000 (on bound) cps"), "{}", r.note);
         }
+    }
+
+    /// A run for T5 with Â = a and t_d = 10 h: every row is F + a l(t) plus, from 2 h, the
+    /// value e^(g_k) of its window k, g_k = λ τ_k + d_k. τ_k is the mean time of the
+    /// surviving seconds of window k: a zero block in the last 10 s of window 100 removes
+    /// those 10 s and the first 60 s of window 101, so τ_100 is its centre − 5 s and τ_101
+    /// its centre + 30 s; both windows are kept. d_k = 0.3 in windows 84 and 85, the first
+    /// two of the slope interval (centres 7.04 h and 7.13 h), and 0 elsewhere. Returns the
+    /// run and the points (τ_k, g_k) of the slope interval, windows 84-113.
+    fn t5_rich(lambda: f64, a: f64) -> (Rec, Vec<(f64, f64)>) {
+        let tau = |k: usize| {
+            let shift = match k {
+                100 => -5.0,
+                101 => 30.0,
+                _ => 0.0,
+            };
+            ((k as f64 + 0.5) * 300.0 + shift) / 3600.0
+        };
+        let g = |k: usize| lambda * tau(k) + if k == 84 || k == 85 { 0.3 } else { 0.0 };
+        let r = rec(40_000, |j| match j {
+            30_290..30_300 => 0.0,
+            ..7200 => 100.0 + a * ell(mid(j), &TRUTH_FIXED),
+            _ => 100.0 + a * ell(mid(j), &TRUTH_FIXED) + g(j / 300).exp(),
+        });
+        (r, (84..114).map(|k| (tau(k), g(k))).collect())
+    }
+
+    #[test]
+    fn t5_slope_and_amplitude() {
+        // Â = 300 from l̄; λ the least-squares slope through the points (τ_k, g_k)
+        let (r, pts) = t5_rich(0.6, 300.0);
+        let n = pts.len() as f64;
+        let mx = pts.iter().map(|p| p.0).sum::<f64>() / n;
+        let my = pts.iter().map(|p| p.1).sum::<f64>() / n;
+        let sxy: f64 = pts.iter().map(|p| (p.0 - mx) * (p.1 - my)).sum();
+        let slope = sxy / pts.iter().map(|p| (p.0 - mx).powi(2)).sum::<f64>();
+        let td: [Stat; 3] = [Ok(36_000.0), Ok(36_000.0), Ok(36_000.0)];
+        let (l, a) = lambda(&r, &td[0], &TRUTH_FIXED);
+        assert!(near(l.unwrap(), slope, 1e-9) && near(a.unwrap(), 300.0, 1e-9));
+        let row = t5([&r, &r, &r], &td, &TRUTH_FIXED);
+        assert!(near(val(&row, 0), slope * 10.0 / 240f64.ln(), 1e-9));
+        assert!(row.note.starts_with("t_d,a = 10 h; λ_a = "), "{}", row.note);
+        // a negative amplitude: Â = 0, on its bound
+        let (r, _) = t5_rich(0.6, -20.0);
+        assert_eq!(lambda(&r, &td[0], &TRUTH_FIXED).1, Ok(0.0));
     }
 
     /// A Fenton file: 100 counts for 40 s, then 100 + a for 60 s (the jump at bin 40),
@@ -1372,6 +1585,31 @@ mod tests {
                 _ => 100.0 + late,
             })
             .collect()
+    }
+
+    #[test]
+    fn fenton_jump_peak_and_baseline() {
+        // first 20 bins 100, 102, ..., 138: median 120 (the upper of the middle two),
+        // threshold 3 × 120 + 20 = 380 (the lower median would give 374, 3 × (120 + 20)
+        // 420). Bin 25 holds 377 and bin 30 400, so the jump is bin 30. After it 390, with
+        // 5000 at bin 42 (12 s after the jump) and 9000 at bin 46 (16 s after). B is the
+        // mean of bins 20-29, (9 × 100 + 377)/10.
+        let mut y: Vec<f64> = (0..600)
+            .map(|k| match k {
+                0..20 => 100.0 + 2.0 * k as f64,
+                20..30 => 100.0,
+                _ => 390.0,
+            })
+            .collect();
+        for (k, v) in [(25, 377.0), (30, 400.0), (42, 5000.0), (46, 9000.0)] {
+            y[k] = v;
+        }
+        assert_eq!(jump(&y), Ok((30, 42, 127.7)));
+        // equal peaks at 2 s and 9 s after the jump: the earlier
+        for (k, v) in [(42, 390.0), (32, 5000.0), (39, 5000.0)] {
+            y[k] = v;
+        }
+        assert_eq!(jump(&y).unwrap().1, 32);
     }
 
     #[test]
@@ -1461,6 +1699,49 @@ mod tests {
     }
 
     #[test]
+    fn t7_bins_and_fits() {
+        // a power law with every other row 5 % high, so that neither fit is exact
+        let y: Vec<f64> = power_file(5000.0, 0.8)
+            .into_iter()
+            .enumerate()
+            .map(|(k, v)| if k > 40 && k % 2 == 0 { 1.05 * v } else { v })
+            .collect();
+        let (d, b, pl, ex) = t7_file(&y).unwrap();
+        // 25 bins on t = 1-400 s after the peak (A1.18): the second and fourth hold no row,
+        // so 23 remain; every row from t = 1 to t = 400 lies in one, t = 400 in the last
+        let e = |m: f64| 400f64.powf(m / 25.0);
+        assert!(
+            d.t.len() == 23 && d.t[1] == e(2.0) && d.t[2] == e(4.0),
+            "{:?}",
+            d.t
+        );
+        let rows: Vec<usize> = d.sec.iter().flatten().map(|r| r.0).collect();
+        assert_eq!(rows, (41..=440).collect::<Vec<_>>());
+        assert_eq!(d.sec[22].last().unwrap().0, 440);
+        // chi2 of each fit at s = 0.05 from its fitted values; chi2/dof of the exponential
+        // on 23 − 2 dof
+        let t = |k: usize| (k - 40) as f64;
+        let c = means(&d, |k, _| {
+            b + pl.v[0] * (1.0 + t(k) / pl.v[1]).powf(-pl.v[2])
+        });
+        assert!(pl.chi2 > 1.0 && near(pl.chi2, chi2(&d, Some(&c), 0.05), 1e-12));
+        let c = means(&d, |k, _| b + ex.v[0] * (-t(k) / ex.v[1]).exp());
+        assert!(near(ex.chi2, chi2(&d, Some(&c), 0.05), 1e-12));
+        let r = t7(&vec![y; 12]);
+        assert!(near(val(&r, 13), ex.chi2 / 21.0, 1e-12) && val(&r, 1) == pl.v[2]);
+        // p = 0.5, 0.6, ..., 1.6 in files a-l: the median is the seventh smallest, 1.1
+        let f: Vec<_> = (0..12)
+            .map(|i| power_file(5000.0, 0.5 + 0.1 * i as f64))
+            .collect();
+        let r = t7(&f);
+        assert!(
+            near(val(&r, 0), 1.1, 1e-4) && r.v == Inconclusive,
+            "{}",
+            val(&r, 0)
+        );
+    }
+
+    #[test]
     fn t8_cases() {
         // peak − B = a; ȳ(200-400 s after peak) − B = late = a^b, so the slope is b
         let a = [
@@ -1473,7 +1754,20 @@ mod tests {
             (0.5, Inconclusive),
             (1.5, Inconclusive),
         ] {
-            let f: Vec<Vec<f64>> = a.iter().map(|&a| fenton_file(a, a.powf(b))).collect();
+            // the late level a^b at 300 s after the peak, on a ramp whose slope differs from
+            // file to file: its mean over 200-400 s is a^b, over any other part it is not
+            let f: Vec<Vec<f64>> = a
+                .iter()
+                .enumerate()
+                .map(|(i, &a)| {
+                    let c = if i % 2 == 0 { 0.4 } else { 0.0 };
+                    let mut y = fenton_file(a, 0.0);
+                    for (k, y) in y.iter_mut().enumerate().skip(100) {
+                        *y = 100.0 + a.powf(b) * (1.0 + c * ((k - 40) as f64 - 300.0) / 100.0);
+                    }
+                    y
+                })
+                .collect();
             let r = t8(&f);
             assert!(r.v == v && near(val(&r, 0), b, 1e-9), "{b}: {:?}", r.stats);
         }
@@ -1554,12 +1848,15 @@ mod tests {
         assert_eq!(t9(&l, None)[0].v, Fail);
     }
 
-    /// An ascorbate file: `before` cps up to t_inj = 10 h, a zero block of 200 s, then
-    /// `after` cps.
+    /// An ascorbate file with t_inj = 10 h: 600 cps up to 9.5 h, `before` cps from 9.5 h to
+    /// 10 h, a zero block of 200 s, 1000 cps up to 10.5 h, then `after` cps. Five zeros at
+    /// 2 h are not a block.
     fn asc_file(before: f64, after: f64) -> Rec {
         rec(50_000, |j| match j {
-            ..36_000 => before,
-            36_000..36_200 => 0.0,
+            7200..7205 | 36_000..36_200 => 0.0,
+            ..7200 | 7205..34_200 => 600.0,
+            34_200..36_000 => before,
+            36_200..37_800 => 1000.0,
             _ => after,
         })
     }
@@ -1579,16 +1876,38 @@ mod tests {
         assert_eq!(t10(&rec(50_000, |_| 500.0), 100.0).v, NotComputable); // no zero block
     }
 
-    /// A 0.1 mM file: F + 1000 up to t_inj = 10 h (a flat reference), a zero block of
-    /// 200 s, windows 121-131 at F + 1000 − 100, windows 132-143 (11-12 h) at F + 1000 +
-    /// up, then F + 10 from 12 h, so t_d = 12 h.
+    /// A 0.1 mM file, F = 100. A zero block from 35,990 s to 36,290 s (t_inj = 35,990 s)
+    /// removes the last 10 s of window 119 and, with the 60 s after it, the first 50 s of
+    /// window 121; both are kept. Each window k is constant: F + e^(g_k) up to the
+    /// injection, g_k = ln 1000 − 0.5 (τ_k − 10 h) with τ_k the mean time of its surviving
+    /// seconds, offset in ln by +0.2, −0.2, −0.2, +0.2 in windows 106-109: these leave the
+    /// least-squares line through windows 96-119 on g, not the line through 108-119 alone.
+    /// After it, the line carried forward less 100 cps in windows 121-131 and plus `up` in
+    /// 132-143, then F + 10 from 12 h, so t_d = 12 h. Five zeros at 2 h are not a block.
     fn t11_file(up: f64) -> Rec {
-        rec(50_400, |j| match j {
-            ..36_000 => 1100.0,
-            36_000..36_200 => 0.0,
-            36_200..39_600 => 1000.0,
-            39_600..43_200 => 1100.0 + up,
-            _ => 110.0,
+        let tau = |k: usize| {
+            let shift = match k {
+                119 => -5.0,
+                121 => 25.0,
+                _ => 0.0,
+            };
+            ((k as f64 + 0.5) * 300.0 + shift) / 3600.0
+        };
+        let g = |k: usize| 1000f64.ln() - 0.5 * (tau(k) - 10.0);
+        rec(50_400, |j| {
+            let k = j / 300;
+            let w = match k {
+                106 | 109 => 0.2,
+                107 | 108 => -0.2,
+                _ => 0.0,
+            };
+            match (j, k) {
+                (7200..7205 | 35_990..36_290, _) => 0.0,
+                (_, ..121) => 100.0 + (g(k) + w).exp(),
+                (_, ..132) => (g(k)).exp(),
+                (_, ..144) => 100.0 + g(k).exp() + up,
+                _ => 110.0,
+            }
         })
     }
 
@@ -1606,10 +1925,24 @@ mod tests {
                 "{up}: {:?}",
                 r.stats
             );
-            assert_eq!((val(&r, 1), val(&r, 2)), (10.0, 12.0));
+            assert!(near(val(&r, 1), 35_990.0 / 3600.0, 1e-12) && val(&r, 2) == 12.0);
         }
+        // a fall of 2000 from window 123 to 124 (centre of 123 10.29 h), before t_inj + 0.5 h:
+        // not t_d
         let mut y = t11_file(50.0).y;
-        y[36_200..39_600].fill(1150.0); // every window above the reference: D = 0
+        y[36_900..37_200].iter_mut().for_each(|c| *c += 2000.0);
+        assert_eq!(val(&t11(&Rec::new(y, false), 100.0), 2), 12.0);
+        // t_inj = 3 h: a fall of 800 at 5 h lies after t_inj + 0.5 h but not after 6 h, so
+        // t_d is the fall of 50 at 8 h
+        let early = rec(36_000, |j| match j {
+            10_800..11_000 => 0.0,
+            ..10_800 | 11_000..18_000 => 1000.0,
+            18_000..28_800 => 200.0,
+            _ => 150.0,
+        });
+        assert_eq!(val(&t11(&early, 100.0), 2), 8.0);
+        let mut y = t11_file(50.0).y;
+        y[36_350..39_600].fill(1500.0); // every window above the reference: D = 0
         assert_eq!(t11(&Rec::new(y, false), 100.0).v, NotComputable);
         let mut y = t11_file(50.0).y;
         y[30_000..33_000].fill(100.0); // ȳ − F = 0 in reference windows
@@ -1636,6 +1969,16 @@ mod tests {
                     && near(val(&r, 1), up / 45.0, 1e-12)
             );
         }
+        // 45 cps, 180 in 15.5-15.75 h and 90 in 18.5-18.75 h. For t_g = 16 h the largest
+        // window in [16 h, 19 h] is 90 ([16 h, 18 h] holds none above 45, [15 h, 19 h] would
+        // take 180), over ȳ(15-16 h) = (2700 × 45 + 900 × 180)/3600 = 78.75; for 17 h, 90/45
+        let y = (0..133_769).map(|j| match j {
+            55_800..56_700 => 180.0,
+            66_600..67_500 => 90.0,
+            _ => 45.0,
+        });
+        let r = t12(&Rec::new(y.collect(), false));
+        assert!(near(val(&r, 0), 90.0 / 78.75, 1e-12) && near(val(&r, 1), 2.0, 1e-12));
         let mut y = s3(90.0).y;
         y[54_000..55_000].fill(0.0); // ȳ(15-16 h) keeps 2540 of 3600 s
         let r = t12(&Rec::new(y, false));
@@ -1655,6 +1998,102 @@ mod tests {
         let gap = Rec::new(y, false);
         assert_eq!(t13([&ok, &ok, &ok, &gap, &ok], 100.0).v, NotComputable);
         assert_eq!(t13([&low, &ok, &ok, &gap, &ok], 100.0).v, Fail);
+    }
+
+    #[test]
+    fn band_by_hand() {
+        // one bin of three seconds at 10.5 h. pO2 is sampled every 300 s, 60 − 0.2 t, so
+        // o = (60 − 0.2 t)/59.7, 59.7 being the mean of the samples in 1-2 h
+        let p = Probe {
+            t: (0..=240).map(|i| i as f64 / 12.0).collect(),
+            ph: vec![7.0; 241],
+            po2: (0..=240).map(|i| 60.0 - 0.2 * i as f64 / 12.0).collect(),
+        };
+        let o = |t: f64| (60.0 - 0.2 * t) / 59.7;
+        let rows = [37_800, 37_801, 37_802];
+        let d = Series {
+            t: vec![10.5],
+            y: vec![0.0],
+            sec: vec![rows.iter().map(|&j| (j, o(mid(j)).ln())).collect()],
+            approx: false,
+        };
+        let n = vec![100.0, 1000.0, 12.0];
+        // U² = (τ_p ⟨dσ/dt⟩)² + (c̄ ⟨δ_O^(n_O + 1) σ⟩)², τ_p = 10 s: n_O = 0 and c̄ = 1 without
+        // β; n_O = 1 and c̄ = max(1, abs β) = 1.5 with β = −1.5
+        for (rung, beta, power, cbar) in
+            [(L1, 0.0, 1, 1.0), (Rung { beta: true, ..L1 }, -1.5, 2, 1.5)]
+        {
+            let s = Shape {
+                mu0: 0.4,
+                kappa: 0.5,
+                c_mu: 0.9,
+                beta,
+            };
+            let nu = Nuisance {
+                a: n[0],
+                g: n[1],
+                t_half: n[2],
+            };
+            let sig = |t: f64| {
+                sigma(
+                    o(t).ln(),
+                    growth(t, &s, nu.t_half, &mut COLD.clone()),
+                    &s,
+                    &nu,
+                )
+            };
+            let h = |j: usize| j as f64 / 3600.0;
+            let slope = rows.iter().map(|&j| sig(h(j + 1)) - sig(h(j))).sum::<f64>() / 3.0;
+            let dev = rows
+                .iter()
+                .map(|&j| o(mid(j)).ln().abs().powi(power) * sig(mid(j)));
+            let dev = dev.sum::<f64>() / 3.0;
+            let fit = || fake(0.0, n.clone());
+            let st = Step {
+                rung,
+                shape: s,
+                fits: [fit(), fit(), fit()],
+            };
+            let u = band(&d, &p, &st, 0).unwrap();
+            assert!(
+                near(u[0], (10.0 * slope).hypot(cbar * dev), 1e-9),
+                "{} {slope} {dev}",
+                u[0]
+            );
+        }
+    }
+
+    #[test]
+    fn ladders_calibrate_on_each_run_and_fit_beta_when_l1_fails() {
+        // truth c_mu = 0, so L1 has nothing to find; synthetic, so the search may approximate
+        let s = Shape {
+            mu0: 0.4,
+            kappa: 0.5,
+            c_mu: 0.0,
+            beta: 0.0,
+        };
+        let mut rng = StdRng::seed_from_u64(1);
+        let series =
+            TRUTH_RUNS.map(|(n, d)| synth(&s, &n, &TRUTH_FIXED, d, 72_000, &mut rng, true));
+        let (ls, beta) = ladders(&series, &TRUTH_FIXED);
+        assert!(!ls[0].l1_earns);
+        // the run-a fit with c_mu and beta free: shape of four, three nuisances
+        assert_eq!(beta.expect("the fit of T9 (iv)").v.len(), 7);
+        // ladder k calibrates on run k: its L0 calibration fit is the L0 fit to run k
+        for (k, l) in ls.iter().enumerate() {
+            assert_eq!(
+                l.steps[0].fits[0].v,
+                calibrate(&series[k], L0, &TRUTH_FIXED).v,
+                "{k}"
+            );
+        }
+    }
+
+    #[test]
+    fn statistics_print_in_full() {
+        // a value 4e-5 above a threshold must not print as the threshold
+        let r = row("T", ("", ""), vec![("rho".into(), Ok(0.10004))], None, None);
+        assert!(outcomes(&[r]).contains("| rho = 0.10004 |"));
     }
 
     #[test]
