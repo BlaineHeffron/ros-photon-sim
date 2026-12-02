@@ -7,6 +7,7 @@ measurement data.
 ## Status
 
 No model code yet. This repository currently holds the scope and working rules.
+The model will be written in Rust.
 
 ## Aim
 
@@ -36,3 +37,7 @@ holds up.
 - Crowther, Attenborough, Vollmer 2026, "Ultra-Weak Photon Emission as a
   By-Product of Mitochondrial Oxidative Metabolism: Mechanisms, Limits, and
   Implications", Nanophotonics, doi:10.1002/nap2.70340.
+
+## License
+
+MIT. See [LICENSE](LICENSE). Third-party datasets and papers keep their own licences.

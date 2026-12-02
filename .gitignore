@@ -2,3 +2,7 @@
 .agent_bus/
 .codex/
 .mcp.json
+
+# Downloaded full texts stay local; papers/index.csv is tracked
+/papers/*
+!/papers/index.csv
