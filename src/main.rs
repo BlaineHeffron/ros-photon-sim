@@ -1,6 +1,10 @@
-//! Emission model core of docs/model-spec.md, Section 9 items 2, 3, 4 and 6:
-//! the model (Eqs. 1-4, 6), the objective of Section 4.3, a simplex minimiser,
-//! and recovery checks on synthetic series. No real data is read.
+//! Emission model core of docs/model-spec.md, Section 9 items 1, 2, 3, 4 and 6:
+//! file readers, exclusions and binning (module data), the model (Eqs. 1-4, 6), the
+//! objective of Section 4.3, a simplex minimiser, and recovery checks on synthetic
+//! series. The model is not run on real data; `check <dir>` reads the dataset files
+//! and prints structural facts only.
+
+mod data;
 
 use rand::{SeedableRng, rngs::StdRng};
 use rand_distr::{Distribution, Normal, Poisson};
@@ -390,7 +394,13 @@ fn recovery(beta: f64, seed: u64, reps: usize) -> Vec<Outcome> {
         .collect()
 }
 
-fn main() {
+fn main() -> Result<(), String> {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    if let [cmd, dir] = &args[..]
+        && cmd == "check"
+    {
+        return data::check(dir);
+    }
     for beta in [0.0, 1.0] {
         let out = recovery(beta, 1, 8);
         println!("truth c_mu = 0.9, beta = {beta}");
@@ -409,6 +419,7 @@ fn main() {
             out.len()
         );
     }
+    Ok(())
 }
 
 #[cfg(test)]
@@ -479,12 +490,12 @@ mod tests {
         let d = Series {
             t: vec![0.5],
             y: vec![110.0],
-            live: vec![1.0],
+            live: vec![4.0],
             o: vec![1.0],
         };
         let (s, n) = split(&[0.4, 1.0, 0.0, 0.0, 0.5], L0); // C = F = 100
         let x = &TRUTH_FIXED;
-        assert!(close(chi2(&d, &s, &n, x), 100.0 / 125.0)); // var = 100/1 + (0.05 * 100)^2
+        assert!(close(chi2(&d, &s, &n, x), 100.0 / 50.0)); // var = 100/4 + (0.05 * 100)^2
         assert!(chi2(&d, &s, &Nuisance { g: -1.0, ..n }, x).is_infinite());
         assert!(chi2(&d, &s, &Nuisance { a: -1.0, ..n }, x).is_infinite());
         assert!(chi2(&d, &Shape { c_mu: 1.1, ..s }, &n, x).is_infinite());
