@@ -1,4 +1,4 @@
-//! Driver of docs/model-spec.md Section 9 item 5, as amended through Amendment 2: the S2
+//! Driver of docs/model-spec.md Section 9 item 5, as amended through Amendment 3: the S2
 //! calibration, the ladder and its secondary analyses (Section 4.3), the statistics and
 //! verdicts of T1-T13 (Sections 4.5 and 6), the band of Section 2.4, and the provenance
 //! record. Every fit is exact: a series read from a file never takes approximate bin
@@ -1064,7 +1064,7 @@ fn provenance(
         })
     };
     let mut out = format!(
-        "## Provenance\n\n- Build: git commit {}\n- Specification: docs/model-spec.md as amended through Amendment 2 (A2.1-A2.16)\n- Seeds: none (the driver draws no random numbers)\n- Control breaches (A2.15): {voids} voided fits, {no_q} checked points with no q, largest q {}. Every fit searched with exact bin values (Eq. 10).\n\n| File read | SHA-256 | Against data/README.md |\n|---|---|---|\n",
+        "## Provenance\n\n- Build: git commit {}\n- Specification: docs/model-spec.md as amended through Amendment 3 (A3.1–A3.25)\n- Seeds: none (the driver draws no random numbers)\n- Control breaches (A2.15): {voids} voided fits, {no_q} checked points with no q, largest q {}. Every fit searched with exact bin values (Eq. 10).\n\n| File read | SHA-256 | Against data/README.md |\n|---|---|---|\n",
         env!("GIT_COMMIT"),
         num(q)
     );
@@ -1333,6 +1333,14 @@ mod tests {
             "{rms} {want}"
         );
         assert_eq!((fx.f, fx.t_e, fx.t0), (f.v[0], f.v[2], f.v[3]));
+        // A3.15: 4 surviving bins of 1 h give the error, 5 a fit
+        let hours = |h: usize| Rec::new((0..h * 3600).map(model).collect(), false);
+        assert!(
+            calibrate_s2(&hours(4))
+                .unwrap_err()
+                .contains("4 bins of 1 h")
+        );
+        assert_eq!(calibrate_s2(&hours(5)).unwrap().3, 5);
     }
 
     #[test]
@@ -2075,6 +2083,15 @@ mod tests {
         let gap = Rec::new(y, false);
         assert_eq!(t13([&ok, &ok, &ok, &gap, &ok], 100.0).v, NotComputable);
         assert_eq!(t13([&low, &ok, &ok, &gap, &ok], 100.0).v, Fail);
+        // either side of each threshold: < 0.8 F fails, >= 0.9 F passes
+        for (m, v) in [
+            (79.99, Fail),
+            (80.0, Inconclusive),
+            (89.99, Inconclusive),
+            (90.0, Pass),
+        ] {
+            assert_eq!(t13([&ok, &ok, &f(m), &ok, &ok], 100.0).v, v, "{m}");
+        }
         // F = 0 (inside the domain of A1.5): ȳ >= 0.9 F holds, nothing is divided and every
         // statistic is finite
         let r = t13([&ok, &ok, &ok, &ok, &ok], 0.0);
@@ -2233,7 +2250,10 @@ mod tests {
             p.contains(&format!("git commit {}", env!("GIT_COMMIT")))
                 && !env!("GIT_COMMIT").is_empty()
         );
-        assert!(p.contains("Amendment 2") && p.contains("Seeds: none"));
+        assert!(
+            p.contains("as amended through Amendment 3 (A3.1–A3.25)\n")
+                && p.contains("Seeds: none")
+        );
         assert!(
             p.contains("1 voided fits, 2 checked points with no q, largest q 0.0040"),
             "{p}"
