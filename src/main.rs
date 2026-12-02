@@ -1,16 +1,18 @@
-//! Emission model core of docs/model-spec.md, Section 9 items 1, 2, 3, 4 and 6:
-//! file readers, exclusions and binning (module data), the model (Eqs. 1-4, 6), the
-//! objective of Section 4.3, a simplex minimiser, and recovery checks on synthetic
-//! series. The model is not run on real data; `check <dir>` reads the dataset files
-//! and prints structural facts only.
+//! Emission model of docs/model-spec.md, Section 9: file readers, exclusions and binning
+//! (module data), the model (Eqs. 1-4, 6), the objective of Section 4.3, a simplex
+//! minimiser, recovery checks on synthetic series, and the driver (module driver).
+//! `check <dir>` reads the dataset files and prints structural facts only; `run <dir>`
+//! computes every registered test and writes the results with a provenance record.
 
 mod data;
+mod driver;
 
 use rand::{SeedableRng, rngs::StdRng};
 use rand_distr::{Distribution, Normal, Poisson};
 use std::f64::consts::LN_2;
 
-/// Fractional systematic level s of Section 4.3, fixed in the spec at 0.05.
+/// Fractional systematic level s of Section 4.3, fixed in the spec at 0.05 (raised only
+/// by the S2 calibration, `Fixed::s`).
 const S_SYS: f64 = 0.05;
 /// Reference time of the transient, Eq. 6 (h).
 const T_REF: f64 = 0.5;
@@ -21,7 +23,7 @@ const ETA: f64 = 0.01;
 
 /// Shape parameters shared by all runs (Section 2.3). Labels from the spec:
 /// mu0 (h^-1) supported, kappa speculative, c_mu speculative, beta speculative.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug)]
 struct Shape {
     mu0: f64,
     kappa: f64,
@@ -40,16 +42,18 @@ struct Nuisance {
 
 /// Quantities the spec fits on S2 and then fixes (Section 4.2): floor F (cps; its
 /// existence established, its split unsupported), T_e (h) and t0 (h) of Eq. 6
-/// (both speculative). Here they are set to the synthetic truth.
+/// (both speculative), and the systematic level s of every cell-run fit (Section 4.3).
+#[derive(Clone, Copy, Debug)]
 struct Fixed {
     f: f64,
     t_e: f64,
     t0: f64,
+    s: f64,
 }
 
 /// Rung selector (Section 4.1): which of c_mu and beta are free.
 /// A pinned parameter takes its null value 0.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug)]
 struct Rung {
     c_mu: bool,
     beta: bool,
@@ -160,17 +164,30 @@ fn growth(t: f64, s: &Shape, t_half: f64, w: &mut (f64, f64, f64)) -> (f64, f64)
 const COLD: (f64, f64, f64) = (0.0, f64::NAN, 0.5);
 
 /// Expected count rate C_r(t) in cps, given ln o and (u, phi) of Eq. 3 at t.
-fn rate(t: f64, lo: f64, (u, phi): (f64, f64), s: &Shape, n: &Nuisance, x: &Fixed) -> f64 {
-    let sigma = n.g
-        * u
-        * ((1.0 - s.c_mu) + s.c_mu * phi)
-        * if s.beta == 0.0 {
-            1.0
-        } else {
-            (s.beta * lo).exp()
-        }; // Eq. 2, o^beta
-    let ell = (1.0 + x.t_e / (t + x.t0)).ln() / (1.0 + x.t_e / (T_REF + x.t0)).ln(); // Eq. 6
-    x.f + n.a * ell + sigma // Eq. 1, with S_r = sigma_r (Eq. 4)
+fn rate(t: f64, lo: f64, g: (f64, f64), s: &Shape, n: &Nuisance, x: &Fixed) -> f64 {
+    x.f + n.a * ell(t, x) + sigma(lo, g, s, n) // Eq. 1, with S_r = sigma_r (Eq. 4)
+}
+
+/// sigma_r of Eq. 2 in cps, given ln o and (u, phi) of Eq. 3.
+fn sigma(lo: f64, (u, phi): (f64, f64), s: &Shape, n: &Nuisance) -> f64 {
+    let o_beta = if s.beta == 0.0 {
+        1.0
+    } else {
+        (s.beta * lo).exp()
+    };
+    n.g * u * ((1.0 - s.c_mu) + s.c_mu * phi) * o_beta
+}
+
+/// The transient shape l(t) of Eq. 6, t in h.
+fn ell(t: f64, x: &Fixed) -> f64 {
+    (1.0 + x.t_e / (t + x.t0)).ln() / (1.0 + x.t_e / (T_REF + x.t0)).ln()
+}
+
+/// Mean of f(row, ln o) over the surviving rows of each bin: Eq. 10 for any function f.
+fn means(d: &Series, mut f: impl FnMut(usize, f64) -> f64) -> Vec<f64> {
+    let mean =
+        |r: &Vec<(usize, f64)>| r.iter().map(|&(j, o)| f(j, o)).sum::<f64>() / r.len() as f64;
+    d.sec.iter().map(mean).collect()
 }
 
 /// Gauss-Legendre nodes on [-1, 1], in order, with the weights (summing to 1) of the
@@ -234,14 +251,14 @@ fn bins(d: &Series, s: &Shape, n: &Nuisance, x: &Fixed, approx: bool) -> Option<
 /// with c_i the model value C-bar_i of Eq. 10, not the observed mean; each term formed as
 /// a ratio to the sd so that a large c_i cannot overflow. Infinite outside the domain
 /// (no c, or some c_i not finite and > 0), so that the search rejects it.
-fn chi2(d: &Series, c: Option<&[f64]>) -> f64 {
+fn chi2(d: &Series, c: Option<&[f64]>, s: f64) -> f64 {
     let Some(c) = c else {
         return f64::INFINITY;
     };
     let terms = c.iter().zip(&d.y).zip(&d.sec);
     terms
         .map(|((&c, y), r)| match c.is_finite() && c > 0.0 {
-            true => ((y - c) / (c / r.len() as f64).sqrt().hypot(S_SYS * c)).powi(2),
+            true => ((y - c) / (c / r.len() as f64).sqrt().hypot(s * c)).powi(2),
             false => f64::INFINITY,
         })
         .sum()
@@ -295,23 +312,34 @@ struct Fit {
     void: bool,
 }
 
-/// Fits d from the fixed starting points, p mapping a free vector to the model. The
-/// search is exact throughout unless d.approx (synthetic series only, A2.16); then it
-/// uses approximate bin values and the control of A2.15 follows: each returned point is
-/// checked against Eq. 10, and if any fails the fit is repeated exactly from the same
-/// starts. Every reported chi2 is exact.
+/// Fits Eq. 1 to d from the fixed starting points, p mapping a free vector to the model,
+/// with the s of x.
 fn fit(
     d: &Series,
     x: &Fixed,
     starts: &[Vec<f64>],
     p: impl Fn(&[f64]) -> (Shape, Nuisance) + Sync,
 ) -> Fit {
-    let at = |v: &[f64], approx| {
+    fit_with(d, x.s, starts, |v, approx| {
         let (s, n) = p(v);
         bins(d, &s, &n, x, approx)
-    };
+    })
+}
+
+/// Fits d from the fixed starting points by the chi-square of Section 4.3 at level s,
+/// `at` mapping a free vector to the bin values (None outside the domain). The search
+/// is exact throughout unless d.approx (synthetic series only, A2.16); then it uses
+/// approximate bin values and the control of A2.15 follows: each returned point is
+/// checked against Eq. 10, and if any fails the fit is repeated exactly from the same
+/// starts. Every reported chi2 is exact.
+fn fit_with(
+    d: &Series,
+    s: f64,
+    starts: &[Vec<f64>],
+    at: impl Fn(&[f64], bool) -> Option<Vec<f64>> + Sync,
+) -> Fit {
     let search = |approx| -> Vec<(Vec<f64>, f64)> {
-        let f = |v: &[f64]| chi2(d, at(v, approx).as_deref());
+        let f = |v: &[f64]| chi2(d, at(v, approx).as_deref(), s);
         par(starts.iter().map(|x0| move || minimise(f, x0)))
     };
     let mut checks = vec![];
@@ -323,7 +351,7 @@ fn fit(
                 let e = at(v, false);
                 (
                     q(d, at(v, true).as_deref(), e.as_deref()),
-                    chi2(d, e.as_deref()),
+                    chi2(d, e.as_deref(), s),
                 )
             })
             .collect();
@@ -427,10 +455,8 @@ fn nuisance_starts(d: &Series, x: &Fixed) -> Vec<[f64; 3]> {
         .to_vec()
 }
 
-/// Calibrates rung r on run a (Section 4.2), then fits only the three nuisances on
-/// runs b and c with the shape frozen, the two in parallel. Returns the shape and the
-/// three fits.
-fn score(runs: &[Series; 3], r: Rung, x: &Fixed) -> (Shape, [Fit; 3]) {
+/// Fit of rung r on a calibration run, from the fixed starting points (A1.13).
+fn calibrate(d: &Series, r: Rung, x: &Fixed) -> Fit {
     // Generic shape start (algorithm setting, not an estimate): mu0 0.5 h^-1, kappa 1, c_mu 0.5, beta 0.5.
     let mut shape0 = vec![0.5, 1.0];
     shape0.extend(
@@ -439,11 +465,17 @@ fn score(runs: &[Series; 3], r: Rung, x: &Fixed) -> (Shape, [Fit; 3]) {
             .into_iter()
             .chain(r.beta.then_some(0.5)),
     );
-    let starts: Vec<_> = nuisance_starts(&runs[0], x)
+    let starts: Vec<_> = nuisance_starts(d, x)
         .iter()
         .map(|n| [shape0.as_slice(), n].concat())
         .collect();
-    let cal = fit(&runs[0], x, &starts, |v| split(v, r));
+    fit(d, x, &starts, |v| split(v, r))
+}
+
+/// Calibrates rung r on runs[0] (Section 4.2), then fits only the three nuisances on
+/// runs[1] and runs[2] with the shape frozen, the two in parallel.
+fn score(runs: &[Series; 3], r: Rung, x: &Fixed) -> Step {
+    let cal = calibrate(&runs[0], r, x);
     let shape = split(&cal.v, r).0;
     let held = par([1, 2].map(|h| {
         move || {
@@ -458,7 +490,21 @@ fn score(runs: &[Series; 3], r: Rung, x: &Fixed) -> (Shape, [Fit; 3]) {
         }
     }));
     let [b, c] = <[Fit; 2]>::try_from(held).unwrap();
-    (shape, [cal, b, c])
+    Step {
+        rung: r,
+        shape,
+        fits: [cal, b, c],
+    }
+}
+
+/// Nuisances of a fit: the last three entries of its point.
+fn nuisance(f: &Fit) -> Nuisance {
+    let v = &f.v[f.v.len() - 3..];
+    Nuisance {
+        a: v[0],
+        g: v[1],
+        t_half: v[2],
+    }
 }
 
 /// Rule of Section 4.3: the summed held-out chi-square falls by at least 9 and falls in each run.
@@ -466,16 +512,38 @@ fn earns(new: [f64; 2], old: [f64; 2]) -> bool {
     old[0] + old[1] - new[0] - new[1] >= RULE_DROP && new[0] < old[0] && new[1] < old[1]
 }
 
-/// Outcome of the ladder on one replicate, with the breaches of A2.15 (see `breaches`).
+/// One rung scored: its selector, the shape fitted on the calibration run, and the fits
+/// on the calibration run and on the two held-out runs.
 #[derive(Debug)]
-struct Outcome {
-    c_mu_l1: f64,
-    beta_l2: f64,
+struct Step {
+    rung: Rung,
+    shape: Shape,
+    fits: [Fit; 3],
+}
+
+/// The ladder of Section 4.1: L0, L1 and beta freed on top of the best accepted rung
+/// (L2, or L0+beta if L1 fails, A1.7), with the rule's outcomes.
+#[derive(Debug)]
+struct Ladder {
+    steps: [Step; 3],
     l1_earns: bool,
     l2_earns: bool,
-    voids: usize,
-    no_q: usize,
-    q_max: f64,
+}
+
+impl Ladder {
+    /// The best accepted rung.
+    fn best(&self) -> &Step {
+        &self.steps[if self.l2_earns {
+            2
+        } else {
+            usize::from(self.l1_earns)
+        }]
+    }
+
+    /// Voided fits, checked points with no q, and the largest q (`breaches`).
+    fn breaches(&self) -> (usize, usize, f64) {
+        breaches(&self.steps.iter().flat_map(|s| &s.fits).collect::<Vec<_>>())
+    }
 }
 
 /// Fits voided by the control, checked points at which no q could be formed (an exact
@@ -491,24 +559,27 @@ fn breaches(fits: &[&Fit]) -> (usize, usize, f64) {
     )
 }
 
-/// Ladder of Section 4.1: L1 on top of L0, then beta freed on top of the best accepted rung.
-fn ladder(runs: &[Series; 3], x: &Fixed) -> Outcome {
-    let held = |f: &[Fit; 3]| [f[1].chi2, f[2].chi2];
-    let (_, f0) = score(runs, L0, x);
-    let (s1, f1) = score(runs, L1, x);
-    let l1_earns = earns(held(&f1), held(&f0));
-    let (base, fb) = if l1_earns { (L1, &f1) } else { (L0, &f0) };
-    let (s2, f2) = score(runs, Rung { beta: true, ..base }, x);
-    let all: Vec<&Fit> = f0.iter().chain(&f1).chain(&f2).collect();
-    let (voids, no_q, q_max) = breaches(&all);
-    Outcome {
-        c_mu_l1: s1.c_mu,
-        beta_l2: s2.beta,
+/// Ladder of Section 4.1: L1 on top of L0, then beta freed on top of the best accepted
+/// rung; runs[0] calibrates, runs[1] and runs[2] are held out.
+fn ladder(runs: &[Series; 3], x: &Fixed) -> Ladder {
+    let held = |s: &Step| [s.fits[1].chi2, s.fits[2].chi2];
+    let s0 = score(runs, L0, x);
+    let s1 = score(runs, L1, x);
+    let l1_earns = earns(held(&s1), held(&s0));
+    let base = if l1_earns { &s1 } else { &s0 };
+    let s2 = score(
+        runs,
+        Rung {
+            beta: true,
+            ..base.rung
+        },
+        x,
+    );
+    let l2_earns = earns(held(&s2), held(base));
+    Ladder {
+        steps: [s0, s1, s2],
         l1_earns,
-        l2_earns: earns(held(&f2), held(fb)),
-        voids,
-        no_q,
-        q_max,
+        l2_earns,
     }
 }
 
@@ -545,6 +616,21 @@ fn synth(
     rng: &mut StdRng,
     approx: bool,
 ) -> Series {
+    let (y, pt, pv) = record(s, n, x, depth, rows, rng);
+    let (d, _) = data::bin(&y, 3600, true, Some((&pt, &pv))).expect("synthetic run bins");
+    Series { approx, ..d }
+}
+
+/// The 1 s counts and the probe series (times in h, pO2) of a synthetic run, as `synth`
+/// describes.
+fn record(
+    s: &Shape,
+    n: &Nuisance,
+    x: &Fixed,
+    depth: f64,
+    rows: usize,
+    rng: &mut StdRng,
+) -> (Vec<f64>, Vec<f64>, Vec<f64>) {
     let mut g = COLD;
     let pt: Vec<f64> = (1..=rows.div_ceil(300)).map(|k| k as f64 / 12.0).collect();
     let w = ar1(rows.div_ceil(3600), O_SD, rng);
@@ -565,8 +651,7 @@ fn synth(
             Poisson::new(c * (1.0 + eps[j / 3600])).unwrap().sample(rng)
         })
         .collect();
-    let (d, _) = data::bin(&y, 3600, true, Some((&pt, &pv))).expect("synthetic run bins");
-    Series { approx, ..d }
+    (y, pt, pv)
 }
 
 /// Standard deviation of the synthetic oxygen fluctuation (synthetic choice).
@@ -581,6 +666,7 @@ const TRUTH_FIXED: Fixed = Fixed {
     f: 100.0,
     t_e: 2.0,
     t0: 0.25,
+    s: S_SYS,
 };
 const TRUTH_RUNS: [(Nuisance, f64); 3] = [
     (
@@ -611,7 +697,7 @@ const TRUTH_RUNS: [(Nuisance, f64); 3] = [
 
 /// Runs the ladder on reps replicates of three synthetic runs with the given truth beta,
 /// one thread per replicate; approx permits approximate searches under the control.
-fn recovery(beta: f64, seed: u64, reps: usize, approx: bool) -> Vec<Outcome> {
+fn recovery(beta: f64, seed: u64, reps: usize, approx: bool) -> Vec<Ladder> {
     let s = Shape {
         mu0: 0.4,
         kappa: 0.5,
@@ -630,7 +716,8 @@ fn main() -> Result<(), String> {
     match &args[..] {
         [] => {}
         [cmd, dir] if cmd == "check" => return data::check(dir),
-        _ => return Err("usage: ros-photon-sim [check <dir>]".into()),
+        [cmd, dir] if cmd == "run" => return driver::run(dir).map(|out| print!("{out}")),
+        _ => return Err("usage: ros-photon-sim [check <dir> | run <dir>]".into()),
     }
     println!("approximate search (Gauss-Legendre on 300 s, A2.13) with the control of A2.15;");
     println!("no q: an exact bin value not finite or not positive, or an approximate value NaN");
@@ -638,12 +725,13 @@ fn main() -> Result<(), String> {
         let out = recovery(beta, 1, 8, true);
         println!("truth c_mu = 0.9, beta = {beta}");
         for (i, o) in out.iter().enumerate() {
+            let (voids, no_q, q_max) = o.breaches();
             println!(
-                "  rep {i}: c_mu(L1) = {:.3}  beta(L2) = {:.3}  L1 earns: {}  L2 earns: {}  voided fits: {} (points with no q: {})  largest q: {:.1e}",
-                o.c_mu_l1, o.beta_l2, o.l1_earns, o.l2_earns, o.voids, o.no_q, o.q_max
+                "  rep {i}: c_mu(L1) = {:.3}  beta(L2) = {:.3}  L1 earns: {}  L2 earns: {}  voided fits: {voids} (points with no q: {no_q})  largest q: {q_max:.1e}",
+                o.steps[1].shape.c_mu, o.steps[2].shape.beta, o.l1_earns, o.l2_earns
             );
         }
-        let n = |f: fn(&Outcome) -> bool| out.iter().filter(|o| f(o)).count();
+        let n = |f: fn(&Ladder) -> bool| out.iter().filter(|o| f(o)).count();
         println!(
             "  L1 earns {}/{}, L2 earns {}/{}",
             n(|o| o.l1_earns),
@@ -780,12 +868,22 @@ mod tests {
             let (u, v) = (1.0 / (1.0 + (-z).exp()), 1.0 / (1.0 + z.exp()));
             (u, v / (a + b * v))
         };
-        // tiny kappa past arrest, cold and then warm backwards
+        // tiny kappa past arrest, where the short-circuit resets the state, then a cold
+        // solve backwards
         assert_eq!(g(20.0, 0.4, 1e-308, 12.0, &mut { COLD }), (1.0, 0.0));
         let mut w = COLD;
         assert_eq!(g(14.0, 0.4, 1e-308, 12.0, &mut w), (1.0, 0.0));
         let (u, phi) = g(1.0, 0.4, 1e-308, 12.0, &mut w);
         assert!(rel(u, 0.5 * (-4.4f64).exp()) && rel(phi, 1.0), "{u} {phi}");
+        // a warm step backwards from a converged finite state at arrest
+        let mut w = COLD;
+        let _ = g(12.0, LN_2, 1e-100, 11.0, &mut w);
+        assert!(w.1.is_finite(), "{w:?}");
+        let ((u, phi), (eu, ephi)) = (
+            g(1.0, LN_2, 1e-100, 11.0, &mut w),
+            eq3(1.0, LN_2, 1e-100, 11.0),
+        );
+        assert!(rel(u, eu) && rel(phi, ephi), "{u} {phi} {eu} {ephi}");
         // tiny kappa at arrest (r = 0): phi = z/(1 + z) with z e^z = 1/kappa
         for (k, want) in [
             (1e-310, 0.0),
@@ -884,13 +982,15 @@ mod tests {
         };
         let (s, n) = split(&[0.4, 1.0, 0.0, 0.0, 0.5], L0); // C = F = 100
         let x = &TRUTH_FIXED;
-        let c = |s: &Shape, n: &Nuisance| chi2(&d, bins(&d, s, n, x, false).as_deref());
+        let c = |s: &Shape, n: &Nuisance| chi2(&d, bins(&d, s, n, x, false).as_deref(), S_SYS);
         assert!(close(c(&s, &n), 100.0 / 50.0)); // var = 100/4 + (0.05 * 100)^2
         assert!(c(&s, &Nuisance { g: -1.0, ..n }).is_infinite());
         assert!(c(&s, &Nuisance { a: -1.0, ..n }).is_infinite());
         assert!(c(&Shape { c_mu: 1.1, ..s }, &n).is_infinite());
-        assert!(close(chi2(&d, Some(&[1e200])), 400.0)); // (y - c)/(s c) -> -1/0.05, no overflow
-        assert!(chi2(&d, Some(&[0.0])).is_infinite() && chi2(&d, Some(&[f64::NAN])).is_infinite());
+        assert!(close(chi2(&d, Some(&[1e200]), S_SYS), 400.0)); // (y - c)/(s c) -> -1/0.05, no overflow
+        assert!(chi2(&d, Some(&[0.0]), S_SYS).is_infinite());
+        assert!(chi2(&d, Some(&[f64::NAN]), S_SYS).is_infinite());
+        assert!(close(chi2(&d, Some(&[100.0]), 0.1), 100.0 / 125.0)); // s is an argument
         assert!(!earns([45.5, 45.51], [50.0, 50.0]) && earns([45.5, 45.5], [50.0, 50.0]));
         assert!(!earns([30.0, 51.0], [50.0, 50.0]));
     }
@@ -999,7 +1099,7 @@ mod tests {
             t_half: f.v[2],
         };
         let exact = bins(&d, &TRUTH, &n, &TRUTH_FIXED, false);
-        assert_eq!(f.chi2, chi2(&d, exact.as_deref()));
+        assert_eq!(f.chi2, chi2(&d, exact.as_deref(), S_SYS));
     }
 
     #[test]
@@ -1104,7 +1204,7 @@ mod tests {
             .iter()
             .map(|x0| {
                 minimise(
-                    |v| chi2(&d, bins(&d, &p(v).0, &p(v).1, x, false).as_deref()),
+                    |v| chi2(&d, bins(&d, &p(v).0, &p(v).1, x, false).as_deref(), S_SYS),
                     x0,
                 )
             })
@@ -1185,7 +1285,8 @@ mod tests {
             println!("{o:?}");
         }
         assert!(
-            out.iter().all(|o| (o.c_mu_l1 - 0.9).abs() <= 0.05),
+            out.iter()
+                .all(|o| (o.steps[1].shape.c_mu - 0.9).abs() <= 0.05),
             "c_mu not recovered within 0.05"
         );
         assert!(
