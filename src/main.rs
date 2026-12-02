@@ -8,7 +8,7 @@ mod data;
 
 use rand::{SeedableRng, rngs::StdRng};
 use rand_distr::{Distribution, Normal, Poisson};
-use std::f64::consts::{E, LN_2};
+use std::f64::consts::LN_2;
 
 /// Fractional systematic level s of Section 4.3, fixed in the spec at 0.05.
 const S_SYS: f64 = 0.05;
@@ -115,7 +115,8 @@ fn split(v: &[f64], r: Rung) -> (Shape, Nuisance) {
 /// root (cold: r if r < 0; else r/a or the lower bound of the root of a z = (b/2) e^-z).
 /// Where the root lies beyond z = +-745, u and phi are 0 or 1 to double precision;
 /// k = 0 has the closed form (abrupt arrest, Section 5.5). If neither start converges in
-/// 100 steps, the result is NaN, never a value short of the criterion.
+/// 100 steps, the result is NaN, never a value short of the criterion. Below kappa of
+/// about 3e-311, 1 - u at arrest is subnormal, and phi carries its quantisation.
 fn growth(t: f64, s: &Shape, t_half: f64, w: &mut (f64, f64, f64)) -> (f64, f64) {
     let b = 1.0 / (1.0 + s.kappa);
     let a = s.kappa * b;
@@ -130,8 +131,8 @@ fn growth(t: f64, s: &Shape, t_half: f64, w: &mut (f64, f64, f64)) -> (f64, f64)
     let cold = || match r < 0.0 {
         true => r,
         false => {
-            let c = 0.5 * b / a;
-            let lower = if c > E { c.ln() - c.ln().ln() } else { 0.0 };
+            let lc = (0.5 * b).ln() - a.ln(); // ln c; c itself can overflow
+            let lower = if lc > 1.0 { lc - lc.ln() } else { 0.0 };
             (r / a).max(lower)
         }
     };
@@ -786,7 +787,12 @@ mod tests {
         let (u, phi) = g(1.0, 0.4, 1e-308, 12.0, &mut w);
         assert!(rel(u, 0.5 * (-4.4f64).exp()) && rel(phi, 1.0), "{u} {phi}");
         // tiny kappa at arrest (r = 0): phi = z/(1 + z) with z e^z = 1/kappa
-        for (k, want) in [(1e-100, 0.99557), (1e-50, 0.99103), (1e-20, 0.0)] {
+        for (k, want) in [
+            (1e-310, 0.0),
+            (1e-100, 0.99557),
+            (1e-50, 0.99103),
+            (1e-20, 0.0),
+        ] {
             let (u, phi) = g(12.0, LN_2, k, 11.0, &mut { COLD });
             let (eu, ephi) = eq3(12.0, LN_2, k, 11.0);
             assert!(rel(u, eu) && rel(phi, ephi), "{k}: {u} {phi} {eu} {ephi}");
