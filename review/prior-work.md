@@ -45,8 +45,8 @@ The older organ and organelle work also assigned emission bands, but these paper
 
 The numbers available are few, come from cell-free chemistry, and span many orders of magnitude (C03, C04, C05):
 
-- **Peroxyl radical recombination.** It is reported to give 3–14 % ¹O₂, with triplet carbonyl formation lower by 3–4 orders of magnitude [Pospisil2019, §3.3, citing its ref. 120]. Fedorova et al. give a ¹O₂ yield that "averages about 0.1" for disproportionation of primary and secondary peroxy radicals. For the dioxetane-mediated case they give about 0.1 for ¹O₂ and 10⁻³ for carbonyls [Fedorova2006, §3.1].
-- **Overall chemiluminescence quantum yield.** The Russian-school review gives it as "only 10⁻⁸" for free-radical reactions [Romodin2021, citing its ref. 80]. In perfused rat liver the emitted light was about 10⁻¹⁴ of the peroxide consumed [Boveris1980] (abstract only). These two figures use different denominators and should not be compared directly.
+- **Peroxyl radical recombination.** It is reported to give 3–14 % ¹O₂, with triplet carbonyl formation lower by 3–4 orders of magnitude [Pospisil2019, §3.3, citing its ref. 120]. Fedorova et al. give a ¹O₂ yield that "averages about 0.1" for disproportionation of primary and secondary peroxy radicals. For primary peroxy radicals, which also react by the Russell mechanism, they give about 0.1 for ¹O₂ and 10⁻³ for carbonyls, "similar to those exhibited by a self reaction of the secondary peroxy radicals". For dioxetane thermolysis they give T₁ and S₁ excitation yields of 0.1–0.2 and 10⁻⁴–10⁻³ [Fedorova2006, §3.1].
+- **Overall chemiluminescence quantum yield.** The Russian-school review gives it as "only 10⁻⁸" for free-radical reactions [Romodin2021, citing its ref. 80]. In perfused rat liver the emitted light was about 10⁻¹⁴ of the peroxide consumed [Boveris1980] (abstract only). For methylbenzene oxidation the overall chemiluminescence yield was measured as 10⁻¹⁰ [Fedorova2006, §3.1]. These figures use different denominators and should not be compared directly.
 - **Rate constants.** A rate constant used for peroxyl-radical recombination in chemiluminescence assays is k₆ = 4.0×10⁴ M⁻¹ s⁻¹ for cumene at 60 °C [Fedorova2006, §4]. It is substrate- and temperature-specific.
 - **What is missing.** No rate constant for any of these steps measured inside cells was found in the sources read.
 
@@ -66,6 +66,7 @@ Every study read that removed oxygen saw emission fall (C08):
 - **Chlamydomonas.** Enzymatic O₂ removal suppressed linoleic-acid-induced emission [Prasad2011].
 - **Wounded leaves.** Wounded *Spathiphyllum* leaves under N₂ rose by about 8 cps (in 2 of 3 trials), against 79–126 cps above basal in air [Oros2018].
 - **Perfused liver.** Emission was described as oxygen dependent [Boveris1980] (abstract only).
+- **Yeast.** Vahalová et al. cite Quickenden et al. as finding *S. cerevisiae* emission "close to background" under nitrogen instead of air [Vahalova2021, citing its ref. 24]. This is a secondary citation; the primary paper was not read.
 
 None of the sources read reports emission as a function of graded O₂ partial pressure in cells. The shape of the oxygen dependence (first order, saturating, or with a threshold) is therefore not constrained by the literature found here (C09).
 
@@ -103,7 +104,7 @@ No time-resolved photon-count series was fitted. The spectral predictions were n
 
 - It "does not establish a universal ROS-to-UPE transfer function or a clinically validated diagnostic relationship" (§2.1.14).
 - Two admissible mappings turn the same inputs into 42.21- and 89.02-fold rises in peak emission (high-gain), or 1.445- and 1.450-fold rises (saturating) (§3.3).
-- With ROS held fixed, downstream uncertainty alone spans a factor of 221 in peak emission (§3.6, Table 6).
+- With ROS held fixed, the 95 % interval of peak emission from downstream uncertainty alone spans a factor of 221 under the high-gain mapping and about 10 (10.4) under the saturating mapping (§3.6, Table 6).
 - Disease ordering is "inherited from the oxidative inputs" (§3.2).
 - Individual microscopic rate constants "should not be interpreted as experimentally identified values" (§2.2.9).
 - Spectral centroids are "hypothesis-generating model outputs" (§3.9).
@@ -136,7 +137,7 @@ Crogman et al. concern infection and leukocyte ROS. The planned model concerns c
 
 **Cell-free kinetic models with a light output exist** (C20):
 
-- Naumov et al. built a 12-reaction model (COPASI) of chemiluminescence from AIBN-initiated ethylbenzene oxidation with antioxidants. Its adequacy claim rests on comparison with one experimental curve, and its rate constants were varied "up to two orders of magnitude" during modelling [Naumov2023].
+- Naumov et al. built a 12-reaction model (COPASI) of chemiluminescence from AIBN-initiated ethylbenzene oxidation with antioxidants. The authors report that the shape of the computed kinetic curves "corresponds to the shape of the experimental curves" in two figures; this is a qualitative shape comparison, and no quantitative fit is reported. Its rate constants were varied "up to two orders of magnitude" during modelling [Naumov2023].
 - Ivanova et al. give a Fenton-reaction scheme with literature rate constants in which ¹O₂ is the final emitter [Ivanova2012].
 - Watanabe and Inaba wrote simultaneous rate equations for oscillatory low-level chemiluminescence from NADH oxidation by peroxidase [Watanabe1993] (abstract only).
 
@@ -150,12 +151,18 @@ Neither abstract mentions a chemiluminescence output.
 **The Russian-language chemiluminescence-kinetics literature** could be reached here only through English-language secondary sources and abstracts (C21):
 
 - Fe²⁺-induced lipid peroxidation in liposomes shows a fast flash, a latent period, a slow flash and a later stationary emission. The stationary phase has a red spectrum (λ > 590 nm), against a 540 nm maximum for the slow flash, and is "not directly related to LPO" [Sharov1996] (abstract only).
-- Romodin's review cites a 1973 study (Vladimirov, Gutenev and Kuznecov, *Biofizika* 18(6)) that combined this chemiluminescence with O₂ consumption, Fe²⁺ oxidation and mathematical modelling to identify rate constants of the lipid-oxidation cascade [Romodin2021, citing its ref. 110]. That 1973 paper was not obtained or read.
-- Vladimirov et al. describe fitting simulated kinetic functions to chemiluminescence curves enhanced by the coumarin C-525 [Vladimirov2011] (abstract only). C-525 is reported to raise intensity more than 2000-fold at 4 µM "without affecting the reaction kinetics" [Romodin2022, citing its ref. 62]. The same review warns that C-525 can act as an antioxidant [Romodin2022].
+- Romodin's review describes Fe²⁺-induced chemiluminescence in "model systems containing lipids (liposomes and mitochondria)". It cites a 1973 study (Vladimirov, Gutenev and Kuznecov, *Biofizika* 18(6)) that combined such chemiluminescence with O₂ consumption, Fe²⁺ oxidation and mathematical modelling to identify rate constants of the lipid-oxidation cascade [Romodin2021, citing its refs. 108–110]. The same review describes Vladimirov's chemiluminescence measurements in mitochondrial suspensions [Romodin2021, citing its refs. 7–9]. Whether the 1973 model was built for liposomes or for mitochondria is unknown here, because that paper was not obtained or read.
+- Vladimirov et al. describe comparing chemiluminescence kinetic curves, enhanced by the coumarin C-525, with simulated kinetic functions, and applying the method to lipid peroxidation "in biological and phospholipid membranes" [Vladimirov2011] (abstract only). C-525 is reported to raise intensity more than 2000-fold at 4 µM "without affecting the reaction kinetics" [Romodin2022, citing its ref. 62]. The same review warns that C-525 can act as an antioxidant [Romodin2022].
 
-This body of work is the strongest precedent for fitting kinetic schemes to light-emission time courses. The sources reached here describe it only for liposomes, lipoproteins and other model systems, not for living cells.
+This body of work is the strongest precedent for matching kinetic schemes to light-emission time courses. In the sources reached here, the emission is induced by Fe²⁺ (not spontaneous), the preparations are liposomes, isolated membranes and mitochondrial suspensions, and the later work enhances the signal with an activator. None of these sources describes the approach applied to intact cells with state variables measured alongside the light.
 
-### 2.3 Mitochondrial and whole-cell ROS models (possible upstream modules)
+### 2.3 Kinetic models of probe-enhanced chemiluminescence from phagocytes
+
+Tikhonova et al. measured luminol-dependent chemiluminescence from whole blood (stimulated with opsonised zymosan) and isolated granulocytes (stimulated with phorbol ester), varying glucose and ionomycin. They calculated kinetic parameters from the chemiluminescence curves and used "mathematical modeling" to interpret NADPH-oxidase activation [Tikhonova2020] (abstract only) (C55). This is a model set against time-resolved light from living cells under interventions. It differs from the target of this project in two ways: the light is luminol-amplified, not intrinsic emission, and the abstract does not say whether the model outputs light intensity. The same group's 2018, 2024 and 2025 abstracts describe kinetic parameters and statistical analysis, with no mathematical model mentioned; no earlier model paper by the group was found (search log §3).
+
+This class of work matters here because Crogman et al.'s inputs are also luminol-enhanced neutrophil chemiluminescence scores (§2.1).
+
+### 2.4 Mitochondrial and whole-cell ROS models (possible upstream modules)
 
 **Mitochondrial ROS models** are well developed (C22, C23, C24):
 
@@ -175,11 +182,12 @@ The reviews by Mazat et al. and Chenna et al. compare these models [Mazat2019; C
 - Adimora et al. model a three-compartment Jurkat-cell network (24 species, 28 parameters) fitted to H₂O₂ consumption [Adimora2010].
 - Lim et al. reduce a HeLa redox model to a single analytic equation for H₂O₂, with diffusion length and time scales of about 1 µm and 1 ms [Lim2015] (abstract only).
 
-### 2.4 Phenomenological descriptions of emission time courses
+### 2.5 Phenomenological descriptions of emission time courses
 
 These fit curves to emission without any ROS chemistry (C26):
 
 - Pónya and Somfalvi-Tóth describe sunflower-leaf emission as Y(n) = I₀·e^(m(n−1)) with m = 0.5298 − 0.102·ln I₀. They also note one group in which the slope "cannot be described as an exponential decay" [Ponya2022].
+- Oros and Alves fit double-exponential and hyperbolic decay functions to leaf emission; AIC, BIC and F-tests preferred the double exponential for the initial decay data [Oros2018].
 - Alvermann et al. discuss hyperbolic, logistic and Lamb-type rate laws for biophoton and delayed-luminescence data. The stored copy is the arXiv preprint (v1, 2014), not the journal version [Alvermann2015].
 
 A recent review of mitochondrial UPE builds a thermodynamic energy budget for the yeast respiratory chain. Its largest single-step transition is cytochrome c→O₂ at 0.57 eV, about 2180 nm, which bounds photon energy, not yield. A text search of that review found no rate constants and no kinetic model [Crowther2026] (C27).
@@ -216,7 +224,7 @@ No study found here measured spontaneous UPE from intact cells under rotenone, a
 - Crowther et al. write that electron-transport-chain inhibitors imply "predictable (but still to be directly mapped) UPE shifts" [Crowther2026].
 - Van Wijk et al.'s review of UPE in mitochondrial research names none of these agents [VanWijk2020].
 - The only inhibitor data found are from hydroperoxide-supplemented submitochondrial particles [Cadenas1980smp] (abstract only).
-- In the mitochondrial-model literature these inhibitors are routine inputs (Section 2.3).
+- In the mitochondrial-model literature these inhibitors are routine inputs (Section 2.4).
 
 This mismatch is a central part of the gap.
 
@@ -283,7 +291,7 @@ A model of cell emission therefore needs an explicit medium term, and the cell-f
 
 - The common H7360-01 module covers 300–650 nm, so it misses the 703 nm dimol band and the 1270 nm monomol band [Vahalova2021; Burgos2017].
 - A GaAsP tube covers 300–720 nm [Oros2018].
-- Falling sensitivity beyond about 800 nm suppresses long-wavelength components [Crowther2026].
+- PMT quantum efficiency "falls sharply > 650 nm"; bialkali tubes cover about 300–650 nm and multialkali or GaAs tubes reach 850 nm [Crowther2026, Table 3].
 - Filter-based spectra reach about 50 nm resolution [Mould2024].
 
 A predicted count rate must be weighted by the detector's spectral response before comparison. Ratios taken within one setup cancel the detector factors only if the spectral composition does not change between conditions, which Crogman et al. themselves predict it does [Crogman2026, §2.1.12, §3.9].
@@ -292,15 +300,16 @@ A predicted count rate must be weighted by the detector's spectral response befo
 
 **Claim (C53).** No published model was found that does all of the following:
 
-- (i) computes a photon count rate from ROS kinetics in living cells, driven by state variables measured in the same preparation (oxygen, cell density, antioxidant dose, metabolic mode);
+- (i) computes an intrinsic (probe-free) photon count rate from ROS kinetics in living cells, driven by state variables measured in the same preparation (oxygen, cell density, antioxidant dose, metabolic mode);
 - (ii) is fitted to, or tested against, time-resolved UPE series that include interventions;
 - (iii) separates fitted from held-out data.
 
 **Closest prior work, and how each differs:**
 
 - Crogman et al. 2026: inputs are literature fold changes from a different assay; the only comparison is one DPI/PMA ratio used to infer its own input; no time series [Crogman2026].
-- The Russian-school chemiluminescence kinetics: model membranes, reached only through reviews and abstracts [Romodin2021; Romodin2022; Sharov1996; Vladimirov2011].
-- Cell-free chemiluminescence models [Naumov2023; Ivanova2012; Watanabe1993].
+- The Russian-school chemiluminescence kinetics: Fe²⁺-induced (not spontaneous) emission from liposomes, isolated membranes and mitochondrial suspensions, activator-enhanced in the later work, with no co-measured cell state; reached only through reviews and abstracts [Romodin2021; Romodin2022; Sharov1996; Vladimirov2011].
+- Kinetic modelling of luminol-dependent chemiluminescence from blood and isolated granulocytes under stimulation [Tikhonova2020] (abstract only): living cells and interventions, but probe-amplified light, and the abstract does not say whether the model outputs light intensity.
+- Cell-free chemiluminescence models [Naumov2023; Ivanova2012; Watanabe1993] (Watanabe1993 abstract only).
 - Mitochondrial ROS models with no photon output [Gauthier2013; Kembro2013; Bazil2016; Selivanov2011; Markevich2015; Duong2021].
 - Phenomenological decay fits [Ponya2022; Alvermann2015].
 
@@ -309,7 +318,8 @@ A second, narrower claim (C36, C54): no study or open dataset was found pairing 
 **What would show the gap claim wrong:**
 
 - a paper or thesis that fits a cellular ROS kinetic scheme to cellular chemiluminescence or UPE time courses;
-- for example, a Vladimirov-school model applied to cells or mitochondria rather than liposomes;
+- for example, a Vladimirov-school kinetic model applied to the emission of intact cells or tissue, not isolated membranes or organelle suspensions;
+- a phagocyte chemiluminescence model that is run, or tested, without a probe;
 - or work from the 1970s–1990s Soviet "superweak luminescence" literature that modelled tissue or cell emission kinetics.
 
 **Searches that would find it, and were not possible here:**
@@ -318,17 +328,18 @@ A second, narrower claim (C36, C54): no study or open dataset was found pairing 
 - Scopus and Web of Science, which were not available.
 - CNKI, the Chinese literature.
 - Google Scholar, which has no API available.
-- Citation chasing forward from Vladimirov, Gutenev and Kuznecov 1973, Sharov et al. 1996, and Antunes et al. 1996.
+- Citation chasing forward from Vladimirov, Gutenev and Kuznecov 1973, Sharov et al. 1996, Antunes et al. 1996 and Tikhonova et al. 2020; and the full text of Tikhonova et al. 2020.
 - Conference proceedings, especially SPIE and URSI, and dissertations.
 - The full text of the Crogman follow-up manuscript.
 
 **Weaker searches that were run:**
 
 - Federated keyword searches.
-- Europe PMC Boolean searches for intervention terms. These returned mostly off-target records and are weak evidence of absence.
+- Europe PMC Boolean searches for intervention terms (E01–E12) and for chemiluminescence kinetic models in cells (E13–E16). The intervention searches returned mostly off-target records and are weak evidence of absence.
 
 ## 7. What this review does not cover
 
-- Paywalled sources were cited from abstracts only, or left out: Boveris 1980; Cadenas et al. 1980 and 1981; Salvador 1995; Antunes 1996; Sharov 1996; Vladimirov 2011; Watanabe 1993; Lim 2015; Quickenden 1991; Mould 2026.
+- Eight paywalled sources were cited from abstracts only: Salvador 1995, Antunes 1996, Sharov 1996, Vladimirov 2011, Watanabe 1993, Lim 2015, Quickenden 1991 and Tikhonova 2020.
+- Five free-to-read sources were also cited from abstracts only, because scripted requests to them were blocked by a reCAPTCHA or HTTP 403: Boveris 1980, Cadenas et al. 1980, Cadenas et al. 1981 (two papers) and Mould 2026. These can be fetched by hand in a browser. Cadenas et al. 1980 (the only inhibitor data in this review) and Mould 2026 (one of three open datasets) are the most worth fetching.
 - Classic primary chemistry papers were not read: Russell 1957; Khan and Kasha; the NIST/JPCRD rate compilations for HO₂/O₂•⁻ and ¹O₂. Rate statements here come from secondary sources.
 - Delayed luminescence, coherence and photocount-statistics literature is out of scope.

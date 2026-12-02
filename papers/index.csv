@@ -41,7 +41,7 @@ Burgos2017onco,10.18632/oncotarget.23175,Burgos2017onco.html,cc-by,https://pmc.n
 Burgos2017gsh,10.1016/j.jphotobiol.2017.09.002,Burgos2017gsh.pdf,Leiden University non-exclusive licence (repository copy),https://scholarlypublications.universiteitleiden.nl/download/1887/58942/1?col=81522199380002711,2026-12-02,retrieved (Leiden University repository copy)
 Mould2026,10.1016/j.jphotobiol.2026.113585,,cc-by,,2026-12-02,"not retrieved: CC BY publisher PDF (ScienceDirect) returned HTTP 403 to scripted request; repository copies (WestminsterResearch, STFC ePubs) not reachable by script. Read from abstract."
 Esmaeilpour2020,10.1038/s41598-019-57352-4,Esmaeilpour2020.pdf,cc-by,https://www.nature.com/articles/s41598-019-57352-4.pdf,2026-12-02,retrieved
-Oros2018,10.1371/journal.pone.0198962,Oros2018.pdf,public-domain,https://journals.plos.org/plosone/article/file?id=10.1371/journal.pone.0198962&type=printable,2026-12-02,retrieved
+Oros2018,10.1371/journal.pone.0198962,Oros2018.pdf,CC0,https://journals.plos.org/plosone/article/file?id=10.1371/journal.pone.0198962&type=printable,2026-12-02,retrieved
 Prasad2011,10.1371/journal.pone.0022345,Prasad2011.pdf,cc-by,https://journals.plos.org/plosone/article/file?id=10.1371/journal.pone.0022345&type=printable,2026-12-02,retrieved
 VanWijk2020,10.3389/fphys.2020.00717,VanWijk2020.pdf,cc-by,https://www.frontiersin.org/articles/10.3389/fphys.2020.00717/pdf,2026-12-02,retrieved
 Sasak2024,10.3390/molecules29174014,Sasak2024.pdf,cc-by,https://www.mdpi.com/1420-3049/29/17/4014/pdf?version=1724557466,2026-12-02,retrieved
@@ -58,3 +58,4 @@ CrogmanCode2026,10.5281/zenodo.22001118,CrogmanCode2026.zip,Zenodo record CC-BY-
 CrogmanCode2026b,10.5281/zenodo.23138979,CrogmanCode2026b.zip,CC-BY-4.0 (Zenodo record),https://zenodo.org/records/23138980/files/hcrogmanvr%2FROS-Rabi-UPE-Model-v1.0.0.zip?download=1,2026-12-02,retrieved (code/manuscript archive)
 Oros2018data,10.5281/zenodo.1135265,,CC-BY-4.0 (DataCite also lists Embargoed Access),,2026-12-02,not downloaded: dataset (about 40 MB); Zenodo file listing and DataCite record read.
 Mould2026data,10.17632/p9strsym2t.1,,CC-BY-4.0 (DataCite),,2026-12-02,not downloaded: dataset; DataCite record read; Mendeley public file API returned an empty list.
+Tikhonova2020,10.1016/j.freeradbiomed.2020.06.014,,publisher copyright (paywalled),,2026-12-02,not retrieved: paywalled; OpenAlex lists no open copy. Read from Europe PMC abstract (PMID 32763412).

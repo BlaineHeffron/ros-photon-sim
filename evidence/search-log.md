@@ -57,7 +57,7 @@ In the Europe PMC rows, `UPE` stands for: `("ultraweak photon emission" OR "ultr
 | P19 | paper-search federated | `ultraweak photon emission medium background dark count photomultiplier` | 13 | Esmaeilpour2020 |
 | P20 | paper-search federated | `ultra-weak photon emission mammalian cells photomultiplier cancer cell lines` | 15 | Mould2026; VanWijk2020; Esmaeilpour2020 |
 | P21 | paper-search federated | `ultraweak photon emission neutrophils NADPH oxidase PMA` | 10 | Burgos2017; Burgos2017onco; Burgos2017gsh |
-| P22 | paper-search federated | `yeast lipid composition polyunsaturated fatty acids absence lipid peroxidation` | 10 | none usable (10.1128/br.39.3.197-231.1975 dropped: PMC scan only) |
+| P22 | paper-search federated | `yeast lipid composition polyunsaturated fatty acids absence lipid peroxidation` | 10 | Ali2023 (10.1128/br.39.3.197-231.1975 dropped: PMC scan only) |
 | P23 | paper-search federated | `chemiluminescence spectra Chlamydomonas chlorophyll emission ultra-weak` | 15 | Prasad2011; Havaux2022 |
 | P24 | paper-search federated | `rate constants superoxide hydroperoxyl radical aqueous solution` | 15 | none (Bielski 1985 JPCRD identified separately; closed, not used) |
 | P25 | paper-search federated | `singlet oxygen lifetime water rate constants quenching solution compilation` | 15 | none (Wilkinson 1995 JPCRD closed, not used) |
@@ -74,6 +74,10 @@ In the Europe PMC rows, `UPE` stands for: `("ultraweak photon emission" OR "ultr
 | E11 | paper-search, Europe PMC only | `(Vladimirov OR Proskurnina OR Izmailov) AND chemiluminescence AND kinetics` | 20 | Vladimirov2011; Romodin2021; Romodin2022 |
 | E12 | paper-search, Europe PMC only | `"singlet oxygen" AND "dimol" AND (lipid OR biological)` | 20 | none new |
 | P26 | paper-search federated | `Saccharomyces cerevisiae polyunsaturated fatty acids desaturase lipid peroxidation susceptibility` | 10 | OlmosOrizaba2022 |
+| E13 (2026-12-02, Europe PMC REST directly) | paper-search, Europe PMC only | `ABSTRACT:(chemiluminescence) AND ABSTRACT:(neutrophil* OR phagocyte* OR leukocyte* OR granulocyte*) AND ABSTRACT:("mathematical model*" OR "kinetic model*" OR "computational model*" OR simulation*)` | 4 (total) | none (off-target; the phrase `"mathematical model*"` does not match "modeling") |
+| E14 (2026-12-02, Europe PMC REST directly) | paper-search, Europe PMC only | `ABSTRACT:(chemiluminescence) AND ABSTRACT:(mitochondri* OR hepatocyte* OR yeast OR tissue) AND ABSTRACT:("mathematical model*" OR "kinetic model*") AND ABSTRACT:("reactive oxygen" OR "lipid peroxidation" OR superoxide OR "singlet oxygen")` | 0 (total) | none |
+| E15 (2026-12-02, Europe PMC REST directly) | paper-search, Europe PMC only | `TITLE:(chemiluminescence OR "photon emission" OR biophoton*) AND TITLE:(model OR modeling OR modelling OR simulation)` | 111 (total; first 50 screened) | none new (mostly SPECT imaging and analytical chemistry; Ponya2022 already cited; 10.1021/jp404891h is electrochemical luminol, not cells) |
+| E16 (2026-12-02, Europe PMC REST directly) | paper-search, Europe PMC only | `ABSTRACT:(chemiluminescence) AND ABSTRACT:(granulocyte* OR neutrophil* OR phagocyte* OR leukocyte*) AND ABSTRACT:("mathematical modeling" OR "mathematical modelling" OR "kinetic modeling" OR "kinetic modelling" OR "mathematical model")` | 1 (total) | Tikhonova2020 (abstract only; closed) |
 
 ## 2. Targeted lookups (Crossref bibliographic query, 3 rows each)
 
@@ -101,7 +105,14 @@ Crossref reference lists were retrieved for:
 - Crowther et al. 2026 (10.1002/nap2.70340): 150 references.
 - Crogman et al. 2026 (10.3390/biophysica6050087): 33 references.
 
-Both lists were screened by DOI and title. Taken forward: Cadenas1980smp (10.1042/bj1860659), Burgos2017onco (10.18632/oncotarget.23175), Kobayashi2014 (10.1371/journal.pone.0105700), Mould2024 and Havaux2022. Forward citation searches (works citing a key paper) were not run in this pass. The coordinator's earlier searches M23–M29 did run them and are not repeated here.
+Both lists were screened by DOI and title. Taken forward: Cadenas1980smp (10.1042/bj1860659), Burgos2017onco (10.18632/oncotarget.23175), Kobayashi2014 (10.1371/journal.pone.0105700), Mould2024 and Havaux2022. Forward citation searches (works citing a key paper) were not run in this pass.
+
+**Added after checker review (2026-12-02).** The checker found Tikhonova et al. 2020 (10.1016/j.freeradbiomed.2020.06.014) by Europe PMC queries. I reran my own versions (E13–E16 above), and E16 returns it. The abstract was read from Europe PMC (PMID 32763412); OpenAlex lists the paper as closed. Chasing the group one step:
+
+- `AUTH:"Grinevich AA" AND (chemiluminescence OR model)`: 7 records.
+- `AUTH:"Safronova VG" AND chemiluminescence`: 12 records.
+
+Abstracts for the group's 2018 (10.1016/j.imbio.2017.10.020), 2024 (10.1016/j.freeradbiomed.2024.03.006) and 2025 (10.1016/j.freeradbiomed.2025.08.026) papers describe kinetic parameters and ROC or statistical analysis but no mathematical model. No earlier model paper by the group was found. The other records are not about chemiluminescence modelling. The coordinator's earlier searches M23–M29 did run them and are not repeated here.
 
 ## 4. Additional sources added by judgement (not from a logged query)
 
@@ -109,7 +120,6 @@ These were added from knowledge of the field, then verified in Crossref and Open
 
 - Gauthier2013, Kembro2013 and Bazil2016: these DOIs were named in the coordinator's M23–M25.
 - Wagner2013 and Doskey2016: H₂O₂ removal across cell lines.
-- Ali2023: found in P22.
 - Egner et al. 2002 (PNAS, mitochondrial volume in yeast): dropped, because no OpenAlex record resolved and no copy was retrieved.
 
 ## 5. Retrieval attempts
@@ -143,6 +153,6 @@ Older Biochemical Journal and PNAS articles exist in PMC only as scanned page im
 
 ## 7. Local index and library records (2026-12-02)
 
-- **paper-search `index_paper`.** Run once for each of the 59 DOIs in `references/references.bib`. The DataCite DOIs used `source=datacite`. All 59 calls returned "Indexed". A `search_local` check found Crogman2026 and the Mould 2026 dataset.
-- **Zotero.** Created a new collection `ros-photon-sim` (key 8VQA6AAM) and 59 new items in it, tagged `ros-photon-sim`, built from the same Crossref and DataCite records. Before creating them, the library was searched by title for each source and none was found, so no existing item was linked, edited or moved.
+- **paper-search `index_paper`.** Run once for each of the 60 DOIs in `references/references.bib`. The DataCite DOIs used `source=datacite`. All 60 calls returned "Indexed". A `search_local` check found Crogman2026 and the Mould 2026 dataset.
+- **Zotero.** Created a new collection `ros-photon-sim` (key 8VQA6AAM) and 60 new items in it (59 in the first pass, Tikhonova2020 after checker review), tagged `ros-photon-sim`, built from the same Crossref and DataCite records. Before creating them, the library was searched by title for each source and none was found, so no existing item was linked, edited or moved.
 - **Nodus.** No graph was built, by operator decision relayed by the coordinator. The active vault belongs to another project, and the gateway exposes no tool that creates a graph. Nothing was written to Nodus.
