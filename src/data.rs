@@ -69,8 +69,8 @@ pub struct Tally {
 /// removes the first 0.5 h (files recorded in the bioreactor vessel). A window is kept
 /// if at least 80 % of its step seconds survive; seconds past the end of the file do
 /// not survive. Returns per kept window its nominal centre (h), the mean rate over its
-/// surviving seconds (cps) and those seconds, each with o (Section 5.5): the pO2 reading
-/// at its centre by `oxygen` (po2 = probe times in h, values), or 1 without a probe.
+/// surviving seconds (cps) and those seconds, each with ln o (Section 5.5): o is the pO2
+/// reading at its centre by `oxygen` (po2 = probe times in h, values), or 1 without a probe.
 pub fn bin(
     y: &[f64],
     step: usize,
@@ -124,7 +124,8 @@ pub fn bin(
             };
             s.t.push((i as f64 + 0.5) * step as f64 / 3600.0);
             s.y.push(rows.iter().map(|&j| y[j]).sum::<f64>() / rows.len() as f64);
-            s.sec.push(rows.into_iter().zip(o).collect());
+            s.sec
+                .push(rows.into_iter().zip(o.iter().map(|o| o.ln())).collect());
             tally.kept += 1;
         } else {
             tally.skipped += 1;
@@ -507,7 +508,7 @@ mod tests {
             } else {
                 20.0 + 20.0 * (t - 1.0)
             };
-            assert!((o - p / 30.0).abs() < 1e-12, "{j} {o}");
+            assert!((o.exp() - p / 30.0).abs() < 1e-12, "{j} {o}");
         }
         // off the midpoint, so swapped weights fail (they give 26, 47 and 12.5)
         assert_eq!(
