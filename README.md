@@ -7,7 +7,7 @@ measurement data.
 ## Status
 
 The emission model core of [docs/model-spec.md](docs/model-spec.md) (Section 9,
-items 1, 2, 3, 4 and 6), as amended through Amendment 2, is in `src/`: file
+items 1, 2, 3, 4 and 6), as amended through Amendment 3, is in `src/`: file
 readers, exclusions and binning (`src/data.rs`), Eqs. 1-4 and 6, the model
 averaged over the surviving seconds of each bin (Eq. 10), the weighted
 chi-square of Section 4.3, a simplex minimiser, and recovery checks on
