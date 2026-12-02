@@ -59,3 +59,15 @@ CrogmanCode2026b,10.5281/zenodo.23138979,CrogmanCode2026b.zip,CC-BY-4.0 (Zenodo 
 Oros2018data,10.5281/zenodo.1135265,,CC-BY-4.0 (DataCite also lists Embargoed Access),,2026-12-02,not downloaded: dataset (about 40 MB); Zenodo file listing and DataCite record read.
 Mould2026data,10.17632/p9strsym2t.1,,CC-BY-4.0 (DataCite),,2026-12-02,not downloaded: dataset; DataCite record read; Mendeley public file API returned an empty list.
 Tikhonova2020,10.1016/j.freeradbiomed.2020.06.014,,publisher copyright (paywalled),,2026-12-02,not retrieved: paywalled; OpenAlex lists no open copy. Read from Europe PMC abstract (PMID 32763412).
+Romani2024,10.1063/5.0222654,Romani2024.pdf,cc-by (arXiv),https://arxiv.org/pdf/2406.15425,2026-12-02,retrieved (arXiv PDF; the arXiv version is the one read)
+Nordlund2025,10.1103/p7s5-4qjw,Nordlund2025.pdf,cc-by-nc-sa (arXiv),https://arxiv.org/pdf/2408.07518,2026-12-02,retrieved (arXiv PDF; the arXiv version is the one read)
+AnthonyPetersen2024,10.1038/s41467-024-50173-8,AnthonyPetersen2024.pdf,arXiv non-exclusive licence (journal version cc-by),https://arxiv.org/pdf/2208.02790,2026-12-02,retrieved (arXiv PDF; the arXiv version is the one read)
+Adari2022,10.21468/SciPostPhysProc.9.001,Adari2022.pdf,arXiv non-exclusive licence (journal version cc-by),https://arxiv.org/pdf/2202.05097,2026-12-02,retrieved (arXiv PDF; the arXiv version is the one read)
+Angloher2022,10.21468/SciPostPhysProc.12.013,Angloher2022.pdf,arXiv non-exclusive licence (journal version cc-by),https://arxiv.org/pdf/2207.09375,2026-12-02,retrieved (arXiv PDF; the arXiv version is the one read)
+Chang2025,10.1063/5.0281876,Chang2025.pdf,cc-by (arXiv),https://arxiv.org/pdf/2505.16092,2026-12-02,retrieved (arXiv PDF; the arXiv version is the one read)
+Armatol2026,10.48550/arXiv.2603.17964,Armatol2026.pdf,cc-by (arXiv),https://arxiv.org/pdf/2603.17964,2026-12-02,retrieved (arXiv PDF; the arXiv version is the one read)
+Furnstahl2015,10.1103/PhysRevC.92.024005,Furnstahl2015.pdf,cc-by 3.0 (arXiv),https://arxiv.org/pdf/1506.01343,2026-12-02,retrieved (arXiv PDF; the arXiv version is the one read)
+Lepage1997,10.48550/arXiv.nucl-th/9706029,Lepage1997.pdf,arXiv assumed licence 1991-2003,https://arxiv.org/pdf/nucl-th/9706029,2026-12-02,retrieved (arXiv PDF; the arXiv version is the one read)
+Burgess2007,10.1146/annurev.nucl.56.080805.140508,Burgess2007.pdf,arXiv assumed licence 1991-2003,https://arxiv.org/pdf/hep-th/0701053,2026-12-02,retrieved (arXiv PDF; the arXiv version is the one read)
+Manohar2020,10.1093/oso/9780198855743.003.0002,Manohar2020.pdf,arXiv non-exclusive licence,https://arxiv.org/pdf/1804.05863,2026-12-02,retrieved (arXiv PDF; the arXiv version is the one read)
+Feliu2019,10.48550/arXiv.1908.11270,Feliu2019.pdf,arXiv non-exclusive licence,https://arxiv.org/pdf/1908.11270,2026-12-02,retrieved (arXiv PDF; the arXiv version is the one read)

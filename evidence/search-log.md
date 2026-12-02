@@ -156,3 +156,51 @@ Older Biochemical Journal and PNAS articles exist in PMC only as scanned page im
 - **paper-search `index_paper`.** Run once for each of the 60 DOIs in `references/references.bib`. The DataCite DOIs used `source=datacite`. All 60 calls returned "Indexed". A `search_local` check found Crogman2026 and the Mould 2026 dataset.
 - **Zotero.** Created a new collection `ros-photon-sim` (key 8VQA6AAM) and 60 new items in it (59 in the first pass, Tikhonova2020 after checker review), tagged `ros-photon-sim`, built from the same Crossref and DataCite records. Before creating them, the library was searched by title for each source and none was found, so no existing item was linked, edited or moved.
 - **Nodus.** No graph was built, by operator decision relayed by the coordinator. The active vault belongs to another project, and the gateway exposes no tool that creates a graph. Nothing was written to Nodus.
+
+## 8. Searches for the model specification (docs/model-spec.md)
+
+Run by the spec-theorist session (claude:30298f20), Cadre room thr_c1c26abcdfcc4d7993d1b75478e97a3a, on 2026-12-02 06:15–06:30 UTC. One screener, screening on title and abstract.
+
+**Purpose.** To check two framings that came from the coordinator's recollection: effective-theory modelling, and defect-relaxation models of the low-energy excess in cryogenic detectors. The searches looked for the papers those framings rest on. They were not a systematic review of either field.
+
+**Tools.** `paper-search` `search_papers` restricted to arXiv and INSPIRE unless marked federated; arXiv PDF and abstract pages; Crossref and DataCite REST APIs for bibliographic records. Requests carried a generic client string and no personal details. Institutional-access tools and shadow libraries were not used.
+
+"Returned" is the number of records returned with a cap of 12 (L01–L06, E01–E05), 6 (L07–L09, E06–E10) or 8 (Q1–Q4).
+
+| ID | Source | Query | Returned | Taken forward (citation key) |
+|---|---|---|---:|---|
+| S-L01 | paper-search, arxiv + inspire | `low energy excess cryogenic detectors defect relaxation` | 1 | Armatol2026 |
+| S-L02 | paper-search, arxiv + inspire | `EXCESS workshop descriptions of rising low-energy spectra` | 1 | Adari2022 |
+| S-L03 | paper-search, arxiv + inspire | `stress induced source of phonon bursts and quasiparticle poisoning` | 2 | AnthonyPetersen2024 |
+| S-L04 | paper-search, arxiv + inspire | `defect recombination origin of low energy excess semiconductor detectors` | 1 | Nordlund2025 |
+| S-L05 | paper-search, arxiv + inspire | `aluminum relaxation source of excess low energy events low threshold calorimeters` | 2 | Romani2024 (Armatol2026 again) |
+| S-L06 | paper-search, arxiv + inspire | `low energy excess time dependence decay since cooldown warm-up scaling detector mass surface` | 0 | none (no records) |
+| S-L07 | paper-search, arxiv + inspire | `Identification of the low energy excess in dark matter searches with crystal defects` | 2 | none (Heikinheimo et al. 2021, arXiv:2112.14495, screened and dropped: it concerns energy stored in defects at creation, not later release) |
+| S-L08 | paper-search, arxiv + inspire | `Observations of the low energy excess in CRESST-III` | 6 | Angloher2022 |
+| S-L09 | paper-search, arxiv + inspire | `low energy excess two-channel athermal phonon detector shared singles time dependence` | 1 | Chang2025 |
+| S-E01 | paper-search, arxiv + inspire | `quantifying truncation errors in effective field theory Bayesian` | 6 | Furnstahl2015 (Melendez et al. 2019, arXiv:1904.10581, downloaded, not read beyond the abstract, not cited) |
+| S-E02 | paper-search, arxiv + inspire | `introduction to effective field theory lectures decoupling integrating out heavy degrees of freedom` | 0 | none (no records) |
+| S-E03 | paper-search, arxiv + inspire | `how to renormalize the Schrodinger equation` | 2 | Lepage1997 |
+| S-E04 | paper-search, arxiv | `quasi-steady-state approximation timescale separation small parameter singular perturbation chemical kinetics` | 0 | none (no records) |
+| S-E05 | paper-search, arxiv + inspire | `effective theory explicit Delta resonance breakdown scale missing degree of freedom chiral` | 0 | none (no records) |
+| S-E06 | paper-search, arxiv + inspire | `Introduction to Effective Field Theories Manohar Les Houches` | 1 | Manohar2020 |
+| S-E07 | paper-search, arxiv + inspire | `Introduction to effective field theory Burgess` | 6 | Burgess2007 |
+| S-E08 | paper-search, arxiv | `quasi-steady-state approximations revisited timescales small parameters enzyme kinetics` | 0 | none (no records) |
+| S-E09 | paper-search, arxiv + inspire | `Quantifying correlated truncation errors in effective field theory Gaussian process` | 2 | none new |
+| S-E10 | paper-search, inspire | `Delta resonance explicit degree of freedom chiral effective field theory convergence breakdown scale` | 1 | none (off-target) |
+| S-Q1 | paper-search federated | `quasi-steady state reduction Tikhonov chemical reaction networks` | 8 | Feliu2019 (arXiv:1908.11270, via its ADS record) |
+| S-Q2 | paper-search, arxiv | `quasi-steady-state approximation Michaelis-Menten validity small parameter` | 0 | none (no records) |
+| S-Q3 | paper-search, arxiv | `Tikhonov Fenichel singular perturbation reduction reaction networks slow fast` | 0 | none (no records) |
+| S-Q4 | paper-search federated | `stretched exponential relaxation distribution of relaxation times power law decay delayed luminescence` | 8 | none (off-target) |
+
+**Retrieval.** All twelve sources taken forward were fetched as arXiv PDFs and read through text extracted with `pdftotext`. The arXiv version is the one read in every case; journal versions were not compared. How much of each was read is in `evidence/claim-ledger.csv` (rows C56–C66). Local copies are listed in `papers/index.csv`.
+
+**Also read for the specification.** Bazil2016 (already in the library) was searched by keyword for passages on membrane potential, uncoupling and radical production. Vahalova2021 was re-read in full, and its Fig. 4 was viewed.
+
+**Limits.**
+
+- Several queries returned nothing from the arXiv and INSPIRE back-ends (S-L06, S-E02, S-E04, S-E05, S-E08, S-Q2, S-Q3). An empty result here says little about the literature.
+- The chemical-kinetics literature on quasi-steady-state reduction is represented by one preprint (Feliu2019). The classical papers it cites (Tikhonov 1952; Segel and Slemrod 1989) were not read.
+- Literature on distributed activation barriers outside the detector field (glasses, annealing kinetics, delayed luminescence) was not searched. The specification attributes the 1/t result to Romani2024 only.
+- No source was found, or looked for beyond S-Q4, that applies either framing to photon emission from cells.
+- **Local index and library.** `index_paper` was run for the twelve new records (12 of 12 returned "Indexed"). No Zotero tool was available in this session, so no Zotero items were created.
