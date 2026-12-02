@@ -396,10 +396,10 @@ fn recovery(beta: f64, seed: u64, reps: usize) -> Vec<Outcome> {
 
 fn main() -> Result<(), String> {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    if let [cmd, dir] = &args[..]
-        && cmd == "check"
-    {
-        return data::check(dir);
+    match &args[..] {
+        [] => {}
+        [cmd, dir] if cmd == "check" => return data::check(dir),
+        _ => return Err("usage: ros-photon-sim [check <dir>]".into()),
     }
     for beta in [0.0, 1.0] {
         let out = recovery(beta, 1, 8);

@@ -44,7 +44,7 @@ pub fn col(rows: &[Vec<f64>], i: usize) -> Vec<f64> {
 
 /// Seconds removed by each exclusion rule of Section 5.4 (rules may overlap), and
 /// windows kept and skipped by the 80 % rule.
-#[derive(Debug, Default, PartialEq)]
+#[derive(Default)]
 pub struct Tally {
     pub zero: usize,
     pub after: usize,
@@ -406,9 +406,15 @@ mod tests {
 
     #[test]
     fn spike_at_8_poisson_sd_over_the_median() {
-        // median 100, sd 10: the threshold is 180
-        for (v, n) in [(179.9, 0), (180.0, 0), (180.1, 1)] {
-            let mut y = vec![100.0; 1000];
+        // threshold m + 8 sqrt(m): 180 at median 100, 65 at median 25
+        for (m, v, n) in [
+            (100.0, 179.9, 0),
+            (100.0, 180.0, 0),
+            (100.0, 180.1, 1),
+            (25.0, 65.0, 0),
+            (25.0, 65.1, 1),
+        ] {
+            let mut y = vec![m; 1000];
             y[500] = v;
             let (k, t) = kept(&y, false);
             assert_eq!((t.spike, k.contains(&500)), (n, n == 0), "{v}");
@@ -418,6 +424,12 @@ mod tests {
         y[..300].fill(400.0);
         y[700] = 181.0;
         assert_eq!(kept(&y, false).1.spike, 1);
+        // bin 500's window is j-150..j+149 = 150 bins of 25 and 150 of 100; its upper
+        // median is 100, so no spike. A trailing or shifted window, or the lower
+        // median, gives 25 and would flag it.
+        let mut y = vec![25.0; 1000];
+        y[500..650].fill(100.0);
+        assert_eq!(kept(&y, false).1.spike, 0);
     }
 
     #[test]
