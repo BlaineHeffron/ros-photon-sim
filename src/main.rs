@@ -8,7 +8,7 @@ mod data;
 
 use rand::{SeedableRng, rngs::StdRng};
 use rand_distr::{Distribution, Normal, Poisson};
-use std::f64::consts::LN_2;
+use std::f64::consts::{E, LN_2};
 
 /// Fractional systematic level s of Section 4.3, fixed in the spec at 0.05.
 const S_SYS: f64 = 0.05;
@@ -105,41 +105,54 @@ fn split(v: &[f64], r: Rung) -> (Shape, Nuisance) {
 }
 
 /// Eq. 3: relative density u and relative growth rate phi at time t (h), from the
-/// closed form (1+k) ln u - k ln(1-u) = (1+k) mu0 (t - t_c), u(t_half) = 1/2. For k > 0
-/// it is solved by Newton's method in z = ln(u/(1-u)), where the left side is
-/// g(z) = k z - ln(1 + e^-z): increasing and concave, so Newton converges from any start,
-/// and a last step below 1e-7 leaves an error below 1e-14 in z. w = (z, rhs, 1 - u) of
-/// the previous call (rhs NaN for none): its residual is zero, so the first step from it
-/// needs no logarithm, and for times taken in increasing order one evaluated step follows.
-/// k = 0 has the closed form: exponential growth, then abrupt arrest (Section 5.5).
+/// closed form (1+k) ln u - k ln(1-u) = (1+k) mu0 (t - t_c), u(t_half) = 1/2, divided by
+/// 1 + k so that nothing overflows: with b = 1/(1+k), a = k b and
+/// r = -b ln 2 + mu0 (t - t_half), it reads g(z) = a z - b ln(1 + e^-z) = r in
+/// z = ln(u/(1-u)). g is increasing and concave, so Newton's method converges
+/// monotonically from any start left of the root, and a last step below 1e-7 leaves an
+/// error below 1e-14 in z. The starts used are all left of the root: the tangent step
+/// from the previous call's solution w = (z, r, 1 - u) (warm), or a lower bound of the
+/// root (cold: r if r < 0; else r/a or the lower bound of the root of a z = (b/2) e^-z).
+/// Where the root lies beyond z = +-745, u and phi are 0 or 1 to double precision;
+/// k = 0 has the closed form (abrupt arrest, Section 5.5). If neither start converges in
+/// 100 steps, the result is NaN, never a value short of the criterion.
 fn growth(t: f64, s: &Shape, t_half: f64, w: &mut (f64, f64, f64)) -> (f64, f64) {
-    let k = s.kappa;
-    let rhs = -LN_2 + (1.0 + k) * s.mu0 * (t - t_half);
-    if k == 0.0 {
-        return if rhs >= 0.0 {
-            (1.0, 0.0)
-        } else {
-            (rhs.exp(), 1.0)
-        };
+    let b = 1.0 / (1.0 + s.kappa);
+    let a = s.kappa * b;
+    let r = -LN_2 * b + s.mu0 * (t - t_half);
+    if r >= 745.0 * a || r <= -745.0 {
+        *w = COLD;
+        return if r > -745.0 { (1.0, 0.0) } else { (0.0, 1.0) };
     }
-    let z = &mut w.0;
-    if w.1.is_finite() {
-        *z += (rhs - w.1) / (k + w.2);
+    if a == 0.0 {
+        return (r.exp(), 1.0);
     }
-    let (mut u, mut v) = (0.5, 0.5); // u and 1 - u
-    for _ in 0..100 {
-        let e = (-z.abs()).exp();
-        (u, v) = if *z >= 0.0 { (1.0, e) } else { (e, 1.0) };
-        (u, v) = (u / (1.0 + e), v / (1.0 + e));
-        let dz = (k * *z - (-*z).max(0.0) - e.ln_1p() - rhs) / (k + v);
-        *z -= dz;
-        (u, v) = (u - u * v * dz, v + u * v * dz); // to first order in dz
-        if dz.abs() <= 1e-7f64.max(1e-12 * z.abs()) || dz.is_nan() {
-            break;
+    let cold = || match r < 0.0 {
+        true => r,
+        false => {
+            let c = 0.5 * b / a;
+            let lower = if c > E { c.ln() - c.ln().ln() } else { 0.0 };
+            (r / a).max(lower)
+        }
+    };
+    let warm = w.0 + (r - w.1) / (a + b * w.2);
+    for z0 in [warm, f64::NAN] {
+        let mut z = if z0.is_finite() { z0 } else { cold() };
+        for _ in 0..100 {
+            let e = (-z.abs()).exp();
+            let (u, v) = if z >= 0.0 { (1.0, e) } else { (e, 1.0) };
+            let (u, v) = (u / (1.0 + e), v / (1.0 + e)); // u and 1 - u
+            let dz = (a * z - b * ((-z).max(0.0) + e.ln_1p()) - r) / (a + b * v);
+            z -= dz;
+            if dz.abs() <= 1e-7f64.max(1e-12 * z.abs()) {
+                let (u, v) = (u - u * v * dz, v + u * v * dz); // to first order in dz
+                *w = (z, r, v);
+                return (u, v / (a + b * v));
+            }
         }
     }
-    (w.1, w.2) = (rhs, v);
-    (u, (1.0 + k) * v / (k + v))
+    *w = COLD;
+    (f64::NAN, f64::NAN)
 }
 
 /// Start of the solve of Eq. 3 with no previous solution.
@@ -217,8 +230,9 @@ fn bins(d: &Series, s: &Shape, n: &Nuisance, x: &Fixed, approx: bool) -> Option<
 }
 
 /// Weighted chi-square of Section 4.3 on bin values c, var_i = c_i/live_i + (s c_i)^2,
-/// with c_i the model value C-bar_i of Eq. 10, not the observed mean. Infinite outside
-/// the domain (no c, or some c_i not finite and > 0), so that the search rejects it.
+/// with c_i the model value C-bar_i of Eq. 10, not the observed mean; each term formed as
+/// a ratio to the sd so that a large c_i cannot overflow. Infinite outside the domain
+/// (no c, or some c_i not finite and > 0), so that the search rejects it.
 fn chi2(d: &Series, c: Option<&[f64]>) -> f64 {
     let Some(c) = c else {
         return f64::INFINITY;
@@ -226,7 +240,7 @@ fn chi2(d: &Series, c: Option<&[f64]>) -> f64 {
     let terms = c.iter().zip(&d.y).zip(&d.sec);
     terms
         .map(|((&c, y), r)| match c.is_finite() && c > 0.0 {
-            true => (y - c).powi(2) / (c / r.len() as f64 + (S_SYS * c).powi(2)),
+            true => ((y - c) / (c / r.len() as f64).sqrt().hypot(S_SYS * c)).powi(2),
             false => f64::INFINITY,
         })
         .sum()
@@ -256,9 +270,16 @@ fn q(d: &Series, a: Option<&[f64]>, e: Option<&[f64]>) -> f64 {
 
 /// Fit chosen from the three starts (Section 9 item 4, A2.15), each given as (q, exact
 /// chi2) at its returned point: the one with the lowest exact chi2 if every q is at most
-/// ETA (NaN fails), else None, which voids the fit.
+/// ETA (NaN fails), else None, which voids the fit. A NaN chi2 ranks last.
 fn pick(pts: &[(f64, f64)]) -> Option<usize> {
-    let best = (0..pts.len()).min_by(|&a, &b| pts[a].1.total_cmp(&pts[b].1));
+    let key = |i: usize| {
+        if pts[i].1.is_nan() {
+            f64::INFINITY
+        } else {
+            pts[i].1
+        }
+    };
+    let best = (0..pts.len()).min_by(|&a, &b| key(a).total_cmp(&key(b)));
     best.filter(|_| pts.iter().all(|p| p.0 <= ETA))
 }
 
@@ -337,11 +358,11 @@ fn par<T: Send>(jobs: impl IntoIterator<Item = impl FnOnce() -> T + Send>) -> Ve
 }
 
 /// Derivative-free simplex search (Nelder-Mead) from one starting point; returns the
-/// point it ends at and its value.
+/// point it ends at and its value. A NaN value is taken as +infinity.
 fn minimise(f: impl Fn(&[f64]) -> f64, x0: &[f64]) -> (Vec<f64>, f64) {
     let eval = |x: Vec<f64>| {
         let fx = f(&x);
-        (x, fx)
+        (x, if fx.is_nan() { f64::INFINITY } else { fx }) // NaN, of either sign, ranks last
     };
     let n = x0.len();
     let mut p: Vec<_> = (0..=n)
@@ -725,6 +746,107 @@ mod tests {
         }
     }
 
+    /// Root z of Eq. 3 divided by 1 + k, a z - b ln(1 + e^-z) = r, by bisection.
+    fn root(a: f64, b: f64, r: f64) -> f64 {
+        let (mut lo, mut hi) = (-800.0f64, 800.0);
+        for _ in 0..200 {
+            let z = 0.5 * (lo + hi);
+            if a * z - b * (-z).exp().ln_1p() < r {
+                lo = z;
+            } else {
+                hi = z;
+            }
+        }
+        0.5 * (lo + hi)
+    }
+
+    #[test]
+    fn growth_in_extreme_corners() {
+        let rel = |a: f64, b: f64| (a - b).abs() <= 1e-9 * b.abs();
+        let g = |t, mu0, kappa, t_half, w: &mut (f64, f64, f64)| {
+            let s = Shape {
+                mu0,
+                kappa,
+                c_mu: 0.0,
+                beta: 0.0,
+            };
+            growth(t, &s, t_half, w)
+        };
+        // Eq. 3 by the root of its closed form in z, without growth or growth_ref
+        let eq3 = |t: f64, mu0: f64, k: f64, t_half: f64| {
+            let (b, a) = (1.0 / (1.0 + k), k / (1.0 + k));
+            let z = root(a, b, -LN_2 * b + mu0 * (t - t_half));
+            let (u, v) = (1.0 / (1.0 + (-z).exp()), 1.0 / (1.0 + z.exp()));
+            (u, v / (a + b * v))
+        };
+        // tiny kappa past arrest, cold and then warm backwards
+        assert_eq!(g(20.0, 0.4, 1e-308, 12.0, &mut { COLD }), (1.0, 0.0));
+        let mut w = COLD;
+        assert_eq!(g(14.0, 0.4, 1e-308, 12.0, &mut w), (1.0, 0.0));
+        let (u, phi) = g(1.0, 0.4, 1e-308, 12.0, &mut w);
+        assert!(rel(u, 0.5 * (-4.4f64).exp()) && rel(phi, 1.0), "{u} {phi}");
+        // tiny kappa at arrest (r = 0): phi = z/(1 + z) with z e^z = 1/kappa
+        for (k, want) in [(1e-100, 0.99557), (1e-50, 0.99103), (1e-20, 0.0)] {
+            let (u, phi) = g(12.0, LN_2, k, 11.0, &mut { COLD });
+            let (eu, ephi) = eq3(12.0, LN_2, k, 11.0);
+            assert!(rel(u, eu) && rel(phi, ephi), "{k}: {u} {phi} {eu} {ephi}");
+            assert!(want == 0.0 || (phi - want).abs() < 1e-5, "{k}: {phi}");
+        }
+        // huge kappa: logistic; huge |t_half|: the two tails
+        let e = 1.0 / (1.0 + 4.4f64.exp());
+        let (u, phi) = g(1.0, 0.4, 1e308, 12.0, &mut { COLD });
+        assert!(rel(u, e) && rel(phi, 1.0 - e), "{u} {phi}");
+        assert_eq!(g(1.0, 0.4, 1e3, 1e308, &mut { COLD }), (0.0, 1.0));
+        assert_eq!(g(1.0, 0.4, 1e3, -1e308, &mut { COLD }), (1.0, 0.0));
+    }
+
+    #[test]
+    fn eq10_by_hand_on_two_seconds() {
+        // rows 7 and 8 of a file: t_j = 7.5 s and 8.5 s, o = 0.5 and 2; F = 100, T_e = 2 h,
+        // t0 = 0.25 h; A = 20, G = 300; kappa = 0 before arrest: u = e^(mu0 (t - t_half))/2,
+        // phi = 1. Uses neither rate nor bins_ref.
+        let sec = vec![vec![(7, 0.5f64.ln()), (8, 2.0f64.ln())]];
+        let d = Series {
+            t: vec![0.5],
+            y: vec![0.0],
+            sec,
+            approx: false,
+        };
+        let n = Nuisance {
+            a: 20.0,
+            g: 300.0,
+            t_half: 12.0,
+        };
+        for beta in [0.0, 2.0] {
+            let s = Shape {
+                mu0: 0.4,
+                kappa: 0.0,
+                c_mu: 0.6,
+                beta,
+            };
+            let c = |seconds: f64, o: f64| {
+                let t = seconds / 3600.0;
+                let ell = (1.0 + 2.0 / (t + 0.25)).ln() / (1.0f64 + 2.0 / 0.75).ln();
+                100.0 + 20.0 * ell + 300.0 * 0.5 * (0.4 * (t - 12.0)).exp() * o.powf(beta)
+            };
+            let want = (c(7.5, 0.5) + c(8.5, 2.0)) / 2.0;
+            let got = bins(&d, &s, &n, &TRUTH_FIXED, false).unwrap()[0];
+            assert!((got - want).abs() <= 1e-12 * want, "{beta}: {got} {want}");
+        }
+    }
+
+    #[test]
+    fn nan_objective_never_ranks_best() {
+        let neg_nan = f64::NAN.copysign(-1.0);
+        let f = |v: &[f64]| match v[0] > 2.0 {
+            true => neg_nan,
+            false => (v[0] - 1.0).powi(2),
+        };
+        let (x, fx) = minimise(f, &[1.9]); // the second vertex, 2.09, is NaN
+        assert!((x[0] - 1.0).abs() < 1e-3 && fx < 1e-8, "{x:?} {fx}");
+        assert_eq!(pick(&[(0.0, 5.0), (0.0, neg_nan), (0.0, 4.0)]), Some(2));
+    }
+
     #[test]
     fn rate_matches_eqs_1_2_6_by_hand() {
         // F = 100, T_e = 2, t0 = 0.25; kappa = 1 at t = t_half gives u = 1/2, phi = 2/3,
@@ -761,6 +883,7 @@ mod tests {
         assert!(c(&s, &Nuisance { g: -1.0, ..n }).is_infinite());
         assert!(c(&s, &Nuisance { a: -1.0, ..n }).is_infinite());
         assert!(c(&Shape { c_mu: 1.1, ..s }, &n).is_infinite());
+        assert!(close(chi2(&d, Some(&[1e200])), 400.0)); // (y - c)/(s c) -> -1/0.05, no overflow
         assert!(chi2(&d, Some(&[0.0])).is_infinite() && chi2(&d, Some(&[f64::NAN])).is_infinite());
         assert!(!earns([45.5, 45.51], [50.0, 50.0]) && earns([45.5, 45.5], [50.0, 50.0]));
         assert!(!earns([30.0, 51.0], [50.0, 50.0]));
