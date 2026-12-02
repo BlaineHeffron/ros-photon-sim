@@ -7,10 +7,14 @@ measurement data.
 ## Status
 
 The emission model core of [docs/model-spec.md](docs/model-spec.md) (Section 9,
-items 2, 3, 4 and 6) is in `src/main.rs`: Eqs. 1-4 and 6, the weighted
+items 1, 2, 3, 4 and 6), as amended through Amendment 2, is in `src/`: file
+readers, exclusions and binning (`src/data.rs`), Eqs. 1-4 and 6, the model
+averaged over the surviving seconds of each bin (Eq. 10), the weighted
 chi-square of Section 4.3, a simplex minimiser, and recovery checks on
-synthetic series. No real data is read yet; file readers and the test driver
-(items 1 and 5) are not written.
+synthetic series made in 1 s rows. Recovery searches use the approximation that
+Section 5.5 permits, checked exactly at every returned point; fits of series
+read from a file are exact throughout. The model is not yet run on real data;
+the test driver (item 5) is not written.
 
 ## Build and run the checks
 
@@ -19,8 +23,10 @@ Requires a Rust toolchain (stable).
 ```sh
 cargo fmt --check
 cargo clippy --all-targets -- -D warnings
-cargo test                 # rung selector, minimiser, recovery with truth beta = 0
+cargo test                 # readers, binning, Eq. 10 against its oracle, the control, recovery (beta = 0)
 cargo run --release        # prints per-replicate recovery for truth beta = 0 and beta = 1
+cargo run --release -- check <dir>                   # structural facts of the dataset files
+cargo test --release -- --ignored --nocapture        # timing table
 ```
 
 The same three checks run in GitHub Actions (`.github/workflows/ci.yml`).

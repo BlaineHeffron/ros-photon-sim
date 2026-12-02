@@ -16,6 +16,8 @@ const S_SYS: f64 = 0.05;
 const T_REF: f64 = 0.5;
 /// Rule of Section 4.3: summed held-out chi-square must fall by at least this.
 const RULE_DROP: f64 = 9.0;
+/// Tolerance of an approximate bin value, Eq. 11 (A2.14), in shot-noise standard deviations.
+const ETA: f64 = 0.01;
 
 /// Shape parameters shared by all runs (Section 2.3). Labels from the spec:
 /// mu0 (h^-1) supported, kappa speculative, c_mu speculative, beta speculative.
@@ -61,13 +63,17 @@ const L1: Rung = Rung {
     beta: false,
 };
 
-/// One run on the 1 h bin grid: bin centres t (h), mean rate y (cps),
-/// live seconds per bin, oxygen reading relative to its 1-2 h mean, o.
+/// One run on a bin grid: nominal bin centres t (h; search settings only), mean rate y
+/// (cps) over the surviving seconds, and per bin the surviving rows (j, o_j): row j
+/// covers j s to j + 1 s, o_j is the oxygen reading at its centre relative to the 1-2 h
+/// reference (Sections 2.3, 5.5). approx permits an approximate search (A2.16); only
+/// `synth` sets it, so no series read from a file can be fitted with one.
+#[derive(Clone)]
 struct Series {
     t: Vec<f64>,
     y: Vec<f64>,
-    live: Vec<f64>,
-    o: Vec<f64>,
+    sec: Vec<Vec<(usize, f64)>>,
+    approx: bool,
 }
 
 /// Splits a free-parameter vector [mu0, kappa, (c_mu), (beta), A, G, t_half]
@@ -99,119 +105,263 @@ fn split(v: &[f64], r: Rung) -> (Shape, Nuisance) {
 }
 
 /// Eq. 3: relative density u and relative growth rate phi at time t (h), from the
-/// closed form (1+k) ln u - k ln(1-u) = (1+k) mu0 (t - t_c), u(t_half) = 1/2,
-/// solved for u by bisection.
-fn growth(t: f64, s: &Shape, t_half: f64) -> (f64, f64) {
+/// closed form (1+k) ln u - k ln(1-u) = (1+k) mu0 (t - t_c), u(t_half) = 1/2. For k > 0
+/// it is solved by Newton's method in z = ln(u/(1-u)), where the left side is
+/// g(z) = k z - ln(1 + e^-z): increasing and concave, so Newton converges from any start,
+/// and a last step below 1e-7 leaves an error below 1e-14 in z. *z carries the solution
+/// to the next call as its start; for times taken in increasing order that is two steps.
+/// k = 0 has the closed form: exponential growth, then abrupt arrest (Section 5.5).
+fn growth(t: f64, s: &Shape, t_half: f64, z: &mut f64) -> (f64, f64) {
     let k = s.kappa;
     let rhs = -LN_2 + (1.0 + k) * s.mu0 * (t - t_half);
-    if k == 0.0 && rhs >= 0.0 {
-        return (1.0, 0.0); // abrupt arrest: growth has stopped
-    }
-    let (mut lo, mut hi) = (0.0f64, 1.0);
-    for _ in 0..60 {
-        let u = 0.5 * (lo + hi);
-        if (1.0 + k) * u.ln() - k * (1.0 - u).ln() < rhs {
-            lo = u;
+    if k == 0.0 {
+        return if rhs >= 0.0 {
+            (1.0, 0.0)
         } else {
-            hi = u;
+            (rhs.exp(), 1.0)
+        };
+    }
+    let (mut u, mut v) = (0.5, 0.5); // u and 1 - u
+    for _ in 0..100 {
+        let e = (-z.abs()).exp();
+        (u, v) = if *z >= 0.0 { (1.0, e) } else { (e, 1.0) };
+        (u, v) = (u / (1.0 + e), v / (1.0 + e));
+        let dz = (k * *z - (-*z).max(0.0) - e.ln_1p() - rhs) / (k + v);
+        *z -= dz;
+        (u, v) = (u - u * v * dz, v + u * v * dz); // to first order in dz
+        if dz.abs() <= 1e-7f64.max(1e-12 * z.abs()) || dz.is_nan() {
+            break;
         }
     }
-    let u = 0.5 * (lo + hi);
-    (u, (1.0 + k) * (1.0 - u) / (k + (1.0 - u)))
+    (u, (1.0 + k) * v / (k + v))
 }
 
-/// Expected count rate C_r(t) in cps.
-fn rate(t: f64, o: f64, s: &Shape, n: &Nuisance, x: &Fixed) -> f64 {
-    let (u, phi) = growth(t, s, n.t_half);
+/// Expected count rate C_r(t) in cps, given (u, phi) of Eq. 3 at t.
+fn rate(t: f64, o: f64, (u, phi): (f64, f64), s: &Shape, n: &Nuisance, x: &Fixed) -> f64 {
     let sigma = n.g * u * ((1.0 - s.c_mu) + s.c_mu * phi) * o.powf(s.beta); // Eq. 2
     let ell = (1.0 + x.t_e / (t + x.t0)).ln() / (1.0 + x.t_e / (T_REF + x.t0)).ln(); // Eq. 6
     x.f + n.a * ell + sigma // Eq. 1, with S_r = sigma_r (Eq. 4)
 }
 
-/// Weighted chi-square of Section 4.3, var_i = C_i/live_i + (s C_i)^2, with C_i the
-/// model rate. Infinite outside the parameter domain (mu0 > 0, kappa >= 0,
-/// 0 <= c_mu <= 1, A >= 0, G >= 0, C finite and > 0) so that the simplex search
-/// rejects the point. A and G are count rates (Section 2.3); a negative G would
-/// let rung L0 fall, which Section 4.1 excludes.
-fn chi2(d: &Series, s: &Shape, n: &Nuisance, x: &Fixed) -> f64 {
+/// Gauss-Legendre nodes on [-1, 1], in order, with the weights (summing to 1) of the
+/// 3-point rule and of the 2-point rule.
+const GL: [(f64, f64, f64); 5] = [
+    (-0.774_596_669_241_483_4, 5.0 / 18.0, 0.0),
+    (-0.577_350_269_189_625_8, 0.0, 0.5),
+    (0.0, 8.0 / 18.0, 0.0),
+    (0.577_350_269_189_625_8, 0.0, 0.5),
+    (0.774_596_669_241_483_4, 5.0 / 18.0, 0.0),
+];
+
+/// Model value of each bin. Exact: Eq. 10, the mean of C over the surviving seconds of
+/// the bin, each at its centre with its own o (Section 5.5). Approximate (A2.13, taken
+/// only where `fit` allows it): every 300 surviving seconds that lie side by side are
+/// replaced by 3-point Gauss-Legendre quadrature of C over their 300 s, with o
+/// interpolated between the two neighbouring seconds, if it agrees with the 2-point rule
+/// to 1/100 of the tolerance of Eq. 11; otherwise, and for every other second, C is
+/// summed exactly. (The 2-point rule fails first where the rate turns sharply, as at
+/// small kappa near the arrest.)
+/// None outside the parameter domain of Section 2.3 (mu0 > 0, kappa >= 0,
+/// 0 <= c_mu <= 1, A >= 0, G >= 0). A and G are count rates; a negative G would let
+/// rung L0 fall, which Section 4.1 excludes.
+fn bins(d: &Series, s: &Shape, n: &Nuisance, x: &Fixed, approx: bool) -> Option<Vec<f64>> {
     if !(s.mu0 > 0.0 && s.kappa >= 0.0 && (0.0..=1.0).contains(&s.c_mu) && n.a >= 0.0 && n.g >= 0.0)
     {
-        return f64::INFINITY;
+        return None;
     }
-    let mut sum = 0.0;
-    for i in 0..d.t.len() {
-        let c = rate(d.t[i], d.o[i], s, n, x);
-        if !c.is_finite() || c <= 0.0 {
-            return f64::INFINITY;
+    let mut z = 0.0;
+    let mut c = |t: f64, o: f64| rate(t, o, growth(t, s, n.t_half, &mut z), s, n, x);
+    let sec = |j: usize| (j as f64 + 0.5) / 3600.0;
+    let mean = |r: &Vec<(usize, f64)>| {
+        let (mut sum, mut k) = (0.0, 0);
+        while k < r.len() {
+            if !(approx && r.get(k + 299).is_some_and(|e| e.0 == r[k].0 + 299)) {
+                sum += c(sec(r[k].0), r[k].1);
+                k += 1;
+                continue;
+            }
+            let (mut g3, mut g2) = (0.0, 0.0);
+            for (node, w3, w2) in GL {
+                let tau = 149.5 + 150.0 * node; // seconds after the centre of row k
+                let (m, f) = (tau as usize, tau.fract());
+                let o = r[k + m].1 + f * (r[k + m + 1].1 - r[k + m].1);
+                let v = c(sec(r[k].0) + tau / 3600.0, o);
+                (g3, g2) = (g3 + w3 * v, g2 + w2 * v);
+            }
+            sum += match (g3 - g2).abs() <= 0.01 * ETA * (g3 / r.len() as f64).sqrt() {
+                true => 300.0 * g3,
+                false => r[k..k + 300].iter().map(|e| c(sec(e.0), e.1)).sum(),
+            };
+            k += 300;
         }
-        sum += (d.y[i] - c).powi(2) / (c / d.live[i] + (S_SYS * c).powi(2));
-    }
-    sum
+        sum / r.len() as f64
+    };
+    Some(d.sec.iter().map(mean).collect())
 }
 
-/// Derivative-free simplex search (Nelder-Mead), run from each starting point;
-/// returns the best point and its value.
-fn minimise(f: impl Fn(&[f64]) -> f64, starts: &[Vec<f64>]) -> (Vec<f64>, f64) {
+/// Weighted chi-square of Section 4.3 on bin values c, var_i = c_i/live_i + (s c_i)^2,
+/// with c_i the model value C-bar_i of Eq. 10, not the observed mean. Infinite outside
+/// the domain (no c, or some c_i not finite and > 0), so that the search rejects it.
+fn chi2(d: &Series, c: Option<&[f64]>) -> f64 {
+    let Some(c) = c else {
+        return f64::INFINITY;
+    };
+    let terms = c.iter().zip(&d.y).zip(&d.sec);
+    terms
+        .map(|((&c, y), r)| match c.is_finite() && c > 0.0 {
+            true => (y - c).powi(2) / (c / r.len() as f64 + (S_SYS * c).powi(2)),
+            false => f64::INFINITY,
+        })
+        .sum()
+}
+
+/// q of A2.15: the largest |a_i - e_i| / sqrt(e_i/live_i) over the bins, a approximate
+/// and e exact bin values. NaN where no q can be formed: an exact value missing, not
+/// finite or not positive, or an approximate value that is NaN.
+fn q(d: &Series, a: Option<&[f64]>, e: Option<&[f64]>) -> f64 {
+    let (Some(a), Some(e)) = (a, e) else {
+        return f64::NAN;
+    };
+    let r: Vec<f64> = a
+        .iter()
+        .zip(e)
+        .zip(&d.sec)
+        .map(|((a, &e), s)| match e.is_finite() && e > 0.0 {
+            true => (a - e).abs() / (e / s.len() as f64).sqrt(),
+            false => f64::NAN,
+        })
+        .collect();
+    match r.iter().any(|v| v.is_nan()) {
+        true => f64::NAN,
+        false => r.into_iter().fold(0.0, f64::max),
+    }
+}
+
+/// Fit chosen from the three starts (Section 9 item 4, A2.15), each given as (q, exact
+/// chi2) at its returned point: the one with the lowest exact chi2 if every q is at most
+/// ETA (NaN fails), else None, which voids the fit.
+fn pick(pts: &[(f64, f64)]) -> Option<usize> {
+    let best = (0..pts.len()).min_by(|&a, &b| pts[a].1.total_cmp(&pts[b].1));
+    best.filter(|_| pts.iter().all(|p| p.0 <= ETA))
+}
+
+/// A fit: the point, its exact chi2, and for an approximate search, per start, q and the
+/// approximate minus the exact chi2 at the returned point (A2.15); void if the control
+/// failed and the fit was redone exactly.
+#[derive(Debug)]
+struct Fit {
+    v: Vec<f64>,
+    chi2: f64,
+    checks: Vec<(f64, f64)>,
+    void: bool,
+}
+
+/// Fits d from the fixed starting points, p mapping a free vector to the model. The
+/// search is exact throughout unless d.approx (synthetic series only, A2.16); then it
+/// uses approximate bin values and the control of A2.15 follows: each returned point is
+/// checked against Eq. 10, and if any fails the fit is repeated exactly from the same
+/// starts. Every reported chi2 is exact.
+fn fit(d: &Series, x: &Fixed, starts: &[Vec<f64>], p: impl Fn(&[f64]) -> (Shape, Nuisance)) -> Fit {
+    let at = |v: &[f64], approx| {
+        let (s, n) = p(v);
+        bins(d, &s, &n, x, approx)
+    };
+    let search = |approx| -> Vec<(Vec<f64>, f64)> {
+        let f = |v: &[f64]| chi2(d, at(v, approx).as_deref());
+        starts.iter().map(|x0| minimise(f, x0)).collect()
+    };
+    let mut checks = vec![];
+    if d.approx {
+        let pts = search(true);
+        let qe: Vec<(f64, f64)> = pts
+            .iter()
+            .map(|(v, _)| {
+                let e = at(v, false);
+                (
+                    q(d, at(v, true).as_deref(), e.as_deref()),
+                    chi2(d, e.as_deref()),
+                )
+            })
+            .collect();
+        checks = pts.iter().zip(&qe).map(|(p, e)| (e.0, p.1 - e.1)).collect();
+        if let Some(i) = pick(&qe) {
+            let v = pts[i].0.clone();
+            return Fit {
+                v,
+                chi2: qe[i].1,
+                checks,
+                void: false,
+            };
+        }
+    }
+    let pts = search(false);
+    let i = pick(&pts.iter().map(|p| (0.0, p.1)).collect::<Vec<_>>()).expect("three starts");
+    let (v, chi2) = pts[i].clone();
+    Fit {
+        v,
+        chi2,
+        checks,
+        void: d.approx,
+    }
+}
+
+/// Derivative-free simplex search (Nelder-Mead) from one starting point; returns the
+/// point it ends at and its value.
+fn minimise(f: impl Fn(&[f64]) -> f64, x0: &[f64]) -> (Vec<f64>, f64) {
     let eval = |x: Vec<f64>| {
         let fx = f(&x);
         (x, fx)
     };
-    let mut best: Option<(Vec<f64>, f64)> = None;
-    for x0 in starts {
-        let n = x0.len();
-        let mut p: Vec<_> = (0..=n)
-            .map(|i| {
-                let mut x = x0.clone();
-                if i > 0 {
-                    x[i - 1] += if x[i - 1] == 0.0 { 0.1 } else { 0.1 * x[i - 1] };
-                }
-                eval(x)
-            })
-            .collect();
-        for _ in 0..20_000 {
-            p.sort_by(|a, b| a.1.total_cmp(&b.1));
-            if p[n].1 - p[0].1 <= 1e-10 * (1.0 + p[0].1.abs()) {
-                break;
+    let n = x0.len();
+    let mut p: Vec<_> = (0..=n)
+        .map(|i| {
+            let mut x = x0.to_vec();
+            if i > 0 {
+                x[i - 1] += if x[i - 1] == 0.0 { 0.1 } else { 0.1 * x[i - 1] };
             }
-            let c: Vec<f64> = (0..n)
-                .map(|j| p[..n].iter().map(|q| q.0[j]).sum::<f64>() / n as f64)
-                .collect();
-            let along = |t: f64| {
-                eval(
-                    c.iter()
-                        .zip(&p[n].0)
-                        .map(|(c, w)| c + t * (c - w))
-                        .collect(),
-                )
-            };
-            let r = along(1.0);
-            if r.1 < p[0].1 {
-                let e = along(2.0);
-                p[n] = if e.1 < r.1 { e } else { r };
-            } else if r.1 < p[n - 1].1 {
-                p[n] = r;
-            } else {
-                let k = if r.1 < p[n].1 {
-                    along(0.5)
-                } else {
-                    along(-0.5)
-                };
-                if k.1 < r.1.min(p[n].1) {
-                    p[n] = k;
-                } else {
-                    let b = p[0].0.clone();
-                    for q in &mut p[1..] {
-                        *q = eval(q.0.iter().zip(&b).map(|(x, b)| b + 0.5 * (x - b)).collect());
-                    }
-                }
-            }
-        }
+            eval(x)
+        })
+        .collect();
+    for _ in 0..20_000 {
         p.sort_by(|a, b| a.1.total_cmp(&b.1));
-        if best.as_ref().is_none_or(|b| p[0].1 < b.1) {
-            best = Some(p.swap_remove(0));
+        if p[n].1 - p[0].1 <= 1e-10 * (1.0 + p[0].1.abs()) {
+            break;
+        }
+        let c: Vec<f64> = (0..n)
+            .map(|j| p[..n].iter().map(|q| q.0[j]).sum::<f64>() / n as f64)
+            .collect();
+        let along = |t: f64| {
+            eval(
+                c.iter()
+                    .zip(&p[n].0)
+                    .map(|(c, w)| c + t * (c - w))
+                    .collect(),
+            )
+        };
+        let r = along(1.0);
+        if r.1 < p[0].1 {
+            let e = along(2.0);
+            p[n] = if e.1 < r.1 { e } else { r };
+        } else if r.1 < p[n - 1].1 {
+            p[n] = r;
+        } else {
+            let k = if r.1 < p[n].1 {
+                along(0.5)
+            } else {
+                along(-0.5)
+            };
+            if k.1 < r.1.min(p[n].1) {
+                p[n] = k;
+            } else {
+                let b = p[0].0.clone();
+                for q in &mut p[1..] {
+                    *q = eval(q.0.iter().zip(&b).map(|(x, b)| b + 0.5 * (x - b)).collect());
+                }
+            }
         }
     }
-    best.expect("at least one starting point")
+    p.sort_by(|a, b| a.1.total_cmp(&b.1));
+    p.swap_remove(0)
 }
 
 /// Three starting points for the nuisances (A, G, t_half), read off the data:
@@ -225,8 +375,8 @@ fn nuisance_starts(d: &Series, x: &Fixed) -> Vec<[f64; 3]> {
 }
 
 /// Calibrates rung r on run a (Section 4.2), then fits only the three nuisances on
-/// runs b and c with the shape frozen. Returns the shape and [chi2_b, chi2_c].
-fn score(runs: &[Series; 3], r: Rung, x: &Fixed) -> (Shape, [f64; 2]) {
+/// runs b and c with the shape frozen. Returns the shape and the three fits.
+fn score(runs: &[Series; 3], r: Rung, x: &Fixed) -> (Shape, [Fit; 3]) {
     // Generic shape start (algorithm setting, not an estimate): mu0 0.5 h^-1, kappa 1, c_mu 0.5, beta 0.5.
     let mut shape0 = vec![0.5, 1.0];
     shape0.extend(
@@ -239,27 +389,20 @@ fn score(runs: &[Series; 3], r: Rung, x: &Fixed) -> (Shape, [f64; 2]) {
         .iter()
         .map(|n| [shape0.as_slice(), n].concat())
         .collect();
-    let (v, _) = minimise(
-        |v| {
-            let (s, n) = split(v, r);
-            chi2(&runs[0], &s, &n, x)
-        },
-        &starts,
-    );
-    let shape = split(&v, r).0;
+    let cal = fit(&runs[0], x, &starts, |v| split(v, r));
+    let shape = split(&cal.v, r).0;
     let held = [1, 2].map(|h| {
         let starts: Vec<_> = nuisance_starts(&runs[h], x)
             .into_iter()
             .map(Vec::from)
             .collect();
-        let nuis = |v: &[f64]| Nuisance {
-            a: v[0],
-            g: v[1],
-            t_half: v[2],
-        };
-        minimise(|v| chi2(&runs[h], &shape, &nuis(v), x), &starts).1
+        fit(&runs[h], x, &starts, |v| {
+            let (a, g, t_half) = (v[0], v[1], v[2]);
+            (shape, Nuisance { a, g, t_half })
+        })
     });
-    (shape, held)
+    let [b, c] = held;
+    (shape, [cal, b, c])
 }
 
 /// Rule of Section 4.3: the summed held-out chi-square falls by at least 9 and falls in each run.
@@ -267,27 +410,34 @@ fn earns(new: [f64; 2], old: [f64; 2]) -> bool {
     old[0] + old[1] - new[0] - new[1] >= RULE_DROP && new[0] < old[0] && new[1] < old[1]
 }
 
-/// Outcome of the ladder on one replicate.
+/// Outcome of the ladder on one replicate, with the fits voided by the control and the
+/// largest q of the points that were checked (0 for exact searches).
 #[derive(Debug)]
 struct Outcome {
     c_mu_l1: f64,
     beta_l2: f64,
     l1_earns: bool,
     l2_earns: bool,
+    voids: usize,
+    q_max: f64,
 }
 
 /// Ladder of Section 4.1: L1 on top of L0, then beta freed on top of the best accepted rung.
 fn ladder(runs: &[Series; 3], x: &Fixed) -> Outcome {
-    let (_, chi_l0) = score(runs, L0, x);
-    let (s1, chi_l1) = score(runs, L1, x);
-    let l1_earns = earns(chi_l1, chi_l0);
-    let (base, chi_base) = if l1_earns { (L1, chi_l1) } else { (L0, chi_l0) };
-    let (s2, chi_l2) = score(runs, Rung { beta: true, ..base }, x);
+    let held = |f: &[Fit; 3]| [f[1].chi2, f[2].chi2];
+    let (_, f0) = score(runs, L0, x);
+    let (s1, f1) = score(runs, L1, x);
+    let l1_earns = earns(held(&f1), held(&f0));
+    let (base, fb) = if l1_earns { (L1, &f1) } else { (L0, &f0) };
+    let (s2, f2) = score(runs, Rung { beta: true, ..base }, x);
+    let all = || f0.iter().chain(&f1).chain(&f2);
     Outcome {
         c_mu_l1: s1.c_mu,
         beta_l2: s2.beta,
         l1_earns,
-        l2_earns: earns(chi_l2, chi_base),
+        l2_earns: earns(held(&f2), held(fb)),
+        voids: all().filter(|f| f.void).count(),
+        q_max: all().flat_map(|f| &f.checks).fold(0.0, |m, c| m.max(c.0)),
     }
 }
 
@@ -305,36 +455,37 @@ fn ar1(len: usize, sd: f64, rng: &mut StdRng) -> Vec<f64> {
         .collect()
 }
 
-/// Synthetic run from the model function on 1 h bins centred at 1.5, ..., 19.5 h:
-/// Poisson counts of the rate times (1 + eps), eps = ar1 with sd S_SYS.
-/// The oxygen reading is synthetic (no probe data is read): a dip that follows
-/// the growth rate, (1 - depth u phi), times (1 + w), w = ar1 with sd O_SD, so that
-/// oxygen is not a function of the growth curve alone.
-fn synth(s: &Shape, n: &Nuisance, x: &Fixed, depth: f64, rng: &mut StdRng) -> Series {
-    let t: Vec<f64> = (1..20).map(|h| h as f64 + 0.5).collect();
-    let w = ar1(t.len(), O_SD, rng);
-    let raw: Vec<f64> = t
+/// Synthetic run made as a file is recorded and read as a file is read (Section 4.3,
+/// A2.10): 1 s counts from row 0 to the end of hour 20, each a Poisson draw with mean
+/// C(t_j) (1 + eps_i), eps = ar1 with sd S_SYS, one value per 1 h bin i. The oxygen
+/// series is a synthetic probe (no probe data is read), sampled every 300 s from 300 s:
+/// (1 - depth u phi) (1 + w_i), w = ar1 with sd O_SD per 1 h bin for i h < t <= i + 1 h,
+/// so that oxygen is not a function of the growth curve alone. Rows before the first
+/// sample take its reading (generator only). The series then goes through the
+/// exclusions and binning of a bioreactor file. approx permits an approximate search.
+fn synth(s: &Shape, n: &Nuisance, x: &Fixed, depth: f64, rng: &mut StdRng, approx: bool) -> Series {
+    let mut z = 0.0;
+    let pt: Vec<f64> = (1..=240).map(|k| k as f64 / 12.0).collect();
+    let w = ar1(20, O_SD, rng);
+    let pv: Vec<f64> = pt
         .iter()
-        .zip(&w)
-        .map(|(&t, w)| {
-            let (u, phi) = growth(t, s, n.t_half);
-            (1.0 - depth * u * phi) * (1.0 + w)
+        .map(|&t| {
+            let (u, phi) = growth(t, s, n.t_half, &mut z);
+            (1.0 - depth * u * phi) * (1.0 + w[t.ceil() as usize - 1])
         })
         .collect();
-    let o: Vec<f64> = raw.iter().map(|v| v / raw[0]).collect(); // relative to the 1-2 h bin
-    let eps = ar1(t.len(), S_SYS, rng);
-    let y = (0..t.len())
-        .map(|i| {
-            let mean = rate(t[i], o[i], s, n, x) * (1.0 + eps[i]) * 3600.0;
-            Poisson::new(mean).unwrap().sample(rng) / 3600.0
+    let t: Vec<f64> = (0..72_000).map(|j| (j as f64 + 0.5) / 3600.0).collect();
+    let clamped: Vec<f64> = t.iter().map(|t| t.max(pt[0])).collect(); // rows before 300 s
+    let o = data::oxygen(&pt, &pv, &clamped).expect("synthetic probe");
+    let eps = ar1(20, S_SYS, rng);
+    let y: Vec<f64> = (0..t.len())
+        .map(|j| {
+            let c = rate(t[j], o[j], growth(t[j], s, n.t_half, &mut z), s, n, x);
+            Poisson::new(c * (1.0 + eps[j / 3600])).unwrap().sample(rng)
         })
         .collect();
-    Series {
-        live: vec![3600.0; t.len()],
-        t,
-        y,
-        o,
-    }
+    let (d, _) = data::bin(&y, 3600, true, Some((&pt, &pv))).expect("synthetic run bins");
+    Series { approx, ..d }
 }
 
 /// Standard deviation of the synthetic oxygen fluctuation (synthetic choice).
@@ -377,8 +528,9 @@ const TRUTH_RUNS: [(Nuisance, f64); 3] = [
     ),
 ];
 
-/// Runs the ladder on reps replicates of three synthetic runs with the given truth beta.
-fn recovery(beta: f64, seed: u64, reps: usize) -> Vec<Outcome> {
+/// Runs the ladder on reps replicates of three synthetic runs with the given truth beta,
+/// one thread per replicate; approx permits approximate searches under the control.
+fn recovery(beta: f64, seed: u64, reps: usize, approx: bool) -> Vec<Outcome> {
     let s = Shape {
         mu0: 0.4,
         kappa: 0.5,
@@ -386,12 +538,16 @@ fn recovery(beta: f64, seed: u64, reps: usize) -> Vec<Outcome> {
         beta,
     };
     let mut rng = StdRng::seed_from_u64(seed);
-    (0..reps)
-        .map(|_| {
-            let runs = TRUTH_RUNS.map(|(n, depth)| synth(&s, &n, &TRUTH_FIXED, depth, &mut rng));
-            ladder(&runs, &TRUTH_FIXED)
-        })
-        .collect()
+    let sets: Vec<_> = (0..reps)
+        .map(|_| TRUTH_RUNS.map(|(n, d)| synth(&s, &n, &TRUTH_FIXED, d, &mut rng, approx)))
+        .collect();
+    std::thread::scope(|sc| {
+        let jobs: Vec<_> = sets
+            .iter()
+            .map(|r| sc.spawn(|| ladder(r, &TRUTH_FIXED)))
+            .collect();
+        jobs.into_iter().map(|j| j.join().unwrap()).collect()
+    })
 }
 
 fn main() -> Result<(), String> {
@@ -401,13 +557,14 @@ fn main() -> Result<(), String> {
         [cmd, dir] if cmd == "check" => return data::check(dir),
         _ => return Err("usage: ros-photon-sim [check <dir>]".into()),
     }
+    println!("approximate search (Gauss-Legendre on 300 s, A2.13) with the control of A2.15");
     for beta in [0.0, 1.0] {
-        let out = recovery(beta, 1, 8);
+        let out = recovery(beta, 1, 8, true);
         println!("truth c_mu = 0.9, beta = {beta}");
         for (i, o) in out.iter().enumerate() {
             println!(
-                "  rep {i}: c_mu(L1) = {:.3}  beta(L2) = {:.3}  L1 earns: {}  L2 earns: {}",
-                o.c_mu_l1, o.beta_l2, o.l1_earns, o.l2_earns
+                "  rep {i}: c_mu(L1) = {:.3}  beta(L2) = {:.3}  L1 earns: {}  L2 earns: {}  voided fits: {}  largest q: {:.1e}",
+                o.c_mu_l1, o.beta_l2, o.l1_earns, o.l2_earns, o.voids, o.q_max
             );
         }
         let n = |f: fn(&Outcome) -> bool| out.iter().filter(|o| f(o)).count();
@@ -457,18 +614,61 @@ mod tests {
         (a - b).abs() <= 1e-9 * b.abs().max(1.0)
     }
 
+    /// The merged solver of Eq. 3 (bisection, 60 halvings), kept as the oracle.
+    fn growth_ref(t: f64, s: &Shape, t_half: f64) -> (f64, f64) {
+        let k = s.kappa;
+        let rhs = -LN_2 + (1.0 + k) * s.mu0 * (t - t_half);
+        if k == 0.0 && rhs >= 0.0 {
+            return (1.0, 0.0);
+        }
+        let (mut lo, mut hi) = (0.0f64, 1.0);
+        for _ in 0..60 {
+            let u = 0.5 * (lo + hi);
+            if (1.0 + k) * u.ln() - k * (1.0 - u).ln() < rhs {
+                lo = u;
+            } else {
+                hi = u;
+            }
+        }
+        let u = 0.5 * (lo + hi);
+        (u, (1.0 + k) * (1.0 - u) / (k + (1.0 - u)))
+    }
+
+    /// Eq. 10 as written: the mean over the surviving seconds of C at each centre.
+    fn bins_ref(d: &Series, s: &Shape, n: &Nuisance, x: &Fixed) -> Vec<f64> {
+        let c = |&(j, o): &(usize, f64)| {
+            let t = (j as f64 + 0.5) / 3600.0;
+            rate(t, o, growth_ref(t, s, n.t_half), s, n, x)
+        };
+        d.sec
+            .iter()
+            .map(|r| r.iter().map(c).sum::<f64>() / r.len() as f64)
+            .collect()
+    }
+
     #[test]
-    fn growth_matches_eq3_by_hand() {
+    fn growth_matches_eq3_by_hand_and_the_bisection() {
         let s = |kappa| split(&[0.4, kappa, 0.0, 0.0, 0.0], L0).0;
-        assert!(close(growth(12.0, &s(0.5), 12.0).0, 0.5));
-        let (u, phi) = growth(10.0, &s(0.0), 12.0); // kappa = 0: exponential before arrest
+        let g = |t, k| growth(t, &s(k), 12.0, &mut 0.0);
+        assert!(close(g(12.0, 0.5).0, 0.5));
+        let (u, phi) = g(10.0, 0.0); // kappa = 0: exponential before arrest
         assert!(close(u, 0.5 * (-0.8f64).exp()) && close(phi, 1.0));
-        assert_eq!(growth(14.0, &s(0.0), 12.0), (1.0, 0.0));
-        assert_eq!(growth(14.0, &s(1e-17), 12.0), (1.0, 0.0)); // no 0/0 past arrest
-        let ((u, phi), h) = (growth(12.5, &s(0.5), 12.0), 1e-4);
-        let du =
-            (growth(12.5 + h, &s(0.5), 12.0).0 - growth(12.5 - h, &s(0.5), 12.0).0) / (2.0 * h);
+        assert_eq!(g(14.0, 0.0), (1.0, 0.0));
+        assert_eq!(g(14.0, 1e-17), (1.0, 0.0)); // no 0/0 past arrest
+        let ((u, phi), h) = (g(12.5, 0.5), 1e-4);
+        let du = (g(12.5 + h, 0.5).0 - g(12.5 - h, 0.5).0) / (2.0 * h);
         assert!((du - 0.4 * u * phi).abs() < 1e-7, "{du} {}", 0.4 * u * phi);
+        // Newton, cold and warm, against the bisection, across the domain
+        for k in [0.0, 1e-17, 1e-6, 1e-3, 0.05, 0.5, 5.0, 1e3] {
+            let mut z = 0.0;
+            for i in 0..=4000 {
+                let t = i as f64 * 0.01;
+                let (a, b) = (growth(t, &s(k), 12.0, &mut z), growth_ref(t, &s(k), 12.0));
+                assert!(close(a.0, b.0) && close(a.1, b.1), "{k} {t} {a:?} {b:?}");
+                let c = growth(t, &s(k), 12.0, &mut 3.0); // cold start
+                assert!(close(a.0, c.0) && close(a.1, c.1), "{k} {t} {a:?} {c:?}");
+            }
+        }
     }
 
     #[test]
@@ -478,7 +678,14 @@ mod tests {
         let v = |t_half| [0.4, 1.0, 0.6, 2.0, 20.0, 300.0, t_half];
         let c = |t: f64| {
             let (s, n) = split(&v(t), Rung { beta: true, ..L1 });
-            rate(t, 0.5, &s, &n, &TRUTH_FIXED)
+            rate(
+                t,
+                0.5,
+                growth(t, &s, n.t_half, &mut 0.0),
+                &s,
+                &n,
+                &TRUTH_FIXED,
+            )
         };
         assert!(close(c(0.5), 100.0 + 20.0 + 30.0)); // l(t_ref) = 1
         let ell = (1.0f64 + 2.0 / 1.75).ln() / (1.0f64 + 2.0 / 0.75).ln(); // l(1.5 h)
@@ -490,15 +697,17 @@ mod tests {
         let d = Series {
             t: vec![0.5],
             y: vec![110.0],
-            live: vec![4.0],
-            o: vec![1.0],
+            sec: vec![vec![(0, 1.0), (1, 1.0), (2, 1.0), (3, 1.0)]],
+            approx: false,
         };
         let (s, n) = split(&[0.4, 1.0, 0.0, 0.0, 0.5], L0); // C = F = 100
         let x = &TRUTH_FIXED;
-        assert!(close(chi2(&d, &s, &n, x), 100.0 / 50.0)); // var = 100/4 + (0.05 * 100)^2
-        assert!(chi2(&d, &s, &Nuisance { g: -1.0, ..n }, x).is_infinite());
-        assert!(chi2(&d, &s, &Nuisance { a: -1.0, ..n }, x).is_infinite());
-        assert!(chi2(&d, &Shape { c_mu: 1.1, ..s }, &n, x).is_infinite());
+        let c = |s: &Shape, n: &Nuisance| chi2(&d, bins(&d, s, n, x, false).as_deref());
+        assert!(close(c(&s, &n), 100.0 / 50.0)); // var = 100/4 + (0.05 * 100)^2
+        assert!(c(&s, &Nuisance { g: -1.0, ..n }).is_infinite());
+        assert!(c(&s, &Nuisance { a: -1.0, ..n }).is_infinite());
+        assert!(c(&Shape { c_mu: 1.1, ..s }, &n).is_infinite());
+        assert!(chi2(&d, Some(&[0.0])).is_infinite() && chi2(&d, Some(&[f64::NAN])).is_infinite());
         assert!(!earns([45.5, 45.51], [50.0, 50.0]) && earns([45.5, 45.5], [50.0, 50.0]));
         assert!(!earns([30.0, 51.0], [50.0, 50.0]));
     }
@@ -506,16 +715,265 @@ mod tests {
     #[test]
     fn minimiser_finds_rosenbrock_minimum() {
         let f = |v: &[f64]| (1.0 - v[0]).powi(2) + 100.0 * (v[1] - v[0] * v[0]).powi(2);
-        let (x, fx) = minimise(f, &[vec![-1.2, 1.0], vec![2.0, 2.0], vec![0.0, -1.0]]);
+        for x0 in [[-1.2, 1.0], [2.0, 2.0], [0.0, -1.0]] {
+            let (x, fx) = minimise(f, &x0);
+            assert!(
+                fx < 1e-8 && (x[0] - 1.0).abs() < 1e-3 && (x[1] - 1.0).abs() < 1e-3,
+                "{x:?} {fx}"
+            );
+        }
+    }
+
+    /// 12 h of 1 s counts with a zero block, spikes, the settle period, a partial last
+    /// window and a probe series that varies, binned as a bioreactor file.
+    fn awkward() -> Series {
+        let mut y: Vec<f64> = (0..43_000).map(|j| 500.0 + (j % 7) as f64).collect();
+        y[9000..9030].fill(0.0);
+        y[20_000] = 5000.0;
+        y[20_100] = 5000.0;
+        let pt: Vec<f64> = (1..=150)
+            .map(|k| k as f64 / 12.0 + 0.0001 * (k % 3) as f64)
+            .collect();
+        let pv: Vec<f64> = pt.iter().map(|t| 50.0 + 20.0 * (t * 1.3).sin()).collect();
+        let pt: Vec<f64> = [0.0].into_iter().chain(pt).collect();
+        let pv: Vec<f64> = [pv[0]].into_iter().chain(pv).collect();
+        let (d, t) = data::bin(&y, 3600, true, Some((&pt, &pv))).unwrap();
+        assert_eq!(
+            (t.zero, t.after, t.spike, t.settle, t.kept),
+            (30, 60, 2, 1800, 11)
+        );
+        assert!(d.sec[1].len() < 3600 && d.sec[4].len() < 3600 && d.sec[10].len() < 3600);
+        d
+    }
+
+    #[test]
+    fn exact_bins_match_eq10_as_written() {
+        let d = awkward();
+        let x = &TRUTH_FIXED;
+        for (mu0, kappa, c_mu, beta, t_half) in [
+            (0.4, 0.5, 0.9, 0.0, 6.0),
+            (0.4, 0.0, 0.9, 1.3, 5.0),
+            (0.7, 1e-3, 0.6, -0.8, 7.2),
+            (0.2, 40.0, 0.0, 2.0, 9.0),
+        ] {
+            let s = Shape {
+                mu0,
+                kappa,
+                c_mu,
+                beta,
+            };
+            let n = Nuisance {
+                a: 300.0,
+                g: 1200.0,
+                t_half,
+            };
+            let (a, b) = (bins(&d, &s, &n, x, false).unwrap(), bins_ref(&d, &s, &n, x));
+            for (a, b) in a.iter().zip(&b) {
+                assert!((a - b).abs() <= 1e-9 * b, "{a} {b}");
+            }
+        }
+    }
+
+    fn one_run(shape: Shape) -> (Series, Fit) {
+        let truth = Shape {
+            mu0: 0.4,
+            kappa: 0.5,
+            c_mu: 0.9,
+            beta: 0.0,
+        };
+        let (n, depth) = TRUTH_RUNS[0];
+        let d = synth(
+            &truth,
+            &n,
+            &TRUTH_FIXED,
+            depth,
+            &mut StdRng::seed_from_u64(2),
+            true,
+        );
+        let starts: Vec<_> = nuisance_starts(&d, &TRUTH_FIXED)
+            .into_iter()
+            .map(Vec::from)
+            .collect();
+        let f = fit(&d, &TRUTH_FIXED, &starts, |v| {
+            (
+                shape,
+                Nuisance {
+                    a: v[0],
+                    g: v[1],
+                    t_half: v[2],
+                },
+            )
+        });
+        (d, f)
+    }
+
+    #[test]
+    fn approximate_search_passes_the_control() {
+        let (d, f) = one_run(Shape {
+            mu0: 0.4,
+            kappa: 0.5,
+            c_mu: 0.9,
+            beta: 0.0,
+        });
+        assert!(!f.void && f.checks.len() == 3, "{f:?}");
         assert!(
-            fx < 1e-8 && (x[0] - 1.0).abs() < 1e-3 && (x[1] - 1.0).abs() < 1e-3,
-            "{x:?} {fx}"
+            f.checks.iter().all(|c| c.0 <= ETA && c.1.abs() < 0.01),
+            "{f:?}"
+        );
+        let (s, n) = (
+            Shape {
+                mu0: 0.4,
+                kappa: 0.5,
+                c_mu: 0.9,
+                beta: 0.0,
+            },
+            Nuisance {
+                a: f.v[0],
+                g: f.v[1],
+                t_half: f.v[2],
+            },
+        );
+        assert_eq!(
+            f.chi2,
+            chi2(&d, Some(&bins(&d, &s, &n, &TRUTH_FIXED, false).unwrap()))
         );
     }
 
     #[test]
+    fn breach_is_voided_and_redone_exactly() {
+        // kappa = 0 with c_mu = 0.9: a step in the rate, which the quadrature misses
+        let shape = Shape {
+            mu0: 0.4,
+            kappa: 0.0,
+            c_mu: 0.9,
+            beta: 0.0,
+        };
+        let (d, f) = one_run(shape);
+        assert!(
+            f.void && f.checks.iter().any(|c| c.0 > ETA || c.0.is_nan()),
+            "{f:?}"
+        );
+        let exact = Series { approx: false, ..d };
+        let starts: Vec<_> = nuisance_starts(&exact, &TRUTH_FIXED)
+            .into_iter()
+            .map(Vec::from)
+            .collect();
+        let e = fit(&exact, &TRUTH_FIXED, &starts, |v| {
+            (
+                shape,
+                Nuisance {
+                    a: v[0],
+                    g: v[1],
+                    t_half: v[2],
+                },
+            )
+        });
+        assert!(e.checks.is_empty() && !e.void && (e.v.clone(), e.chi2) == (f.v, f.chi2));
+    }
+
+    #[test]
+    fn control_needs_every_start_and_a_formable_q() {
+        let d = Series {
+            t: vec![0.5],
+            y: vec![100.0],
+            sec: vec![vec![(0, 1.0); 100]],
+            approx: true,
+        };
+        // shot sd of the bin is sqrt(100/100) = 1
+        assert!((q(&d, Some(&[100.005]), Some(&[100.0])) - 0.005).abs() < 1e-12);
+        for e in [0.0, -1.0, f64::NAN, f64::INFINITY] {
+            assert!(q(&d, Some(&[100.0]), Some(&[e])).is_nan(), "{e}");
+        }
+        assert!(q(&d, Some(&[f64::NAN]), Some(&[100.0])).is_nan());
+        assert!(q(&d, Some(&[100.0]), None).is_nan());
+        // all pass: lowest exact chi2, whatever the approximate one was
+        assert_eq!(pick(&[(0.001, 5.0), (0.01, 3.0), (0.0, 4.0)]), Some(1));
+        // one start fails or has no q: the fit is void
+        assert_eq!(pick(&[(0.001, 5.0), (0.0101, 3.0), (0.0, 4.0)]), None);
+        assert_eq!(pick(&[(f64::NAN, 5.0), (0.0, 3.0), (0.0, 4.0)]), None);
+    }
+
+    #[test]
+    fn fits_on_series_from_a_file_are_exact() {
+        // Series from data::bin, as every file of Section 6 is read, never permit an
+        // approximate search, whatever fit or ladder they are passed to.
+        let (d, _) = data::bin(&vec![900.0; 4 * 3600], 3600, true, None).unwrap();
+        assert!(!d.approx);
+        let x = &TRUTH_FIXED;
+        let s = Shape {
+            mu0: 0.4,
+            kappa: 0.5,
+            c_mu: 0.9,
+            beta: 0.0,
+        };
+        let starts: Vec<_> = nuisance_starts(&d, x).into_iter().map(Vec::from).collect();
+        let f = fit(&d, x, &starts, |v| {
+            (
+                s,
+                Nuisance {
+                    a: v[0],
+                    g: v[1],
+                    t_half: v[2],
+                },
+            )
+        });
+        assert!(f.checks.is_empty() && !f.void);
+    }
+
+    #[test]
+    #[ignore = "timing table of the PR: cargo test --release -- --ignored --nocapture"]
+    fn timings() {
+        let truth = Shape {
+            mu0: 0.4,
+            kappa: 0.5,
+            c_mu: 0.9,
+            beta: 0.0,
+        };
+        let mut rng = StdRng::seed_from_u64(1);
+        let runs = TRUTH_RUNS.map(|(n, d)| synth(&truth, &n, &TRUTH_FIXED, d, &mut rng, false));
+        let (n, x) = (TRUTH_RUNS[0].0, &TRUTH_FIXED);
+        let time = |what: &str, reps: u32, f: &dyn Fn()| {
+            let t = std::time::Instant::now();
+            (0..reps).for_each(|_| f());
+            println!("{what}: {:.3e} s", t.elapsed().as_secs_f64() / reps as f64);
+        };
+        time("evaluation, Eq. 10 as written", 3, &|| {
+            let _ = bins_ref(&runs[0], &truth, &n, x);
+        });
+        time("evaluation, exact", 30, &|| {
+            let _ = bins(&runs[0], &truth, &n, x, false);
+        });
+        time("evaluation, approximate", 300, &|| {
+            let _ = bins(&runs[0], &truth, &n, x, true);
+        });
+        for approx in [false, true] {
+            let runs = runs.clone().map(|d| Series { approx, ..d });
+            let starts: Vec<_> = nuisance_starts(&runs[0], x)
+                .iter()
+                .map(|n| [&[0.5, 1.0, 0.5][..], n].concat())
+                .collect();
+            time(&format!("L1 calibration fit, approx {approx}"), 1, &|| {
+                let _ = fit(&runs[0], x, &starts, |v| split(v, L1));
+            });
+            time(&format!("ladder, approx {approx}"), 1, &|| {
+                let _ = ladder(&runs, x);
+            });
+            for beta in [0.0, 1.0] {
+                time(
+                    &format!("recovery beta {beta}, approx {approx}"),
+                    1,
+                    &|| {
+                        let out = recovery(beta, 1, 8, approx);
+                        out.iter().for_each(|o| println!("  {o:?}"));
+                    },
+                );
+            }
+        }
+    }
+
+    #[test]
     fn recovery_with_beta_zero() {
-        let out = recovery(0.0, 1, 8);
+        let out = recovery(0.0, 1, 8, true);
         for o in &out {
             println!("{o:?}");
         }

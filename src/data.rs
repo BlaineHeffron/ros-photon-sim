@@ -4,7 +4,8 @@
 use crate::Series;
 
 /// Reads a delimited text file with no header into rows of numbers. sep is ';'
-/// (decimal comma), ',' (decimal point) or a tab. A file with one row per series
+/// (decimal comma, the only dialect in which ',' is read as '.'), ',' (decimal point)
+/// or a tab. A file with one row per series
 /// (Fenton kinetics) is read the same way and its series taken as a row. A line with
 /// a field that is not a finite number, or with a field count other than the first
 /// line's, is an error naming the line.
@@ -13,12 +14,20 @@ pub fn read(text: &str, sep: char) -> Result<Vec<Vec<f64>>, String> {
     for (i, line) in text.lines().enumerate() {
         let row = line
             .split(sep)
-            .map(|f| match f.replace(',', ".").parse::<f64>() {
-                Ok(v) if v.is_finite() => Ok(v),
-                _ => Err(format!(
-                    "line {}: field {f:?} is not a finite number",
-                    i + 1
-                )),
+            .map(|f| {
+                match (if sep == ';' {
+                    f.replace(',', ".")
+                } else {
+                    f.into()
+                })
+                .parse::<f64>()
+                {
+                    Ok(v) if v.is_finite() => Ok(v),
+                    _ => Err(format!(
+                        "line {}: field {f:?} is not a finite number",
+                        i + 1
+                    )),
+                }
             })
             .collect::<Result<Vec<_>, _>>()?;
         if let Some(r) = rows.first().filter(|r| r.len() != row.len()) {
@@ -42,8 +51,9 @@ pub fn col(rows: &[Vec<f64>], i: usize) -> Vec<f64> {
     rows.iter().map(|r| r[i]).collect()
 }
 
-/// Seconds removed by each exclusion rule of Section 5.4 (rules may overlap), and
-/// windows kept and skipped by the 80 % rule.
+/// Seconds removed by each exclusion rule of Section 5.4 (different rules may overlap;
+/// `after` counts each second once and not the seconds of a block), and windows kept
+/// and skipped by the 80 % rule.
 #[derive(Default)]
 pub struct Tally {
     pub zero: usize,
@@ -58,9 +68,9 @@ pub struct Tally {
 /// into windows of step seconds (300 or 3600) aligned to the file start. settle
 /// removes the first 0.5 h (files recorded in the bioreactor vessel). A window is kept
 /// if at least 80 % of its step seconds survive; seconds past the end of the file do
-/// not survive. Returns bin centres (h), mean rate over live seconds (cps), live
-/// seconds, and o: the pO2 reading (po2 = probe times in h, values) divided by its
-/// mean over samples in 1-2 h, interpolated to the bin centres, or 1 without a probe.
+/// not survive. Returns per kept window its nominal centre (h), the mean rate over its
+/// surviving seconds (cps) and those seconds, each with o (Section 5.5): the pO2 reading
+/// at its centre by `oxygen` (po2 = probe times in h, values), or 1 without a probe.
 pub fn bin(
     y: &[f64],
     step: usize,
@@ -74,12 +84,12 @@ pub fn bin(
     while j < n {
         let k = j + y[j..].iter().take_while(|&&c| c == 0.0).count();
         if k - j >= 10 {
-            let end = (k + 60).min(n);
-            (tally.zero, tally.after) = (tally.zero + k - j, tally.after + end - k);
-            out[j..end].fill(true);
+            tally.zero += k - j;
+            out[j..(k + 60).min(n)].fill(true);
         }
         j = k.max(j + 1);
     }
+    tally.after = out.iter().filter(|&&o| o).count() - tally.zero;
     // Spike: more than 8 sqrt(m) above m, the (upper) median of the 300 s centred on j.
     let mut w = Vec::with_capacity(300);
     for j in 0..n {
@@ -99,40 +109,60 @@ pub fn bin(
     let mut s = Series {
         t: vec![],
         y: vec![],
-        live: vec![],
-        o: vec![],
+        sec: vec![],
+        approx: false,
     };
-    for (i, (w, x)) in y.chunks(step).zip(out.chunks(step)).enumerate() {
-        let live: Vec<f64> = w.iter().zip(x).filter(|p| !p.1).map(|p| *p.0).collect();
-        if 5 * live.len() >= 4 * step {
+    for i in 0..n.div_ceil(step) {
+        let rows: Vec<usize> = (i * step..((i + 1) * step).min(n))
+            .filter(|&j| !out[j])
+            .collect();
+        if 5 * rows.len() >= 4 * step {
+            let t: Vec<f64> = rows.iter().map(|&j| (j as f64 + 0.5) / 3600.0).collect();
+            let o = match po2 {
+                None => vec![1.0; t.len()],
+                Some((pt, pv)) => oxygen(pt, pv, &t)?,
+            };
             s.t.push((i as f64 + 0.5) * step as f64 / 3600.0);
-            s.y.push(live.iter().sum::<f64>() / live.len() as f64);
-            s.live.push(live.len() as f64);
+            s.y.push(rows.iter().map(|&j| y[j]).sum::<f64>() / rows.len() as f64);
+            s.sec.push(rows.into_iter().zip(o).collect());
             tally.kept += 1;
         } else {
             tally.skipped += 1;
         }
     }
-    s.o = match po2 {
-        None => vec![1.0; s.t.len()],
-        Some((pt, pv)) => {
-            let r: Vec<f64> = (0..pt.len())
-                .filter(|&k| (1.0..=2.0).contains(&pt[k]))
-                .map(|k| pv[k])
-                .collect();
-            if r.is_empty() {
-                return Err("no pO2 sample between 1 h and 2 h".into());
-            }
-            let mean = r.iter().sum::<f64>() / r.len() as f64;
-            on_grid(pt, pv, &s.t)?.iter().map(|v| v / mean).collect()
-        }
-    };
     Ok((s, tally))
 }
 
-/// A probe series (times pt in h, increasing; values pv) linearly interpolated at the
-/// grid times (h). A grid time outside the probe span is an error.
+/// o_r of Section 2.3 at the times (h): the probe reading (times pt in h, values pv)
+/// interpolated by `on_grid`, divided by the mean of the raw samples with 1 h <= t <= 2 h.
+/// That mean must exist and be finite and positive.
+pub fn oxygen(pt: &[f64], pv: &[f64], times: &[f64]) -> Result<Vec<f64>, String> {
+    let v = on_grid(pt, pv, times)?;
+    let r: Vec<f64> = (0..pt.len())
+        .filter(|&k| (1.0..=2.0).contains(&pt[k]))
+        .map(|k| pv[k])
+        .collect();
+    let mean = r.iter().sum::<f64>() / r.len() as f64;
+    if !(mean.is_finite() && mean > 0.0) {
+        return Err(format!(
+            "pO2 reference over 1-2 h is {mean}, not finite and positive"
+        ));
+    }
+    Ok(v.iter().map(|v| v / mean).collect())
+}
+
+/// A probe series (times pt in h, strictly increasing; values pv, as many) linearly
+/// interpolated at the grid times (h). A grid time outside the probe span is an error.
 pub fn on_grid(pt: &[f64], pv: &[f64], grid: &[f64]) -> Result<Vec<f64>, String> {
+    if pt.len() != pv.len() {
+        return Err(format!("{} probe times, {} values", pt.len(), pv.len()));
+    }
+    if let Some(k) = pt
+        .windows(2)
+        .position(|p| p[0].partial_cmp(&p[1]) != Some(std::cmp::Ordering::Less))
+    {
+        return Err(format!("probe times not increasing at sample {}", k + 2));
+    }
     grid.iter()
         .map(|&g| {
             let k = pt.partition_point(|&x| x < g);
@@ -373,6 +403,8 @@ mod tests {
             ("1,2\n3, 4\n", ',', 2),
             ("1;NaN\n", ';', 1),
             ("1\t2\n3;4\n", '\t', 2),
+            ("1,5\t2\n", '\t', 1), // ',' is a decimal mark only after ';'
+            ("1,5\n", '\t', 1),
         ] {
             let e = read(text, sep).unwrap_err();
             assert!(e.starts_with(&format!("line {line}:")), "{text:?}: {e}");
@@ -383,12 +415,7 @@ mod tests {
     /// Indices of the 1 s bins that survive, from a binning with step 1.
     fn kept(y: &[f64], settle: bool) -> (Vec<usize>, Tally) {
         let (s, t) = bin(y, 1, settle, None).unwrap();
-        (
-            s.t.iter()
-                .map(|t| (t * 3600.0 - 0.5).round() as usize)
-                .collect(),
-            t,
-        )
+        (s.sec.iter().flatten().map(|r| r.0).collect(), t)
     }
 
     #[test]
@@ -402,6 +429,11 @@ mod tests {
         y[1009] = 100.0; // 9 zeros: not a block
         let (k, t) = kept(&y, false);
         assert_eq!((k.len(), t.zero, t.after, t.spike), (3000, 0, 0, 0));
+        // a second block 20 s after the first: seconds 1000-1099 go, 20 of them zeros
+        y[1009] = 0.0;
+        y[1030..1040].fill(0.0);
+        let (k, t) = kept(&y, false);
+        assert_eq!((k.len(), t.zero, t.after), (2900, 20, 80));
     }
 
     #[test]
@@ -448,7 +480,10 @@ mod tests {
             let (s, t) = bin(&y, 300, false, None).unwrap();
             assert_eq!((t.spike, t.kept, t.skipped), (spikes, kept, 3 - kept));
             if kept == 3 {
-                assert_eq!((s.t[1], s.y[1], s.live[1]), (450.0 / 3600.0, 100.0, 240.0));
+                assert_eq!(
+                    (s.t[1], s.y[1], s.sec[1].len()),
+                    (450.0 / 3600.0, 100.0, 240)
+                );
             }
         }
         // seconds past the end of the file do not survive
@@ -457,20 +492,44 @@ mod tests {
     }
 
     #[test]
-    fn probe_series_on_the_bin_grid() {
-        let (pt, pv) = ([0.5, 1.0, 1.5, 2.0, 2.5], [10.0, 20.0, 30.0, 40.0, 50.0]);
+    fn probe_series_at_every_surviving_second() {
+        let (pt, pv) = ([0.0, 1.0, 1.5, 2.0, 2.5], [10.0, 20.0, 30.0, 40.0, 50.0]);
         let (s, _) = bin(&[100.0; 7200], 3600, false, Some((&pt, &pv))).unwrap();
-        assert_eq!((s.t.clone(), s.o), (vec![0.5, 1.5], vec![10.0 / 30.0, 1.0]));
-        assert_eq!(on_grid(&pt, &pv, &[0.75, 2.5]).unwrap(), [15.0, 50.0]);
-        assert!(on_grid(&pt, &pv, &[0.4]).is_err() && on_grid(&pt, &pv, &[2.6]).is_err());
-        assert!(
-            bin(
-                &[100.0; 7200],
-                3600,
-                false,
-                Some((&[0.5, 2.5], &[1.0, 2.0]))
-            )
-            .is_err()
+        // reference 30 (samples at 1, 1.5, 2 h); row j at (j + 0.5) s
+        assert_eq!(
+            (s.t.clone(), s.sec[0][0].0, s.sec[1].len()),
+            (vec![0.5, 1.5], 0, 3600)
         );
+        for (j, o) in [&s.sec[0][0], &s.sec[1][1800]] {
+            let t = (*j as f64 + 0.5) / 3600.0;
+            let p = if t < 1.0 {
+                10.0 + 10.0 * t
+            } else {
+                20.0 + 20.0 * (t - 1.0)
+            };
+            assert!((o - p / 30.0).abs() < 1e-12, "{j} {o}");
+        }
+        // off the midpoint, so swapped weights fail (they give 26, 47 and 12.5)
+        assert_eq!(
+            on_grid(&pt, &pv, &[1.2, 2.2, 0.75, 0.0]).unwrap(),
+            [24.0, 44.0, 17.5, 10.0]
+        );
+        assert!(on_grid(&pt, &pv, &[-0.1]).is_err() && on_grid(&pt, &pv, &[2.6]).is_err());
+        for (pt, pv) in [
+            (&[0.0, 2.5][..], &[1.0, 2.0][..]),    // no sample in 1-2 h
+            (&[0.0, 1.0, 2.5], &[1.0, 0.0, 2.0]),  // reference 0
+            (&[0.0, 1.0, 2.5], &[1.0, -3.0, 2.0]), // reference negative
+            (&[0.0, 1.0, 2.0, 2.5], &[1.0, 1e308, 1e308, 2.0]), // reference overflows
+            (&[0.0, 1.0, 2.5], &[1.0, 2.0]),       // lengths differ
+            (&[0.0, 1.5, 1.0, 2.5], &[1.0, 2.0, 3.0, 4.0]), // not sorted
+            (&[0.0, 1.0, 1.0, 2.5], &[1.0, 2.0, 3.0, 4.0]), // repeated time
+        ] {
+            assert!(
+                bin(&[100.0; 7200], 3600, true, Some((pt, pv))).is_err(),
+                "{pt:?} {pv:?}"
+            );
+        }
+        assert!(on_grid(&[0.0, 1.0], &[1.0], &[0.5]).is_err());
+        assert!(on_grid(&[1.0, 0.0], &[1.0, 2.0], &[0.5]).is_err());
     }
 }
