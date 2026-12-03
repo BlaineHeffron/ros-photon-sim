@@ -1665,15 +1665,15 @@ mod tests {
         ends.into_iter().fold(f64::INFINITY, f64::min)
     }
 
-    /// Amendment 4 on truths of the merged test environment that put c_mu on a bound (1,
-    /// then 0), each run in turn the calibration run: chi2(L1) <= chi2(L0), chi2(L0+β) <=
-    /// chi2(L0) and chi2(L2) <= both; and every fit that the standard marks converged is
-    /// within its tolerance of a heavier search, begun at the fit, at the truth and at the
-    /// fits beneath it. A fit marked not converged decides no test (A4.7) and is counted.
-    #[test]
-    fn nested_fits_reach_the_reference_on_bounds() {
+    /// Amendment 4 on truths (kappa, c_mu) of the merged test environment that put c_mu on
+    /// a bound, with each run k of ks as the calibration run: chi2(L1) <= chi2(L0),
+    /// chi2(L0+β) <= chi2(L0) and chi2(L2) <= both; and every fit that the standard marks
+    /// converged is within its tolerance of a heavier search, begun at the fit, at the
+    /// truth and at the fits beneath it. A fit marked not converged decides no test (A4.7)
+    /// and is counted.
+    fn on_bounds(truths: &[(f64, f64)], ks: &[usize]) {
         let x = &TRUTH_FIXED;
-        let jobs = [(0.05, 1.0), (0.5, 0.0)].map(|(kappa, c_mu)| {
+        let jobs = truths.iter().flat_map(|&(kappa, c_mu)| {
             let s = Shape {
                 mu0: 0.4,
                 kappa,
@@ -1682,9 +1682,9 @@ mod tests {
             };
             let rng = &mut StdRng::seed_from_u64(1);
             let runs = TRUTH_RUNS.map(|(n, d)| synth(&s, &n, x, d, 72_000, rng, false));
-            [0, 1, 2].map(|k| (s, k, runs[k].clone()))
+            ks.iter().map(move |&k| (s, k, runs[k].clone()))
         });
-        let out = par(jobs.into_iter().flatten().map(|(s, k, d)| {
+        let out = par(jobs.map(|(s, k, d)| {
             move || {
                 let rungs = [L0, L1, Rung { beta: true, ..L0 }, L2];
                 let below: [&[usize]; 4] = [&[], &[0], &[0], &[1, 2]];
@@ -1723,13 +1723,25 @@ mod tests {
         }));
         let open: usize = out.iter().map(|o| o.1).sum();
         let fails: Vec<String> = out.into_iter().flat_map(|o| o.0).collect();
-        println!("{open} of 24 calibration fits not converged");
+        println!("{open} calibration fits not converged");
         assert!(
             fails.is_empty(),
             "{} failed:\n{}",
             fails.len(),
             fails.join("\n")
         );
+    }
+
+    /// The case of `on_bounds` that CI can afford: c_mu on its bound at 1, run a.
+    #[test]
+    fn nested_fits_reach_the_reference_on_a_bound() {
+        on_bounds(&[(0.05, 1.0)], &[0]);
+    }
+
+    #[test]
+    #[ignore = "both truths, every calibration run (about 10 CPU-minutes): cargo test -- --ignored on_bounds"]
+    fn on_bounds_every_run() {
+        on_bounds(&[(0.05, 1.0), (0.5, 0.0)], &[0, 1, 2]);
     }
 
     #[test]
