@@ -1,8 +1,8 @@
-//! Driver of docs/model-spec.md Section 9 item 5, as amended through Amendment 4: the S2
+//! Driver of docs/model-spec.md Section 9 item 5, as amended through Amendment 5: the S2
 //! calibration, the ladder and its secondary analyses (Section 4.3), the statistics and
-//! verdicts of T1-T13 (Sections 4.5 and 6), the band of Section 2.4, and the provenance
-//! record. Every fit is exact: a series read from a file never takes approximate bin
-//! values (`bins`, A2.16).
+//! verdicts of T1-T13 (Sections 4.5 and 6), the band of Section 2.4, the band of F (A5.8),
+//! and the provenance record. Every fit is exact: a series read from a file never takes
+//! approximate bin values (`bins`, A2.16).
 
 use super::*;
 
@@ -194,47 +194,55 @@ fn row(
 }
 
 /// Eq. 1 with S = 0 on the bins of d, v = [F, A, T_e, t0]; None outside the domain of
-/// Section 2.3 (F, A, t0 >= 0, T_e > 0).
-fn medium(d: &Series, v: &[f64]) -> Option<Vec<f64>> {
+/// Section 2.3 (F, A, t0 >= 0, T_e > 0), and below te_min of T_e (A5.2).
+fn medium(d: &Series, v: &[f64], te_min: f64) -> Option<Vec<f64>> {
     let x = Fixed {
         f: v[0],
         t_e: v[2],
         t0: v[3],
         s: 0.0,
     };
-    let ok = v[0] >= 0.0 && v[1] >= 0.0 && v[2] > 0.0 && v[3] >= 0.0;
+    let ok = v[0] >= 0.0 && v[1] >= 0.0 && v[2] > 0.0 && v[2] >= te_min && v[3] >= 0.0;
     ok.then(|| means(d, |j, _| x.f + v[1] * ell(mid(j), &x)))
 }
 
 /// Fit of Eq. 1 with S = 0 at level s (S2 calibration; T1 (ii)), exact, from three
 /// starting points committed before any dataset file was fitted (A1.13): F half the last
 /// bin, A the first bin minus F (0 if negative), t0 = 0.25 h, and T_e = 0.5, 2 and 8 h.
-fn fit_medium(d: &Series, s: f64) -> Fit {
+/// polish: the S2 calibration, with the polish and T_e >= 1e-3 h (A5.2); T1 (ii) keeps the
+/// search as registered.
+fn fit_medium(d: &Series, s: f64, polish: bool) -> Fit {
     let f = 0.5 * d.y[d.y.len() - 1];
     let a = (d.y[0] - f).max(0.0);
     let starts = [0.5, 2.0, 8.0].map(|t_e| vec![f, a, t_e, 0.25]);
-    fit_with(d, s, &starts, &[], |v, _| medium(d, v))
+    let (k, te_min): (&[usize], f64) = if polish {
+        (&[7, 8, 9, 10], TE_MIN)
+    } else {
+        (&[], 0.0)
+    };
+    fit_with(d, s, &starts, k, |v, _| medium(d, v, te_min))
 }
 
 /// F, A, T_e and t0 in full precision, so that every statistic can be recomputed from the
-/// record; a value on a bound is marked.
-fn medium_params(f: &Fit) -> String {
-    let b = |v: f64| match v == 0.0 {
+/// record; a value on a bound (T_e: te_min) is marked.
+fn medium_params(f: &Fit, te_min: f64) -> String {
+    let b = |v: f64, lo: f64| match v == lo {
         true => format!("{v} (on bound)"),
         false => format!("{v}"),
     };
     let v = &f.v;
     format!(
         "F = {}, A = {}, T_e = {} h, t0 = {} h",
-        b(v[0]),
-        b(v[1]),
-        v[2],
-        b(v[3])
+        b(v[0], 0.0),
+        b(v[1], 0.0),
+        b(v[2], te_min),
+        b(v[3], 0.0)
     )
 }
 
-/// The S2 calibration (Section 4.3, A1.12, A2.7): Eq. 1 with S = 0 on the 1 h bins of S2
-/// at s = 0.05. The fractional RMS of its residuals raises s if above 0.05 (A1.24).
+/// The S2 calibration (Section 4.3, A1.12, A2.7, A5.2): Eq. 1 with S = 0 on the 1 h bins
+/// of S2 at s = 0.05, with the polish. The fractional RMS of its residuals raises s if
+/// above 0.05 (A1.24).
 /// Returns the fit, the RMS and the quantities fixed for every later fit; an error if
 /// fewer than 5 bins of 1 h survive, since a fit on dof <= 0 is not used.
 fn calibrate_s2(s2: &Rec) -> Result<(Fit, f64, Fixed, usize), String> {
@@ -245,8 +253,8 @@ fn calibrate_s2(s2: &Rec) -> Result<(Fit, f64, Fixed, usize), String> {
             d.y.len()
         ));
     }
-    let f = fit_medium(&d, S_SYS);
-    let c = medium(&d, &f.v).expect("a fit lies in its domain");
+    let f = fit_medium(&d, S_SYS, true);
+    let c = medium(&d, &f.v, TE_MIN).expect("a fit lies in its domain");
     let rms = c
         .iter()
         .zip(&d.y)
@@ -305,7 +313,7 @@ fn t1(s2: &Rec) -> Row {
         let ok = v[0] >= 0.0 && v[1] >= 0.0 && v[2] > 0.0;
         ok.then(|| means(&d, |j, _| v[0] + v[1] * (-mid(j) / v[2]).exp()))
     });
-    let ii = fit_medium(&d, 0.02);
+    let ii = fit_medium(&d, 0.02, false);
     let (ri, rii) = (per_dof(&i, &d, 3), per_dof(&ii, &d, 4));
     let pi = format!(
         "(i) F = {}, A = {}, tau = {} h",
@@ -327,7 +335,7 @@ fn t1(s2: &Rec) -> Row {
     r.note = format!(
         "{} bins with data; {pi}; (ii) {}",
         d.y.len(),
-        medium_params(&ii)
+        medium_params(&ii, 0.0)
     );
     r
 }
@@ -368,10 +376,11 @@ fn t2(s2: &Rec, runs: [&Rec; 3]) -> Row {
 /// T3 on runs b and c (Section 6.2, A1.23): D_r from two centred windows, Omega_r the
 /// largest fractional fall of pO2 over the pairs of raw samples in [t_d − 0.25 h,
 /// t_d + 0.5 h], or 0 if none is positive.
-fn t3(runs: [(&Rec, &Probe, &Stat); 2], f: f64) -> Row {
+fn t3(runs: [(&Rec, &Probe, &Stat); 2], f: &Stat) -> Row {
     let (mut stats, mut p, mut fl) = (vec![], vec![], vec![]);
     for ((r, pr, td), name) in runs.into_iter().zip(["b", "c"]) {
         let d = td.clone().and_then(|td| {
+            let f = f.clone()?;
             let after = r.at(td + sec(0.5))? - f;
             let before = r.at(td - sec(0.25))? - f;
             div(after, before, "ȳ(t_d − 0.25 h) − F").map(|q| 1.0 - q)
@@ -485,10 +494,13 @@ fn lambda(r: &Rec, td: &Stat, x: &Fixed) -> (Stat, Stat) {
 }
 
 /// T5 on runs a, b and c: Λ = λ t_d / ln 240. The note gives t_d, λ and Â of each run.
-fn t5(runs: [&Rec; 3], tds: &[Stat; 3], x: &Fixed) -> Row {
+fn t5(runs: [&Rec; 3], tds: &[Stat; 3], x: &Result<Fixed, String>) -> Row {
     let (mut stats, mut note) = (vec![], vec![]);
     for (k, name) in ["a", "b", "c"].into_iter().enumerate() {
-        let (l, a) = lambda(runs[k], &tds[k], x);
+        let (l, a) = match x {
+            Ok(x) => lambda(runs[k], &tds[k], x),
+            Err(e) => (Err(e.clone()), Err(e.clone())),
+        };
         let big = l
             .clone()
             .and_then(|l| Ok(l * tds[k].clone()? / 3600.0 / 240f64.ln()));
@@ -617,7 +629,15 @@ fn t7(fenton: &[Vec<f64>]) -> Row {
                     on(ex.v[0], &[0.0]),
                     num(ex.v[1])
                 ));
-                let p = per_dof(&pl, &d, 3).map(|_| pl.v[2]);
+                let p = per_dof(&pl, &d, 3)
+                    .map(|_| pl.v[2])
+                    .and_then(|p| match pl.v[1] > 1e4 {
+                        true => Err(format!(
+                            "t̂_s = {} s is above 1e4 s; the fit returned p = {p} (A5.6)",
+                            pl.v[1]
+                        )),
+                        false => Ok(p),
+                    });
                 let p = p.map_err(|e| format!("file {l}: power law, {e}"));
                 let r = per_dof(&ex, &d, 2).map_err(|e| format!("file {l}: exponential, {e}"));
                 (p, r)
@@ -697,10 +717,42 @@ fn t8(fenton: &[Vec<f64>]) -> Row {
     )
 }
 
-/// T9 (i)-(iv) from the primary ladder, each part not computable where a fit it rests on
-/// is not converged (A4.7). (iv) reads beta from the L2 fit, or, when L1 fails, from the
-/// run-a fit with c_mu and beta free made for (iv) alone (A1.7).
-fn t9(l: &Ladder) -> Vec<Row> {
+/// The parts of T9: id, and the pass and fail conditions.
+const T9: [(&str, (&str, &str)); 4] = [
+    ("T9 (i)", ("L1 earns its place", "L1 does not")),
+    (
+        "T9 (ii)",
+        ("ĉ_μ from the L1 fit on run a > 0.8", "ĉ_μ <= 0.8"),
+    ),
+    (
+        "T9 (iii)",
+        (
+            "L2 (or L0+β if L1 fails) does not earn its place",
+            "it earns its place",
+        ),
+    ),
+    (
+        "T9 (iv)",
+        (
+            "β̂ from run a, c_mu and β free, in [0, 2]",
+            "β̂ outside [0, 2]",
+        ),
+    ),
+];
+
+/// T9 (i)-(iv) from the primary ladder, or why there is none (A5.3); each part not
+/// computable where a fit it rests on is not converged (A4.7), or where its listed ends
+/// disagree (A5.7). (iv) reads beta from the L2 fit, or, when L1 fails, from the run-a fit
+/// with c_mu and beta free made for (iv) alone (A1.7).
+fn t9(l: Result<&Ladder, &str>) -> Vec<Row> {
+    let l = match l {
+        Ok(l) => l,
+        Err(e) => {
+            let no =
+                |&(id, text)| row(id, text, vec![("ladder".into(), Err(e.into()))], None, None);
+            return T9.iter().map(no).collect();
+        }
+    };
     let s = &l.steps;
     let fall = |new: usize, old: usize| {
         let names = [
@@ -715,6 +767,27 @@ fn t9(l: &Ladder) -> Vec<Row> {
             .collect()
     };
     let not = |b: Option<bool>| b.map(|b| !b);
+    // A5.7: the part is not computable, for the reason given
+    let a57 = |mut r: Row, why: Option<String>| {
+        if let Some(w) = why {
+            r.stats.push(("listed ends (A5.7)".into(), Err(w)));
+            r.v = Verdict::NotComputable;
+        }
+        r
+    };
+    // the listed ends of fit f, of rung r, at which cond differs from the reported end
+    let differ = |f: &Fit, r: Rung, cond: &dyn Fn(Shape) -> bool| {
+        let at: Vec<String> = (f.listed().iter().enumerate())
+            .filter(|(_, e)| cond(split(e.0, r).0) != cond(split(&f.v, r).0))
+            .map(|(j, e)| format!("listed end {} ({})", j + 1, point(e.0)))
+            .collect();
+        (!at.is_empty()).then(|| {
+            format!(
+                "the condition differs from the reported end at {}",
+                at.join(", ")
+            )
+        })
+    };
     let stop = format!(
         "whether L1 earns its place is not computable ({}), so the ladder stops (A4.7)",
         l.best().err().unwrap_or_default()
@@ -729,20 +802,15 @@ fn t9(l: &Ladder) -> Vec<Row> {
         (None, Some(true)) => s[2].chi2(0, l.runs).map(|_| s[2].shape.beta),
         _ => Err(stop.clone()),
     };
+    let iv_fit = match l.l1_earns {
+        Some(true) => Some(&s[2].fits[0]),
+        _ => l.iv.as_ref(),
+    };
     let iii_stats = match l.l1_earns {
         Some(l1) => fall(2, usize::from(l1)),
         None => vec![("fall of chi2_b + chi2_c".into(), Err(stop))],
     };
-    let mut iii = row(
-        "T9 (iii)",
-        (
-            "L2 (or L0+β if L1 fails) does not earn its place",
-            "it earns its place",
-        ),
-        iii_stats,
-        not(l.l2_earns),
-        l.l2_earns,
-    );
+    let mut iii = row(T9[2].0, T9[2].1, iii_stats, not(l.l2_earns), l.l2_earns);
     iii.note = match (l.l1_earns, l.l2_earns) {
         (Some(true), _) => "rung L2 on top of L1".into(),
         (Some(false), Some(true)) => "L1 failed: L0+β earned its place. That combination accepted a spurious oxygen term in 16 of 16 synthetic replicates (Section 4.1); not by itself evidence of an oxygen effect".into(),
@@ -750,11 +818,8 @@ fn t9(l: &Ladder) -> Vec<Row> {
         (None, _) => String::new(),
     };
     let mut iv = row(
-        "T9 (iv)",
-        (
-            "β̂ from run a, c_mu and β free, in [0, 2]",
-            "β̂ outside [0, 2]",
-        ),
+        T9[3].0,
+        T9[3].1,
         vec![("β̂".into(), beta.clone())],
         is(&beta, |v| (0.0..=2.0).contains(&v)),
         is(&beta, |v| !(0.0..=2.0).contains(&v)),
@@ -762,29 +827,31 @@ fn t9(l: &Ladder) -> Vec<Row> {
     if l.iv.is_some() {
         iv.note = "fit made for (iv) alone, not scored (A1.7)".into();
     }
+    let in_range = |s: Shape| (0.0..=2.0).contains(&s.beta);
     vec![
-        row(
-            "T9 (i)",
-            ("L1 earns its place", "L1 does not"),
-            fall(1, 0),
-            l.l1_earns,
-            not(l.l1_earns),
+        a57(
+            row(T9[0].0, T9[0].1, fall(1, 0), l.l1_earns, not(l.l1_earns)),
+            l.split[0].clone(),
         ),
-        row(
-            "T9 (ii)",
-            ("ĉ_μ from the L1 fit on run a > 0.8", "ĉ_μ <= 0.8"),
-            vec![("ĉ_μ".into(), c_mu.clone())],
-            is(&c_mu, |v| v > 0.8),
-            is(&c_mu, |v| v <= 0.8),
+        a57(
+            row(
+                T9[1].0,
+                T9[1].1,
+                vec![("ĉ_μ".into(), c_mu.clone())],
+                is(&c_mu, |v| v > 0.8),
+                is(&c_mu, |v| v <= 0.8),
+            ),
+            differ(&s[1].fits[0], L1, &|s| s.c_mu > 0.8),
         ),
-        iii,
-        iv,
+        a57(iii, l.split[1].clone()),
+        a57(iv, iv_fit.and_then(|f| differ(f, L2, &in_range))),
     ]
 }
 
 /// T10 on the 1 mM ascorbate file.
-fn t10(r: &Rec, f: f64) -> Row {
+fn t10(r: &Rec, f: &Stat) -> Row {
     let rho = r.t_inj().and_then(|t| {
+        let f = f.clone()?;
         let after = r.ybar(t + sec(0.5), t + sec(1.0))? - f;
         div(
             after,
@@ -806,11 +873,11 @@ fn t10(r: &Rec, f: f64) -> Row {
 /// window time over centres in [t_inj − 2 h, t_inj], carried forward as F plus its
 /// exponential; E and D over the kept windows with centres after t_inj up to t_d. t_d is
 /// taken among windows after both 6 h and t_inj + 0.5 h (Section 6.1).
-fn t11(r: &Rec, f: f64) -> Row {
+fn t11(r: &Rec, f: &Stat) -> Row {
     let ti = r.t_inj();
     let td = ti.clone().and_then(|t| r.t_d((t + sec(0.5)).max(sec(6.0))));
     let ed = (|| {
-        let (ti, td) = (ti.clone()?, td.clone()?);
+        let (ti, td, f) = (ti.clone()?, td.clone()?, f.clone()?);
         let net = |k: usize| ln(r.w.y[k] - f, "ȳ − F in a reference window");
         let pts = r.inside(ti - sec(2.0), ti).into_iter();
         let pts = pts
@@ -868,19 +935,23 @@ fn t12(r: &Rec) -> Row {
 
 /// T13: the mean over the last 3600 rows of runs a, b, c and both ascorbate files (cps),
 /// compared with 0.9 F and 0.8 F as Section 6.2 writes them, with no division.
-fn t13(recs: [&Rec; 5], f: f64) -> Row {
+fn t13(recs: [&Rec; 5], f: &Stat) -> Row {
     let names = ["a", "b", "c", "0.1 mM", "1 mM"];
     let m = recs.map(|r| {
         let n = r.y.len() as f64;
         r.ybar(n - 3600.0, n)
     });
-    let p = all(&m.each_ref().map(|s| is(s, |v| v >= 0.9 * f)));
-    let fl = any(&m.each_ref().map(|s| is(s, |v| v < 0.8 * f)));
-    let stats = m
+    let at = |s: &Stat, c: fn(f64, f64) -> bool| f.as_ref().ok().and_then(|&f| is(s, |v| c(v, f)));
+    let p = all(&m.each_ref().map(|s| at(s, |v, f| v >= 0.9 * f)));
+    let fl = any(&m.each_ref().map(|s| at(s, |v, f| v < 0.8 * f)));
+    let mut stats: Vec<(String, Stat)> = m
         .into_iter()
         .zip(names)
         .map(|(s, n)| (format!("ȳ(last hour) (cps), {n}"), s))
         .collect();
+    if f.is_err() {
+        stats.push(("F".into(), f.clone()));
+    }
     let mut r = row(
         "T13",
         ("ȳ(last hour) >= 0.9 F in every file", "< 0.8 F in any file"),
@@ -888,7 +959,9 @@ fn t13(recs: [&Rec; 5], f: f64) -> Row {
         p,
         fl,
     );
-    r.note = format!("F = {f} cps");
+    if let Ok(f) = f {
+        r.note = format!("F = {f} cps");
+    }
     r
 }
 
@@ -928,7 +1001,7 @@ fn yes(b: bool) -> &'static str {
 
 /// Shape of a fit with its free parameters, marked on a bound where they lie on one.
 fn shape_text(r: Rung, s: &Shape) -> String {
-    let mut t = format!("μ₀ = {} h⁻¹, κ = {}", num(s.mu0), on(s.kappa, &[0.0]));
+    let mut t = format!("μ₀ = {} h⁻¹, κ = {}", num(s.mu0), on(s.kappa, &[KAPPA_MIN]));
     if r.c_mu {
         t += &format!(", c_μ = {}", on(s.c_mu, &[0.0, 1.0]));
     }
@@ -966,24 +1039,111 @@ fn band_rung(l: &Ladder) -> Result<&Step, String> {
     Ok(b)
 }
 
+/// A point in full precision.
+fn point(v: &[f64]) -> String {
+    format!(
+        "[{}]",
+        v.iter().map(f64::to_string).collect::<Vec<_>>().join(", ")
+    )
+}
+
+/// A certificate P (A4.5), NaN undefined.
+fn p_text(p: f64) -> String {
+    if p.is_nan() {
+        "undefined".into()
+    } else {
+        num(p)
+    }
+}
+
+/// The mark of a fit of the ladders (A4.7, A5.5).
+fn mark(f: &Fit) -> &'static str {
+    match (f.certified, f.converged()) {
+        (true, _) => "converged at κ = 10⁶",
+        (_, true) => "converged",
+        _ => "not converged",
+    }
+}
+
 /// How a fit of the ladders was searched (A4.8): the start reported, the ends within
 /// 1e-6 of its chi2, the certificate P and the mark (A4.7); nested names the fits its
-/// nested starts came from, in order.
+/// nested starts came from, in order. For a fit with kappa above 1000, the searched fit
+/// and the certificate fit, and which is reported (A5.5).
 fn search_text(f: &Fit, nested: &[&str]) -> String {
     let start = match f.start {
         i @ 0..3 => format!("fixed start {}", i + 1),
         i => format!("nested start from {}", nested[i - 3]),
     };
-    let p = match (f.p.is_nan(), !f.checks.is_empty() && !f.void) {
-        (true, _) => "undefined".into(),
-        (false, approx) => num(f.p) + if approx { " (approximate)" } else { "" },
+    let p_of = |g: &Fit| {
+        p_text(g.p)
+            + if !g.checks.is_empty() && !g.void {
+                " (approximate)"
+            } else {
+                ""
+            }
     };
-    let mark = if f.converged() {
-        "converged"
-    } else {
-        "not converged"
-    };
-    format!("{start}, {} ends within 1e-6, P = {p}, {mark}", f.agree())
+    let p = p_of(f);
+    let mut t = format!(
+        "{start}, {} ends within 1e-6, P = {p}, {}",
+        f.agree(),
+        mark(f)
+    );
+    if let Some(a) = &f.alt {
+        let (s, c) = if f.certified { (&**a, f) } else { (f, &**a) };
+        let fit = |g: &Fit| {
+            let m = if g.converged() {
+                "converged"
+            } else {
+                "not converged"
+            };
+            let (v, c2, n) = (point(&g.v), g.chi2, g.agree());
+            format!(
+                "{v}, chi2 = {c2}, P = {}, {n} ends within 1e-6, {m}",
+                p_of(g)
+            )
+        };
+        let rep = if f.certified {
+            "certificate"
+        } else {
+            "searched"
+        };
+        t += &format!(
+            "; κ̂ above 1000 (A5.5): searched fit {}; certificate fit at κ = 10⁶ {}; the {rep} fit is reported",
+            fit(s),
+            fit(c)
+        );
+    }
+    t
+}
+
+/// The listed ends of a calibration fit (A5.7), each with its point, chi2 and P, and the
+/// held-out fits made for it, if any, on the runs named.
+fn listed_text(f: &Fit, held: Option<&Vec<[Fit; 2]>>, runs: [&str; 3]) -> String {
+    let e: Vec<String> = (f.listed().iter().enumerate())
+        .map(|(j, (v, c, p))| {
+            let h = held.map_or(String::new(), |h| {
+                let g = |k: usize| {
+                    format!(
+                        "run {} chi2 = {}, {}",
+                        runs[k + 1],
+                        h[j][k].chi2,
+                        search_text(&h[j][k], &[])
+                    )
+                };
+                format!(", held out: {}; {}", g(0), g(1))
+            });
+            format!(
+                "listed end {}: {}, chi2 = {c}, P = {}{h}",
+                j + 1,
+                point(v),
+                p_text(*p)
+            )
+        })
+        .collect();
+    match e.is_empty() {
+        true => "no listed end (A5.7)".into(),
+        false => format!("listed ends (A5.7): {}", e.join("; ")),
+    }
 }
 
 /// The table of rung scores: the primary ladder (run a calibrates) and the two secondary
@@ -991,18 +1151,15 @@ fn search_text(f: &Fit, nested: &[&str]) -> String {
 /// in-sample likelihood ratio), and the run-a fit made for T9 (iv) alone if L1 fails.
 fn rungs(ls: &[Ladder]) -> String {
     let mut out = String::from(
-        "| Calibration run | Rung | Shape, fitted on the calibration run | chi2, calibration | chi2, held out | Sum held out | Earns its place | Fall of chi2 on the calibration run | A, G (cps), t_half (h): calibration; held out | Search (A4.8): calibration; held out |\n|---|---|---|---|---|---|---|---|---|---|\n",
+        "| Calibration run | Rung | Shape, fitted on the calibration run | chi2, calibration | chi2, held out | Sum held out | Earns its place | Fall of chi2 on the calibration run | A, G (cps), t_half (h): calibration; held out | Search (A4.8, A5.5) and listed ends (A5.7): calibration; held out |\n|---|---|---|---|---|---|---|---|---|---|\n",
     );
     for l in ls {
         let o = format!("{}, held out {} and {}", l.runs[0], l.runs[1], l.runs[2]);
         for (i, st) in l.steps.iter().enumerate() {
             let below = [None, Some(0), Some(usize::from(l.l1_earns == Some(true)))][i];
-            let earn = below.map_or("–".into(), |b| {
-                let f = falls(st, &l.steps[b], l.runs);
-                match earns(&f) {
-                    Some(e) => yes(e).into(),
-                    None => stat_text(f.iter().find(|s| s.is_err()).expect("a fall is missing")),
-                }
+            let earn = below.map_or("–".into(), |_| match l.earns(i) {
+                Ok(e) => yes(e).into(),
+                Err(e) => format!("not computable: {e}"),
             });
             let fall = below.map_or("–".into(), |b| {
                 let f = || -> Stat { Ok(l.steps[b].chi2(0, l.runs)? - st.chi2(0, l.runs)?) };
@@ -1011,7 +1168,7 @@ fn rungs(ls: &[Ladder]) -> String {
             let sum = || -> Stat { Ok(st.chi2(1, l.runs)? + st.chi2(2, l.runs)?) };
             let f = &st.fits;
             out += &format!(
-                "| {o} | {} | {} | {} | {}; {} | {} | {earn} | {fall} | {}; {}; {} | {}; {}; {} |\n",
+                "| {o} | {} | {} | {} | {}; {} | {} | {earn} | {fall} | {}; {}; {} | {}; {}; {}; {} |\n",
                 rung_name(st.rung),
                 shape_text(st.rung, &st.shape),
                 num(f[0].chi2),
@@ -1022,6 +1179,7 @@ fn rungs(ls: &[Ladder]) -> String {
                 nuisance_text(&f[1]),
                 nuisance_text(&f[2]),
                 search_text(&f[0], below.map(|b| rung_name(l.steps[b].rung)).as_slice()),
+                listed_text(&f[0], l.held[i].as_ref(), l.runs),
                 search_text(&f[1], &[]),
                 search_text(&f[2], &[]),
             );
@@ -1029,11 +1187,12 @@ fn rungs(ls: &[Ladder]) -> String {
     }
     if let Some(f) = &ls[0].iv {
         out += &format!(
-            "| a | c_μ and β free, for T9 (iv) only | {} | {} | – | – | not scored | – | {} | {} |\n",
+            "| a | c_μ and β free, for T9 (iv) only | {} | {} | – | – | not scored | – | {} | {}; {} |\n",
             shape_text(L2, &split(&f.v, L2).0),
             num(f.chi2),
             nuisance_text(f),
-            search_text(f, &["L1", "L0+β"])
+            search_text(f, &["L1", "L0+β"]),
+            listed_text(f, None, ls[0].runs)
         );
     }
     out
@@ -1098,7 +1257,7 @@ fn provenance(
         })
     };
     let mut out = format!(
-        "## Provenance\n\n- Build: git commit {}\n- Specification: docs/model-spec.md as amended through Amendment 4 (A4.1–A4.10)\n- Seeds: none (the driver draws no random numbers)\n- Control breaches (A2.15): {voids} voided fits, {no_q} checked points with no q, largest q {}. Every fit searched with exact bin values (Eq. 10).\n\n| File read | SHA-256 | Against data/README.md |\n|---|---|---|\n",
+        "## Provenance\n\n- Build: git commit {}\n- Specification: docs/model-spec.md as amended through Amendment 5 (A5.1–A5.12)\n- Seeds: none (the driver draws no random numbers)\n- Control breaches (A2.15): {voids} voided fits, {no_q} checked points with no q, largest q {}. Every fit searched with exact bin values (Eq. 10).\n\n| File read | SHA-256 | Against data/README.md |\n|---|---|---|\n",
         env!("GIT_COMMIT"),
         num(q)
     );
@@ -1114,12 +1273,31 @@ fn provenance(
 }
 
 /// The primary ladder (run a calibrates), with the run-a fit with c_mu and beta free
-/// made for T9 (iv) only if L1 fails (A1.7), and the secondary ones (b, then c).
-fn ladders(series: &[Series], x: &Fixed) -> Vec<Ladder> {
-    par([[0, 1, 2], [1, 0, 2], [2, 0, 1]].map(|o| {
+/// made for T9 (iv) only if L1 fails (A1.7), and the secondary ones (b, then c), at xs[0];
+/// then the primary ladder at each further xs (A5.8); all in parallel.
+fn ladders(series: &[Series], xs: &[Fixed]) -> Vec<Ladder> {
+    let orders = [[0, 1, 2], [1, 0, 2], [2, 0, 1]];
+    let jobs = xs.iter().enumerate().flat_map(|(i, x)| {
+        let o = &orders[..if i == 0 { 3 } else { 1 }];
+        o.iter().map(move |o| (*o, x))
+    });
+    par(jobs.map(|(o, x)| {
         let s = o.map(|k| series[k].clone());
         move || ladder(&s, x, o.map(|k| ["a", "b", "c"][k]), o[0] == 0)
     }))
+}
+
+/// Why F, T_e, t0 and s are not computable (A5.3).
+const S2_OPEN: &str = "the S2 fit is not converged (A5.3)";
+
+/// The band of F (A5.8): the row of the table for the fractional RMS r of the S2 fit, its
+/// SD (cps) and [F−, F+]; or why no band is formed.
+fn f_band(r: f64, x: &Result<Fixed, String>) -> Result<(f64, f64, [f64; 2]), String> {
+    let x = x.as_ref().map_err(String::clone)?;
+    let rows = [(0.005, 9.3), (0.01, 21.0), (0.02, 24.0), (0.05, 29.0)];
+    let (row, sd) =
+        (rows.into_iter().find(|w| w.0 >= r)).ok_or(format!("R = {} is above 0.05", num(r)))?;
+    Ok((row, sd, [(x.f - 2.0 * sd).max(0.0), x.f + 2.0 * sd]))
 }
 
 /// The command `run <dir>`: reads the dataset under dir (laid out as data/README.md
@@ -1155,42 +1333,67 @@ pub fn run(dir: &str) -> Result<String, String> {
         .collect::<Result<Vec<_>, _>>()?;
 
     let (cal, rms, x, cal_bins) = calibrate_s2(&s2)?;
+    let fx = match cal.s2_converged() {
+        true => Ok(x),
+        false => Err(S2_OPEN.to_string()),
+    };
+    let fband = f_band(rms, &fx);
     let mut series = vec![];
     for (r, p) in runs.iter().zip(&probes) {
         series.push(data::grid(&r.y, &r.out, 3600, Some((&p.t, &p.po2)))?);
     }
-    let ls = ladders(&series, &x);
-    ls.iter().try_for_each(Ladder::check)?;
+    // the three ladders at F̂, then the primary ladder at F− and at F+ (A5.8)
+    let fs = fband.iter().flat_map(|b| b.2.map(|f| Fixed { f, ..x }));
+    let xs: Vec<Fixed> = fx.iter().copied().chain(fs).collect();
+    let ls = ladders(&series, &xs);
+    for (i, l) in ls.iter().enumerate() {
+        l.check().map_err(|e| match i {
+            3 | 4 => format!(
+                "{e}, at {} = {} cps (A5.8)",
+                ["F−", "F+"][i - 3],
+                xs[i - 2].f
+            ),
+            _ => e,
+        })?;
+    }
     let tds = runs.each_ref().map(|r| r.t_d(sec(6.0)));
+    // the tests that rest on F, T_e and t0, in their order: T3, T5, T9, T10, T11, T13
+    let on_f = |x: &Result<Fixed, String>, l: Option<&Ladder>| {
+        let f = x.as_ref().map(|x| x.f).map_err(String::clone);
+        let b = (&runs[1], &probes[1], &tds[1]);
+        let mut v = vec![
+            t3([b, (&runs[2], &probes[2], &tds[2])], &f),
+            t5(runs.each_ref(), &tds, x),
+        ];
+        v.extend(t9(l.ok_or(S2_OPEN)));
+        v.extend([
+            t10(&asc[1], &f),
+            t11(&asc[0], &f),
+            t13([&runs[0], &runs[1], &runs[2], &asc[0], &asc[1]], &f),
+        ]);
+        v
+    };
+    let mut f_rows = on_f(&fx, ls.first()).into_iter();
+    let mut f_row = || f_rows.next().expect("a row");
     let mut tests = vec![
         t1(&s2),
         t2(&s2, runs.each_ref()),
-        t3(
-            [
-                (&runs[1], &probes[1], &tds[1]),
-                (&runs[2], &probes[2], &tds[2]),
-            ],
-            x.f,
-        ),
+        f_row(),
         t4([(&probes[1], &tds[1]), (&probes[2], &tds[2])]),
-        t5(runs.each_ref(), &tds, &x),
+        f_row(),
         t6(&fenton),
         t7(&fenton),
         t8(&fenton),
     ];
-    tests.extend(t9(&ls[0]));
-    tests.extend([
-        t10(&asc[1], x.f),
-        t11(&asc[0], x.f),
-        t12(&s3),
-        t13([&runs[0], &runs[1], &runs[2], &asc[0], &asc[1]], x.f),
-    ]);
+    tests.extend((0..6).map(|_| f_row()));
+    tests.extend([t12(&s3), f_row()]);
 
     // the band rests on the fits of the best accepted rung and the outcomes that made it
     // the best; if any is not converged or not computable, it is not reported (A4.7)
-    let band = match band_rung(&ls[0]) {
-        Err(why) => format!("Not reported (A4.7): {why}.\n"),
-        Ok(best) => {
+    let band = match fx.as_ref().map(|_| band_rung(&ls[0])) {
+        Err(why) => format!("Not reported: {why}.\n"),
+        Ok(Err(why)) => format!("Not reported (A4.7): {why}.\n"),
+        Ok(Ok(best)) => {
             let mut bands = String::from(
                 "| Run | Bin centre (h) | ȳ (cps) | C̄ (cps) | ȳ − C̄ (cps) | U (cps) |\n|---|---|---|---|---|---|\n",
             );
@@ -1215,20 +1418,76 @@ pub fn run(dir: &str) -> Result<String, String> {
             )
         }
     };
+    // the band of F (A5.8): the tests at F− and F+, and the verdicts that differ from F̂
+    let f_sec = match &fband {
+        Err(why) => format!("Not formed: {why}.\n"),
+        Ok((row, sd, fs)) => {
+            let mut t = format!(
+                "R = {} lies in the row {row}: SD = {sd} cps, F− = {} cps, F+ = {} cps. T_e, t0 and s are those of the S2 calibration. The band adds output and decides nothing.\n\n",
+                num(rms),
+                fs[0],
+                fs[1]
+            );
+            let mut flags = String::new();
+            for (k, name) in ["F−", "F+"].into_iter().enumerate() {
+                let rows = on_f(&Ok(xs[k + 1]), Some(&ls[k + 3]));
+                for r in &rows {
+                    let at = tests.iter().find(|t| t.id == r.id).expect("a row at F̂").v;
+                    if at != r.v {
+                        flags += &format!(
+                            "- {} at {name}: {} (at F̂: {})\n",
+                            r.id,
+                            verdict_text(r.v),
+                            verdict_text(at)
+                        );
+                    }
+                }
+                t += &format!(
+                    "### At {name} = {} cps\n\n{}\n{}\n",
+                    fs[k],
+                    outcomes(&rows),
+                    rungs(&ls[k + 3..k + 4])
+                );
+            }
+            if flags.is_empty() {
+                flags = "No verdict differs from its verdict at F̂.\n".into();
+            }
+            t + "### Flags\n\n" + &flags
+        }
+    };
     let sums: Vec<(&str, String)> = read
         .iter()
         .zip(&files)
         .map(|(&i, f)| (data::FILES[i].0, f.1.clone()))
         .collect();
+    let ends: Vec<String> = (0..cal.ends.len())
+        .map(|j| format!("({}, {})", cal.ends[j], p_text(cal.ps[j])))
+        .collect();
+    let s = match &fx {
+        Ok(x) => format!(" = {}", num(x.s)),
+        Err(e) => format!(": not computable, {e}"),
+    };
     Ok(format!(
-        "# Results\n\n## S2 calibration (Section 4.3)\n\n{}; chi2 = {} on {} bins of 1 h; fractional RMS of the residuals = {}; s for every cell-run fit = {}\n\n## Test outcomes\n\n{}\n## Rung scores\n\n{}\n## Band of Section 2.4\n\n{band}\n{}",
-        medium_params(&cal),
+        "# Results\n\n## S2 calibration (Section 4.3)\n\n{}; chi2 = {} on {} bins of 1 h; fractional RMS of the residuals = {}; s for every cell-run fit{s}; search (A5.2): fixed start {} reported, ends (chi2, P) {}, {} (A5.3); band of F (A5.8): {}\n\n## Test outcomes\n\n{}\n## Rung scores\n\n{}\n## Band of Section 2.4\n\n{band}\n## Band of F (A5.8)\n\n{f_sec}\n{}",
+        medium_params(&cal, TE_MIN),
         num(cal.chi2),
         cal_bins,
         num(rms),
-        num(x.s),
+        cal.start + 1,
+        ends.join(", "),
+        if cal.s2_converged() {
+            "converged"
+        } else {
+            "not converged"
+        },
+        fband
+            .as_ref()
+            .map_or_else(|e| format!("none, {e}"), |b| format!("row {}", b.0)),
         outcomes(&tests),
-        rungs(&ls),
+        match ls.is_empty() {
+            true => format!("Not computable: {S2_OPEN}.\n"),
+            false => rungs(&ls[..3]),
+        },
         provenance(
             &sums,
             include_str!("../data/README.md"),
@@ -1489,7 +1748,7 @@ mod tests {
         ] {
             let (rb, pb) = t3_run(b.0, b.1);
             let (rc, pc) = t3_run(c.0, c.1);
-            let r = t3([(&rb, &pb, &td), (&rc, &pc, &td)], 100.0);
+            let r = t3([(&rb, &pb, &td), (&rc, &pc, &td)], &Ok(100.0));
             assert_eq!(r.v, v);
             assert!(
                 near(val(&r, 0), d_b, 1e-12) && near(val(&r, 1), om_b, 1e-12),
@@ -1516,7 +1775,7 @@ mod tests {
         ] {
             pb.po2[k] = v;
         }
-        let r = t3([(&rb, &pb, &td), (&rc, &pc, &td)], 100.0);
+        let r = t3([(&rb, &pb, &td), (&rc, &pc, &td)], &Ok(100.0));
         assert!(
             near(val(&r, 1), 0.5, 1e-12) && r.v == Fail,
             "{}",
@@ -1529,7 +1788,7 @@ mod tests {
             ph: vec![7.0; 10],
             po2: vec![50.0; 10],
         };
-        let r = t3([(&rb, &sparse, &td), (&rc, &pc, &td)], 100.0);
+        let r = t3([(&rb, &sparse, &td), (&rc, &pc, &td)], &Ok(100.0));
         assert!(
             r.v == NotComputable
                 && r.stats[1]
@@ -1542,7 +1801,10 @@ mod tests {
         let (rb, pb) = t3_run(200.0, 0.0);
         let (mut rc, pc) = t3_run(200.0, 0.0);
         rc.y[34_950..35_250].fill(100.0);
-        let r = t3([(&rb, &pb, &td), (&Rec::new(rc.y, false), &pc, &td)], 100.0);
+        let r = t3(
+            [(&rb, &pb, &td), (&Rec::new(rc.y, false), &pc, &td)],
+            &Ok(100.0),
+        );
         assert!(r.v == NotComputable && r.stats[2].1.as_ref().unwrap_err().contains("is 0"));
     }
 
@@ -1615,7 +1877,7 @@ mod tests {
             ([&hi, &hi, &flat], NotComputable),
             ([&lo, &lo, &flat], Fail), // two below 0.85 whatever the third
         ] {
-            let r = t5(runs, &td, &TRUTH_FIXED);
+            let r = t5(runs, &td, &Ok(TRUTH_FIXED));
             assert_eq!(r.v, v);
             assert!(near(
                 val(&r, 0),
@@ -1663,7 +1925,7 @@ mod tests {
         let td: [Stat; 3] = [Ok(36_000.0), Ok(36_000.0), Ok(36_000.0)];
         let (l, a) = lambda(&r, &td[0], &TRUTH_FIXED);
         assert!(near(l.unwrap(), slope, 1e-9) && near(a.unwrap(), 300.0, 1e-9));
-        let row = t5([&r, &r, &r], &td, &TRUTH_FIXED);
+        let row = t5([&r, &r, &r], &td, &Ok(TRUTH_FIXED));
         assert!(near(val(&row, 0), slope * 10.0 / 240f64.ln(), 1e-9));
         assert!(row.note.starts_with("t_d,a = 10 h; λ_a = "), "{}", row.note);
         // a negative amplitude: Â = 0, on its bound
@@ -1757,6 +2019,41 @@ mod tests {
                 }
             })
             .collect()
+    }
+
+    /// 100 + 5000 e^(-t/100 s), t the time since the peak, the signal of every other row
+    /// 15 % high and of the others 15 % low: the power law runs to t_s above 1e4 s, and the
+    /// exponential is not acceptable (chi2/dof about 2.3).
+    fn wiggly_exponential() -> Vec<f64> {
+        let w = |k: usize| if k.is_multiple_of(2) { 1.15 } else { 0.85 };
+        let e = |k: usize| 5000.0 * (-((k - 40) as f64) / 100.0).exp() * w(k);
+        (0..600)
+            .map(|k| 100.0 + if k < 40 { 0.0 } else { e(k) })
+            .collect()
+    }
+
+    #[test]
+    fn t7_scale_rule() {
+        // A5.6: p of a file with t_s above 1e4 s is not computable; t_s and p are reported
+        let mut f = vec![power_file(5000.0, 2.0); 5];
+        f.extend(vec![wiggly_exponential(); 7]);
+        let r = t7(&f);
+        let why = r.stats[12].1.as_ref().unwrap_err();
+        assert!(
+            why.contains("file l: power law, t̂_s = 14153.")
+                && why.contains("the fit returned p = 143.")
+                && why.contains("(A5.6)"),
+            "{why}"
+        );
+        assert!(r.stats[13..].iter().all(|s| s.1.clone().unwrap() > 2.0));
+        // seven p not computable and five p = 2: the median lies anywhere (A3.2 (c)), no
+        // exponential is acceptable, and no file can pass p <= 1.3, so T7 is not computable
+        // where the fitted p (above 1.7) would have failed it
+        assert_eq!(r.v, NotComputable);
+        // six and six: the median is at least the smallest known p, 2, whatever the six
+        // missing p are, so T7 fails by its bounds
+        f[5] = power_file(5000.0, 2.0);
+        assert_eq!(t7(&f).v, Fail);
     }
 
     #[test]
@@ -1941,7 +2238,7 @@ mod tests {
             steps,
             l1_earns,
             l2_earns,
-            iv: None,
+            ..Ladder::default()
         }
     }
 
@@ -1949,7 +2246,7 @@ mod tests {
     fn t9_cases() {
         // pass: L1 falls by 20 (10 in each run), L2 by 1; c_mu 0.9, β 0.5
         let l = fake_ladder([(50.0, 50.0), (40.0, 40.0), (39.5, 39.5)], 0.9, 0.5, true);
-        let r = t9(&l);
+        let r = t9(Ok(&l));
         assert_eq!(r.iter().map(|r| r.v).collect::<Vec<_>>(), [Pass; 4]);
         assert_eq!(
             (val(&r[0], 0), val(&r[0], 1), val(&r[2], 0)),
@@ -1965,27 +2262,27 @@ mod tests {
             false,
         );
         l.iv = Some(fake(10.0, vec![0.4, 0.5, 0.9, 2.5, 1.0, 2.0, 3.0]));
-        let r = t9(&l);
+        let r = t9(Ok(&l));
         assert_eq!(r.iter().map(|r| r.v).collect::<Vec<_>>(), [Fail; 4]);
         assert!(r[2].note.contains("16 of 16") && r[3].note.contains("alone"));
         assert_eq!(val(&r[3], 0), 2.5);
         // L1 falls in sum but not in run c: no
         let l = fake_ladder([(50.0, 50.0), (30.0, 50.0), (29.0, 49.0)], 0.9, 0.5, false);
-        assert_eq!(t9(&l)[0].v, Fail);
+        assert_eq!(t9(Ok(&l))[0].v, Fail);
         // the fit for (iv) not converged: (iv) is not computable and names it (A4.7)
         let mut l = l;
         l.iv = Some(Fit {
             p: f64::NAN,
             ..fake(10.0, vec![0.4, 0.5, 0.9, 2.5, 1.0, 2.0, 3.0])
         });
-        let r = &t9(&l)[3];
+        let r = &t9(Ok(&l))[3];
         assert!(r.v == NotComputable && r.stats[0].1.as_ref().unwrap_err().contains("T9 (iv)"));
         // held-out fit of L1 on run c not converged (one end only): (i) is still decided
         // where the other fall decides it (A3.2), here L1 rises in run b
         let mut l = fake_ladder([(50.0, 50.0), (51.0, 30.0), (29.0, 29.0)], 0.9, 0.5, false);
         l.steps[1].fits[2].ends.truncate(1);
         l.l1_earns = earns(&falls(&l.steps[1], &l.steps[0], l.runs));
-        assert_eq!(t9(&l)[0].v, Fail);
+        assert_eq!(t9(Ok(&l))[0].v, Fail);
         // in the passing ladder: (i) is not computable and the ladder stops, so (iii) and
         // (iv) are too; (ii) rests on the calibration fit only and stands
         let mut l = fake_ladder([(50.0, 50.0), (40.0, 40.0), (39.5, 39.5)], 0.9, 0.5, true);
@@ -1993,7 +2290,7 @@ mod tests {
         l.l1_earns = earns(&falls(&l.steps[1], &l.steps[0], l.runs));
         l.steps.truncate(2);
         l.l2_earns = None;
-        let r = t9(&l);
+        let r = t9(Ok(&l));
         let v: Vec<_> = r.iter().map(|r| r.v).collect();
         assert_eq!(v, [NotComputable, Pass, NotComputable, NotComputable]);
         let why = |i: usize| r[i].stats[0].1.as_ref().unwrap_err().clone();
@@ -2014,7 +2311,7 @@ mod tests {
         // the calibration fit of L1 not converged: every statistic formed from it is not
         // computable, (ii) included
         l.steps[1].fits[0].p = 2e-6;
-        let r = t9(&l);
+        let r = t9(Ok(&l));
         assert!(
             r[1].v == NotComputable
                 && r[1].stats[0]
@@ -2032,6 +2329,8 @@ mod tests {
         let mut f = fake(1.0, vec![1.0, 2.0, 3.0]);
         (f.checks, f.p) = (vec![(0.0, 0.0)], 1e-9);
         assert!(search_text(&f, &[]).contains("P = 1.0000e-9 (approximate)"));
+        f.p = f64::NAN;
+        assert!(search_text(&f, &[]).contains("P = undefined (approximate)"));
         l.steps[1].fits[1].p = f64::NAN;
         assert!(
             band_rung(&l)
@@ -2047,6 +2346,220 @@ mod tests {
                 && e.contains("10 of the L1 fit"),
             "{e}"
         );
+    }
+
+    #[test]
+    fn t9_listed_ends() {
+        let pass = || fake_ladder([(50.0, 50.0), (40.0, 40.0), (39.5, 39.5)], 0.9, 0.5, true);
+        // (ii): a listed end of the L1 fit (0.5 above, P 0) with ĉ_μ = 0.7 (A5.7)
+        let mut l = pass();
+        let f = &mut l.steps[1].fits[0];
+        let end = |c_mu: f64| vec![0.4, 0.5, c_mu, 1.0, 2.0, 3.0];
+        (f.v, f.ends, f.ps) = (end(0.9), vec![10.0, 10.0, 10.5], vec![0.0; 3]);
+        f.xs = vec![end(0.9), end(0.9), end(0.7)];
+        let r = t9(Ok(&l));
+        let why = r[1].stats[1].1.as_ref().unwrap_err();
+        assert!(
+            r[1].v == NotComputable && why.contains("listed end 1 ([0.4, 0.5, 0.7, 1, 2, 3])"),
+            "{why}"
+        );
+        assert_eq!(val(&r[1], 0), 0.9);
+        // at ĉ_μ = 0.85 the condition holds at the listed end too
+        l.steps[1].fits[0].xs[2][2] = 0.85;
+        assert_eq!(t9(Ok(&l))[1].v, Pass);
+        // (i): a listed end of the L0 fit whose held-out fits make L1 rise in sum; its
+        // held-out fits are given, so none is made
+        let none = || Series {
+            t: vec![],
+            y: vec![],
+            sec: vec![],
+            approx: false,
+        };
+        let runs = [none(), none(), none()];
+        let with_l0_end = |b: Fit, c: Fit| {
+            let mut l = pass();
+            let f = &mut l.steps[0].fits[0];
+            (f.ends, f.ps) = (vec![10.0, 10.0, 10.5], vec![0.0; 3]);
+            f.xs = vec![vec![0.4, 0.5, 1.0, 2.0, 3.0]; 3];
+            l.held = [Some(vec![[b, c]]), Some(vec![]), None];
+            l.combine(&runs, &TRUTH_FIXED, 0, 1);
+            l
+        };
+        let l = with_l0_end(
+            fake(35.0, vec![1.0, 2.0, 3.0]),
+            fake(35.0, vec![1.0, 2.0, 3.0]),
+        );
+        let why = l.split[0].clone().unwrap();
+        assert!(
+            l.l1_earns.is_none()
+                && why.contains("listed end 1 of L0 with the reported end of L1: earns false"),
+            "{why}"
+        );
+        let r = t9(Ok(&l));
+        assert!(r[0].v == NotComputable && r[0].stats[3].1.as_ref().unwrap_err() == &why);
+        assert!(
+            band_rung(&l).unwrap_err().contains(&why)
+                && rungs(std::slice::from_ref(&l)).contains(&why)
+        );
+        // a held-out fit of a listed end not converged: the combination is undetermined,
+        // which counts as differing, and the fit is named
+        let open = Fit {
+            p: f64::NAN,
+            ..fake(55.0, vec![1.0, 2.0, 3.0])
+        };
+        let l = with_l0_end(open, fake(55.0, vec![1.0, 2.0, 3.0]));
+        let why = l.split[0].clone().unwrap();
+        assert!(
+            why.contains("undetermined")
+                && why.contains(
+                    "the held-out fit to run b of listed end 1 of the L0 fit is not converged"
+                ),
+            "{why}"
+        );
+        // a held-out fit not converged where every combination is decided and agrees: (i)
+        // stands (A5.7); here L1 rises in run b at the reported pair and at the listed end
+        let mut l = fake_ladder([(50.0, 50.0), (51.0, 30.0), (29.0, 29.0)], 0.9, 0.5, false);
+        let f = &mut l.steps[0].fits[0];
+        (f.ends, f.ps) = (vec![10.0, 10.0, 10.5], vec![0.0; 3]);
+        f.xs = vec![vec![0.4, 0.5, 1.0, 2.0, 3.0]; 3];
+        let open = Fit {
+            p: f64::NAN,
+            ..fake(55.0, vec![1.0, 2.0, 3.0])
+        };
+        l.held = [
+            Some(vec![[fake(40.0, vec![1.0, 2.0, 3.0]), open]]),
+            Some(vec![]),
+            None,
+        ];
+        l.combine(&runs, &TRUTH_FIXED, 0, 1);
+        assert!(l.split[0].is_none() && l.l1_earns == Some(false));
+        // held-out fits on which the listed end agrees: (i) stands
+        let l = with_l0_end(
+            fake(55.0, vec![1.0, 2.0, 3.0]),
+            fake(55.0, vec![1.0, 2.0, 3.0]),
+        );
+        assert!(l.split[0].is_none() && l.l1_earns == Some(true));
+    }
+
+    #[test]
+    fn run_with_the_s2_fit_not_converged() {
+        // the S2 file a flat series at F = 100 with Poisson noise (A = 0), where T_e and t0
+        // are not identified: not converged under A5.3 at this seed; the driver goes on
+        let dir = temp("s2-open");
+        write_dataset(
+            &dir,
+            [72_000, 72_000, 72_000, REAL[3], REAL[4], REAL[5], REAL[6]],
+            7,
+        );
+        let rng = &mut StdRng::seed_from_u64(16);
+        let flat =
+            (0..REAL[5]).map(|j| format!("{j},{}\n", Poisson::new(100.0).unwrap().sample(rng)));
+        std::fs::write(
+            format!("{dir}/{}", data::FILES[9].0),
+            flat.collect::<String>(),
+        )
+        .unwrap();
+        let out = run(&dir).unwrap();
+        std::fs::remove_dir_all(&dir).unwrap();
+        assert!(
+            out.lines()
+                .any(|l| l.starts_with("F = ") && l.contains("not converged (A5.3)")),
+            "{out}"
+        );
+        for t in [
+            "T3", "T5", "T9 (i)", "T9 (ii)", "T9 (iii)", "T9 (iv)", "T10", "T11", "T13",
+        ] {
+            assert_eq!(cell(&out, t, 4), "not computable", "{t}");
+        }
+        for t in ["T1", "T2", "T4", "T6", "T7", "T8", "T12"] {
+            assert_ne!(cell(&out, t, 4), "not computable", "{t}");
+        }
+        for s in [
+            "## Rung scores",
+            "## Band of Section 2.4",
+            "## Band of F (A5.8)",
+        ] {
+            let body = out.split(s).nth(1).unwrap().split("\n## ").next().unwrap();
+            assert!(body.contains(S2_OPEN), "{s}: {body}");
+        }
+    }
+
+    #[test]
+    fn s2_gate_and_band_of_f() {
+        // T_e >= 1e-3 h in the S2 calibration (A5.2); T1 (ii) keeps T_e > 0
+        let r = rec(4 * 3600, |_| 100.0);
+        let d = data::grid(&r.y, &r.out, 3600, None).unwrap();
+        let v = |t_e: f64| [100.0, 50.0, t_e, 0.25];
+        assert!(
+            medium(&d, &v(0.999e-3), TE_MIN).is_none() && medium(&d, &v(1e-3), TE_MIN).is_some()
+        );
+        assert!(medium(&d, &v(0.999e-3), 0.0).is_some() && POLISH[9].0 == TE_MIN);
+        let f = Fit {
+            v: v(1e-3).to_vec(),
+            ..Fit::default()
+        };
+        assert!(medium_params(&f, TE_MIN).contains("T_e = 0.001 (on bound) h"));
+        // the row of the band of F (A5.8): the smallest level at least R, no interpolation
+        let x = Ok(TRUTH_FIXED);
+        for (r, row, sd) in [
+            (0.0, 0.005, 9.3),
+            (0.005, 0.005, 9.3),
+            (0.0051, 0.01, 21.0),
+            (0.01, 0.01, 21.0),
+            (0.015, 0.02, 24.0),
+            (0.02, 0.02, 24.0),
+            (0.03, 0.05, 29.0),
+            (0.05, 0.05, 29.0),
+        ] {
+            assert_eq!(
+                f_band(r, &x),
+                Ok((row, sd, [100.0 - 2.0 * sd, 100.0 + 2.0 * sd])),
+                "{r}"
+            );
+        }
+        let low = Ok(Fixed {
+            f: 50.0,
+            ..TRUTH_FIXED
+        });
+        assert_eq!(f_band(0.03, &low).unwrap().2, [0.0, 108.0]); // F− = max(0, F̂ − 2 SD)
+        // no band above 0.05, or with the S2 fit not converged (A5.3)
+        assert!(
+            f_band(0.0501, &x)
+                .unwrap_err()
+                .contains("R = 0.0501 is above 0.05")
+        );
+        assert_eq!(f_band(0.001, &Err(S2_OPEN.into())), Err(S2_OPEN.into()));
+        // with the S2 fit not converged, what rests on F, T_e and t0 is not computable, with
+        // the reason, and the statistics that do not rest on it stay (A5.3)
+        let no: Stat = Err(S2_OPEN.into());
+        let td: Stat = Ok(36_000.0);
+        let (rb, pb) = t3_run(200.0, 0.0);
+        let r = t3([(&rb, &pb, &td), (&rb, &pb, &td)], &no);
+        assert!(r.v == NotComputable && r.stats[0].1 == no && r.stats[1].1.is_ok());
+        let tds: [Stat; 3] = [td.clone(), td.clone(), td.clone()];
+        let hi = t5_run(0.6);
+        let r = t5([&hi, &hi, &hi], &tds, &Err(S2_OPEN.into()));
+        assert!(r.v == NotComputable && r.stats.iter().all(|s| s.1 == no));
+        assert!(r.note.contains("t_d,a = 10 h") && r.note.contains(S2_OPEN));
+        assert!(t10(&asc_file(1100.0, 150.0), &no).stats[0].1 == no);
+        assert!(t11(&t11_file(-50.0), &no).stats[0].1 == no);
+        let ok = rec(10_000, |_| 95.0);
+        let r = t13([&ok, &ok, &ok, &ok, &ok], &no);
+        assert!(
+            r.v == NotComputable
+                && r.stats[4].1 == Ok(95.0)
+                && r.stats[5].1 == no
+                && r.note.is_empty()
+        );
+        for r in t9(Err(S2_OPEN)) {
+            assert!(r.v == NotComputable && r.stats[0].1 == no, "{}", r.id);
+        }
+        for (r, v) in [
+            (&t10(&asc_file(1100.0, 150.0), &no), NotComputable),
+            (&t11(&t11_file(-50.0), &no), NotComputable),
+        ] {
+            assert_eq!(r.v, v);
+        }
     }
 
     /// An ascorbate file with t_inj = 10 h: 600 cps up to 9.5 h, `before` cps from 9.5 h to
@@ -2071,11 +2584,11 @@ mod tests {
             (400.0, 0.3, Fail),
             (250.0, 0.15, Inconclusive),
         ] {
-            let r = t10(&asc_file(1100.0, after), 100.0);
+            let r = t10(&asc_file(1100.0, after), &Ok(100.0));
             assert!(r.v == v && near(val(&r, 0), rho, 1e-12), "{after}");
         }
-        assert_eq!(t10(&asc_file(100.0, 150.0), 100.0).v, NotComputable);
-        assert_eq!(t10(&rec(50_000, |_| 500.0), 100.0).v, NotComputable); // no zero block
+        assert_eq!(t10(&asc_file(100.0, 150.0), &Ok(100.0)).v, NotComputable);
+        assert_eq!(t10(&rec(50_000, |_| 500.0), &Ok(100.0)).v, NotComputable); // no zero block
     }
 
     /// A 0.1 mM file, F = 100. A zero block from 35,990 s to 36,290 s (t_inj = 35,990 s)
@@ -2121,7 +2634,7 @@ mod tests {
             (50.0, 600.0 / 1100.0, Fail),
             (20.0, 240.0 / 1100.0, Inconclusive),
         ] {
-            let r = t11(&t11_file(up), 100.0);
+            let r = t11(&t11_file(up), &Ok(100.0));
             assert!(
                 r.v == v && near(val(&r, 0), ed, 1e-9),
                 "{up}: {:?}",
@@ -2133,7 +2646,7 @@ mod tests {
         // not t_d
         let mut y = t11_file(50.0).y;
         y[36_900..37_200].iter_mut().for_each(|c| *c += 2000.0);
-        assert_eq!(val(&t11(&Rec::new(y, false), 100.0), 2), 12.0);
+        assert_eq!(val(&t11(&Rec::new(y, false), &Ok(100.0)), 2), 12.0);
         // t_inj = 3 h: a fall of 800 at 5 h lies after t_inj + 0.5 h but not after 6 h, so
         // t_d is the fall of 50 at 8 h
         let early = rec(36_000, |j| match j {
@@ -2142,13 +2655,13 @@ mod tests {
             18_000..28_800 => 200.0,
             _ => 150.0,
         });
-        assert_eq!(val(&t11(&early, 100.0), 2), 8.0);
+        assert_eq!(val(&t11(&early, &Ok(100.0)), 2), 8.0);
         let mut y = t11_file(50.0).y;
         y[36_350..39_600].fill(1500.0); // every window above the reference: D = 0
-        assert_eq!(t11(&Rec::new(y, false), 100.0).v, NotComputable);
+        assert_eq!(t11(&Rec::new(y, false), &Ok(100.0)).v, NotComputable);
         let mut y = t11_file(50.0).y;
         y[30_000..33_000].fill(100.0); // ȳ − F = 0 in reference windows
-        assert_eq!(t11(&Rec::new(y, false), 100.0).v, NotComputable);
+        assert_eq!(t11(&Rec::new(y, false), &Ok(100.0)).v, NotComputable);
     }
 
     #[test]
@@ -2192,14 +2705,14 @@ mod tests {
         let f = |m: f64| rec(10_000, move |_| m);
         let (ok, low, mid_) = (f(95.0), f(70.0), f(85.0));
         for (one, v) in [(&ok, Pass), (&low, Fail), (&mid_, Inconclusive)] {
-            let r = t13([&ok, &ok, one, &ok, &ok], 100.0);
+            let r = t13([&ok, &ok, one, &ok, &ok], &Ok(100.0));
             assert!(r.v == v && val(&r, 2) == one.y[0]);
         }
         let mut y = vec![95.0; 10_000];
         y[7000..8000].fill(0.0);
         let gap = Rec::new(y, false);
-        assert_eq!(t13([&ok, &ok, &ok, &gap, &ok], 100.0).v, NotComputable);
-        assert_eq!(t13([&low, &ok, &ok, &gap, &ok], 100.0).v, Fail);
+        assert_eq!(t13([&ok, &ok, &ok, &gap, &ok], &Ok(100.0)).v, NotComputable);
+        assert_eq!(t13([&low, &ok, &ok, &gap, &ok], &Ok(100.0)).v, Fail);
         // either side of each threshold: < 0.8 F fails, >= 0.9 F passes
         for (m, v) in [
             (79.99, Fail),
@@ -2207,11 +2720,11 @@ mod tests {
             (89.99, Inconclusive),
             (90.0, Pass),
         ] {
-            assert_eq!(t13([&ok, &ok, &f(m), &ok, &ok], 100.0).v, v, "{m}");
+            assert_eq!(t13([&ok, &ok, &f(m), &ok, &ok], &Ok(100.0)).v, v, "{m}");
         }
         // F = 0 (inside the domain of A1.5): ȳ >= 0.9 F holds, nothing is divided and every
         // statistic is finite
-        let r = t13([&ok, &ok, &ok, &ok, &ok], 0.0);
+        let r = t13([&ok, &ok, &ok, &ok, &ok], &Ok(0.0));
         assert!(r.v == Pass && r.stats.iter().all(|s| s.1 == Ok(95.0)));
     }
 
@@ -2293,7 +2806,7 @@ mod tests {
         let mut rng = StdRng::seed_from_u64(5);
         let series =
             TRUTH_RUNS.map(|(n, d)| synth(&s, &n, &TRUTH_FIXED, d, 72_000, &mut rng, true));
-        let ls = ladders(&series, &TRUTH_FIXED);
+        let ls = ladders(&series, &[TRUTH_FIXED]);
         assert!(ls.iter().flat_map(Ladder::fits).all(Fit::converged));
         assert_eq!(ls[0].l1_earns, Some(false));
         // the run-a fit with c_mu and beta free: shape of four, three nuisances; in the
@@ -2374,7 +2887,7 @@ mod tests {
                 && !env!("GIT_COMMIT").is_empty()
         );
         assert!(
-            p.contains("as amended through Amendment 4 (A4.1–A4.10)\n")
+            p.contains("as amended through Amendment 5 (A5.1–A5.12)\n")
                 && p.contains("Seeds: none")
         );
         assert!(
@@ -2648,7 +3161,7 @@ mod tests {
         assert_eq!(out.matches("| DIFFERS: data/README.md lists ").count(), 22);
         assert!(out.contains("0 voided fits, 0 checked points with no q"));
         // A4.8: every fit of the three ladders states its search (27 fits)
-        assert_eq!(out.matches("ends within 1e-6, P = ").count(), 27);
+        assert_eq!(out.matches("ends within 1e-6, P = ").count(), 27 + 18);
     }
 
     #[test]
