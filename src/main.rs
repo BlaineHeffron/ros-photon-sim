@@ -1,7 +1,8 @@
 //! Emission model of docs/model-spec.md, Section 9: file readers, exclusions and binning
 //! (module data), the model (Eqs. 1-4, 6), the objective of Section 4.3, a simplex
-//! minimiser with the Gauss-Newton polish and convergence standard of Amendment 4,
-//! recovery checks on synthetic series, and the driver (module driver).
+//! minimiser with the Gauss-Newton polish and convergence standard of Amendment 4, the
+//! kappa floor and the certificate fit of Amendment 5, recovery checks on synthetic
+//! series, and the driver (module driver).
 //! `check <dir>` reads the dataset files and prints structural facts only; `run <dir>`
 //! computes every registered test and writes the results with a provenance record.
 
@@ -23,17 +24,26 @@ const RULE_DROP: f64 = 9.0;
 const ETA: f64 = 0.01;
 /// Tolerance of the convergence standard (A4.7), on chi2 in rule (a) and on P in rule (b).
 const CONVERGED: f64 = 1e-6;
+/// Floor of kappa in every fit of the ladders (A5.4).
+const KAPPA_MIN: f64 = 1e-3;
+/// Floor of T_e (h) in the S2 calibration (A5.2).
+const TE_MIN: f64 = 1e-3;
 /// Settings of the polish (Section 9 item 4, A4.5) for the coordinates mu0, kappa, c_mu,
-/// beta, A, G, t_half: closed lower and upper bound, typical size typ_j, and the step
-/// limit a_j + b_j |x_j|. Settings of the search, not estimates.
-const POLISH: [(f64, f64, f64, f64, f64); 7] = [
+/// beta, A, G, t_half of the ladders, then F, A, T_e, t0 of the S2 calibration (A5.2):
+/// closed lower and upper bound, typical size typ_j, and the step limit a_j + b_j |x_j|.
+/// Settings of the search, not estimates.
+const POLISH: [(f64, f64, f64, f64, f64); 11] = [
     (1e-6, f64::INFINITY, 0.1, 0.1, 0.5),
-    (0.0, f64::INFINITY, 0.1, 0.1, 1.0),
+    (KAPPA_MIN, f64::INFINITY, 0.1, 0.1, 1.0),
     (0.0, 1.0, 0.1, 0.3, 0.0),
     (f64::NEG_INFINITY, f64::INFINITY, 0.1, 1.0, 0.0),
     (0.0, f64::INFINITY, 10.0, 50.0, 0.5),
     (0.0, f64::INFINITY, 100.0, 100.0, 0.5),
     (f64::NEG_INFINITY, f64::INFINITY, 1.0, 1.5, 0.0),
+    (0.0, f64::INFINITY, 10.0, 20.0, 0.5),
+    (0.0, f64::INFINITY, 10.0, 50.0, 0.5),
+    (TE_MIN, f64::INFINITY, 1.0, 1.0, 1.0),
+    (0.0, f64::INFINITY, 0.1, 0.1, 1.0),
 ];
 
 /// Shape parameters shared by all runs (Section 2.3). Labels from the spec:
@@ -349,7 +359,10 @@ fn pick(pts: &[(f64, f64)]) -> Option<usize> {
 /// failed and the fit was redone exactly. For a fit of the ladders (A4.5, A4.7): the
 /// start reported (0-2 fixed, from 3 nested), the exact chi2 of the end of every start,
 /// the certificate P at the reported point (NaN if undefined), and, if the check of
-/// Section 4.3 voided it (A4.3), its exact chi2 and that of the fit it started from.
+/// Section 4.3 voided it (A4.3), its exact chi2 and that of the fit it started from. The
+/// point and P of every end (A5.3, A5.7). For a calibration fit with kappa above 1000
+/// (A5.5): the other of the searched fit and the certificate fit, and whether this is the
+/// certificate fit.
 #[derive(Debug, Default)]
 struct Fit {
     v: Vec<f64>,
@@ -360,6 +373,10 @@ struct Fit {
     ends: Vec<f64>,
     p: f64,
     nest: Option<(f64, f64)>,
+    xs: Vec<Vec<f64>>,
+    ps: Vec<f64>,
+    alt: Option<Box<Fit>>,
+    certified: bool,
 }
 
 impl Fit {
@@ -374,10 +391,42 @@ impl Fit {
     fn converged(&self) -> bool {
         self.chi2.is_finite() && self.agree() >= 2 && self.p <= CONVERGED
     }
+
+    /// The standard of the S2 fit (A5.3): rule (a), and rule (b) at some end within 1e-6.
+    fn s2_converged(&self) -> bool {
+        let b = |j: usize| self.ends[j] - self.chi2 <= CONVERGED && self.ps[j] <= CONVERGED;
+        self.chi2.is_finite() && self.agree() >= 2 && (0..self.ends.len()).any(b)
+    }
+
+    /// chi2 of the searched fit, which the check of Section 4.3 compares (A5.5).
+    fn searched(&self) -> f64 {
+        match (&self.alt, self.certified) {
+            (Some(a), true) => a.chi2,
+            _ => self.chi2,
+        }
+    }
+
+    /// The listed ends (A5.7), each as (point, chi2, P): ends with a finite chi2 more than
+    /// 1e-6 and at most 1 above the reported one and P at most 1e-6; for a certified fit
+    /// also the ends of the searched fit with kappa at most 1000, with no lower limit.
+    fn listed(&self) -> Vec<(&[f64], f64, f64)> {
+        fn ok(f: &Fit, j: usize, rep: f64, lo: f64) -> Option<(&[f64], f64, f64)> {
+            let d = f.ends[j] - rep;
+            (f.ends[j].is_finite() && d > lo && d <= 1.0 && f.ps[j] <= CONVERGED)
+                .then(|| (&f.xs[j][..], f.ends[j], f.ps[j]))
+        }
+        let own = (0..self.ends.len()).filter_map(|j| ok(self, j, self.chi2, CONVERGED));
+        let s = self.alt.as_deref().filter(|_| self.certified).into_iter();
+        let s = s.flat_map(|a| (0..a.ends.len()).map(move |j| (a, j)));
+        let s = s.filter(|(a, j)| a.xs[*j][1] <= 1000.0);
+        own.chain(s.filter_map(|(a, j)| ok(a, j, self.chi2, f64::NEG_INFINITY)))
+            .collect()
+    }
 }
 
 /// Fits Eq. 1 to d from the starting points, p mapping a free vector to the model, with
-/// the s of x; k as in `fit_with`.
+/// the s of x; k as in `fit_with`. A fit of the ladders: kappa below 1e-3 lies outside
+/// its domain (A5.4).
 fn fit(
     d: &Series,
     x: &Fixed,
@@ -387,7 +436,7 @@ fn fit(
 ) -> Fit {
     fit_with(d, x.s, starts, k, |v, approx| {
         let (s, n) = p(v);
-        bins(d, &s, &n, x, approx)
+        (s.kappa >= KAPPA_MIN).then(|| bins(d, &s, &n, x, approx))?
     })
 }
 
@@ -448,6 +497,8 @@ fn fit_with(
                     start: i,
                     ends: qe.iter().map(|e| e.1).collect(),
                     p: pts[i].2,
+                    xs: pts.iter().map(|p| p.0.clone()).collect(),
+                    ps: pts.iter().map(|p| p.2).collect(),
                     ..Fit::default()
                 };
             }
@@ -466,6 +517,9 @@ fn fit_with(
         ends: pts.iter().map(|p| p.1).collect(),
         p: pts[i].2,
         nest,
+        xs: pts.iter().map(|p| p.0.clone()).collect(),
+        ps: pts.iter().map(|p| p.2).collect(),
+        ..Fit::default()
     }
 }
 
@@ -698,7 +752,9 @@ fn nuisance_starts(d: &Series, x: &Fixed) -> [[f64; 3]; 3] {
 }
 
 /// Fit of rung r on a calibration run: from the fixed starting points (A1.13), then one
-/// nested start from each fit beneath it, given with its rung, in order (A4.2).
+/// nested start from each fit beneath it, given with its rung, in order (A4.2), each with
+/// kappa raised to 1e-3 if below it (A5.4); if kappa of the fit is above 1000, the
+/// certificate fit follows (A5.5).
 fn calibrate(d: &Series, r: Rung, x: &Fixed, below: &[(&Fit, Rung)]) -> Fit {
     // Generic shape start (algorithm setting, not an estimate): mu0 0.5 h^-1, kappa 1, c_mu 0.5, beta 0.5.
     let shape0 = Shape {
@@ -713,8 +769,60 @@ fn calibrate(d: &Series, r: Rung, x: &Fixed, below: &[(&Fit, Rung)]) -> Fit {
         let (s, n) = split(&f.v, *b);
         join(&s, &n, r)
     });
-    let starts: Vec<_> = fixed.into_iter().chain(nested).collect();
-    fit(d, x, &starts, &coords(r), |v| split(v, r))
+    let starts = fixed.into_iter().chain(nested).map(|mut v| {
+        v[1] = v[1].max(KAPPA_MIN);
+        v
+    });
+    let f = fit(d, x, &starts.collect::<Vec<_>>(), &coords(r), |v| {
+        split(v, r)
+    });
+    match f.v[1] > 1000.0 {
+        true => certify(d, r, x, f),
+        false => f,
+    }
+}
+
+/// The certificate fit (A5.5) of the calibration fit f of rung r: kappa held at 1e6, the
+/// polish alone from the end of each start of f, the start in place of the simplex end,
+/// exact throughout; then `choose`.
+fn certify(d: &Series, r: Rung, x: &Fixed, f: Fit) -> Fit {
+    let full = |v: &[f64]| [&v[..1], &[1e6], &v[1..]].concat();
+    let at = |v: &[f64]| {
+        let (s, n) = split(&full(v), r);
+        bins(d, &s, &n, x, false)
+    };
+    let k: Vec<usize> = coords(r).into_iter().filter(|&j| j != 1).collect();
+    let pts = par(f.xs.iter().map(|e| {
+        let k = &k;
+        move || {
+            let v = [&e[..1], &e[2..]].concat();
+            let r = |v: &[f64]| resid(d, at(v).as_deref(), x.s);
+            let (v, c, p) = polish(r, k, &v, chi2(d, at(&v).as_deref(), x.s));
+            (full(&v), c, p)
+        }
+    }));
+    let i = pick(&pts.iter().map(|p| (0.0, p.1)).collect::<Vec<_>>()).expect("a start");
+    let c = Fit {
+        v: pts[i].0.clone(),
+        chi2: pts[i].1,
+        start: i,
+        ends: pts.iter().map(|p| p.1).collect(),
+        p: pts[i].2,
+        xs: pts.iter().map(|p| p.0.clone()).collect(),
+        ps: pts.iter().map(|p| p.2).collect(),
+        ..Fit::default()
+    };
+    choose(f, c)
+}
+
+/// The certificate fit c is reported, marked certified, if it is converged (A4.7) and its
+/// chi2 is at most 1e-5 above that of the searched fit f; otherwise f stands (A5.5). The
+/// reported fit keeps the other.
+fn choose(f: Fit, c: Fit) -> Fit {
+    let certified = c.converged() && c.chi2 <= f.chi2 + 1e-5;
+    let (mut rep, other) = if certified { (c, f) } else { (f, c) };
+    (rep.alt, rep.certified) = (Some(Box::new(other)), certified);
+    rep
 }
 
 /// The coordinates in POLISH of the free vector of a calibration fit of rung r.
@@ -725,11 +833,21 @@ fn coords(r: Rung) -> Vec<usize> {
 }
 
 /// Calibrates rung r on runs[0] (Section 4.2), with nested starts from the fits below,
-/// then fits only the three nuisances on runs[1] and runs[2] with the shape frozen, the
-/// two in parallel.
+/// then makes its held-out fits.
 fn score(runs: &[Series; 3], r: Rung, x: &Fixed, below: &[(&Fit, Rung)]) -> Step {
     let cal = calibrate(&runs[0], r, x, below);
     let shape = split(&cal.v, r).0;
+    let [b, c] = held_out(runs, shape, x);
+    Step {
+        rung: r,
+        shape,
+        fits: [cal, b, c],
+    }
+}
+
+/// The held-out fits on runs[1] and runs[2] of a shape: only the three nuisances fitted,
+/// the two in parallel.
+fn held_out(runs: &[Series; 3], shape: Shape, x: &Fixed) -> [Fit; 2] {
     let held = par([1, 2].map(|h| {
         move || {
             let starts = nuisance_starts(&runs[h], x).map(Vec::from);
@@ -739,12 +857,7 @@ fn score(runs: &[Series; 3], r: Rung, x: &Fixed, below: &[(&Fit, Rung)]) -> Step
             })
         }
     }));
-    let [b, c] = <[Fit; 2]>::try_from(held).unwrap();
-    Step {
-        rung: r,
-        shape,
-        fits: [cal, b, c],
-    }
+    <[Fit; 2]>::try_from(held).unwrap()
 }
 
 /// Nuisances of a fit: the last three entries of its point.
@@ -813,13 +926,17 @@ impl Step {
     }
 }
 
-/// Falls of chi2_b + chi2_c, chi2_b and chi2_c from step old to step new (Section 4.3),
-/// each not computable if a chi2 it is formed from is not (A3.2 (c)).
+/// Falls of chi2_b + chi2_c, chi2_b and chi2_c from step old to step new (Section 4.3).
 fn falls(new: &Step, old: &Step, runs: [&str; 3]) -> [Stat; 3] {
-    let (n, o) = (
+    fall(
         [1, 2].map(|k| new.chi2(k, runs)),
         [1, 2].map(|k| old.chi2(k, runs)),
-    );
+    )
+}
+
+/// Falls of the sum and of each of the held-out chi2 from o to n, each not computable if
+/// a chi2 it is formed from is not (A3.2 (c)).
+fn fall(n: [Stat; 2], o: [Stat; 2]) -> [Stat; 3] {
     let sum = || -> Stat { Ok(o[0].clone()? + o[1].clone()? - n[0].clone()? - n[1].clone()?) };
     let one = |k: usize| -> Stat { Ok(o[k].clone()? - n[k].clone()?) };
     [sum(), one(0), one(1)]
@@ -830,28 +947,96 @@ fn falls(new: &Step, old: &Step, runs: [&str; 3]) -> [Stat; 3] {
 /// computable. If whether L1 earns its place is not computable, the ladder stops there
 /// with two steps (A4.7). iv: in the primary ladder, the fit with c_mu and beta free
 /// made for T9 (iv) alone when L1 fails (A1.7). runs names the runs, calibration first.
-#[derive(Debug)]
+/// In the primary ladder (A5.7): the held-out fits of the listed ends of the calibration
+/// fit of each step, where made, and why (i) and (iii) are not computable when the listed
+/// ends disagree; the outcome is then None.
+#[derive(Debug, Default)]
 struct Ladder {
     runs: [&'static str; 3],
     steps: Vec<Step>,
     l1_earns: Option<bool>,
     l2_earns: Option<bool>,
     iv: Option<Fit>,
+    held: [Option<Vec<[Fit; 2]>>; 3],
+    split: [Option<String>; 2],
 }
 
 impl Ladder {
-    /// The best accepted rung, or why it is not known: the first fall of the outcome that
-    /// is not computable, which names the fit (A4.7).
+    /// Whether the rung of step i (1 or 2) earns its place, or why that is not computable:
+    /// the listed ends disagree (A5.7), or the first fall that is not computable, which
+    /// names the fit (A4.7).
+    fn earns(&self, i: usize) -> Result<bool, String> {
+        let below = &self.steps[[0, 0, usize::from(self.l1_earns == Some(true))][i]];
+        let why = || {
+            let f = falls(&self.steps[i], below, self.runs);
+            f.into_iter().find_map(Result::err).unwrap_or_default()
+        };
+        let split = self.split[i - 1].clone();
+        [self.l1_earns, self.l2_earns][i - 1].ok_or_else(|| split.unwrap_or_else(why))
+    }
+
+    /// The best accepted rung, or why it is not known.
     fn best(&self) -> Result<&Step, String> {
-        let s = &self.steps;
-        let why = |f: [Stat; 3]| f.into_iter().find_map(Result::err).unwrap_or_default();
-        let Some(l1) = self.l1_earns else {
-            return Err(why(falls(&s[1], &s[0], self.runs)));
+        let l1 = self.earns(1)?;
+        let l2 = self.earns(2)?;
+        Ok(&self.steps[if l2 { 2 } else { usize::from(l1) }])
+    }
+
+    /// A5.7 for part (i) (steps lo 0 and up 1) or (iii) (the base and step 2) in the
+    /// primary ladder, where the outcome of the reported pair is known: the held-out fits
+    /// of the listed ends of the two calibration fits, made once for each fit, and the
+    /// outcome of every pair of ends; if one differs or is undetermined, the outcome
+    /// becomes None and split says why.
+    fn combine(&mut self, runs: &[Series; 3], x: &Fixed, lo: usize, up: usize) {
+        let Some(want) = [self.l1_earns, self.l2_earns][up - 1] else {
+            return;
         };
-        let Some(l2) = self.l2_earns else {
-            return Err(why(falls(&s[2], &s[usize::from(l1)], self.runs)));
+        for i in [lo, up] {
+            if self.held[i].is_none() {
+                let (f, r) = (&self.steps[i].fits[0], self.steps[i].rung);
+                let shapes = f.listed().into_iter().map(|e| split(e.0, r).0);
+                self.held[i] = Some(par(shapes.map(|s| move || held_out(runs, s, x))));
+            }
+        }
+        let ends = |i: usize| {
+            let (st, n) = (&self.steps[i], rung_name(self.steps[i].rung));
+            let held = self.held[i].iter().flatten().enumerate().map(|(j, h)| {
+                let c = |k: usize| match h[k].converged() {
+                    true => Ok(h[k].chi2),
+                    false => Err(format!(
+                        "the held-out fit to run {} of listed end {} of the {n} fit is not converged",
+                        self.runs[k + 1],
+                        j + 1
+                    )),
+                };
+                (format!("listed end {} of {n}", j + 1), [c(0), c(1)])
+            });
+            let rep = [1, 2].map(|k| st.chi2(k, self.runs));
+            let mut v = vec![(format!("the reported end of {n}"), rep)];
+            v.extend(held);
+            v
         };
-        Ok(&s[if l2 { 2 } else { usize::from(l1) }])
+        let (a, b) = (ends(lo), ends(up));
+        let mut why = vec![];
+        for (nl, l) in &a {
+            for (nu, u) in &b {
+                let f = fall(u.clone(), l.clone());
+                why.extend(match earns(&f) {
+                    Some(e) if e == want => None,
+                    Some(e) => Some(format!("{nl} with {nu}: earns {e}")),
+                    None => Some(format!("{nl} with {nu}: undetermined")),
+                });
+            }
+        }
+        let open = a[1..].iter().chain(&b[1..]).flat_map(|e| e.1.iter());
+        why.extend(open.filter_map(|s| s.clone().err()));
+        if !why.is_empty() {
+            self.split[up - 1] = Some(format!(
+                "the listed ends disagree (A5.7): {}",
+                why.join("; ")
+            ));
+            [&mut self.l1_earns, &mut self.l2_earns][up - 1].take();
+        }
     }
 
     /// Every fit of the ladder.
@@ -872,10 +1057,12 @@ impl Ladder {
             pairs.extend([(iv, cal(1)), (iv, cal(2))]);
         }
         for ((up, u), (down, d)) in pairs {
-            if u.chi2 > d.chi2 {
+            if u.searched() > d.chi2 {
                 return Err(format!(
                     "check of Section 4.3 failed in the ladder calibrated on run {}: the {up} fit has chi2 {}, above the {} of the {down} fit it took a nested start from",
-                    self.runs[0], u.chi2, d.chi2
+                    self.runs[0],
+                    u.searched(),
+                    d.chi2
                 ));
             }
         }
@@ -898,19 +1085,21 @@ fn breaches<'a>(fits: impl Iterator<Item = &'a Fit> + Clone) -> (usize, usize, u
 }
 
 /// Ladder of Section 4.1: L1 on top of L0, then beta freed on top of the best accepted
-/// rung; runs[0] calibrates, runs[1] and runs[2] are held out. Nested starts as A4.2.
+/// rung; runs[0] calibrates, runs[1] and runs[2] are held out. Nested starts as A4.2. iv:
+/// the primary ladder, which makes the fit for T9 (iv) and applies A5.7.
 fn ladder(runs: &[Series; 3], x: &Fixed, names: [&'static str; 3], iv: bool) -> Ladder {
     let s0 = score(runs, L0, x, &[]);
     let s1 = score(runs, L1, x, &[(&s0.fits[0], L0)]);
-    let l1_earns = earns(&falls(&s1, &s0, names));
     let mut l = Ladder {
         runs: names,
+        l1_earns: earns(&falls(&s1, &s0, names)),
         steps: vec![s0, s1],
-        l1_earns,
-        l2_earns: None,
-        iv: None,
+        ..Ladder::default()
     };
-    let Some(l1) = l1_earns else {
+    if iv {
+        l.combine(runs, x, 0, 1);
+    }
+    let Some(l1) = l.l1_earns else {
         return l;
     };
     let base = &l.steps[usize::from(l1)];
@@ -929,6 +1118,9 @@ fn ladder(runs: &[Series; 3], x: &Fixed, names: [&'static str; 3], iv: bool) -> 
         l.iv = Some(calibrate(&runs[0], L2, x, &below));
     }
     l.steps.push(s2);
+    if iv {
+        l.combine(runs, x, usize::from(l1), 2);
+    }
     l
 }
 
@@ -1073,6 +1265,7 @@ fn main() -> Result<(), String> {
     println!("approximate search (Gauss-Legendre on 300 s, A2.13) with the control of A2.15;");
     println!("no q: an exact bin value not finite or not positive, or an approximate value NaN");
     println!("nested starts, polish and convergence standard of Amendment 4 (A4.9)");
+    println!("kappa >= 1e-3 and the certificate at kappa = 1e6 of Amendment 5 (A5.10)");
     for beta in [0.0, 1.0] {
         let out = recovery(beta, 1, 8, true);
         println!("truth c_mu = 0.9, beta = {beta}");
@@ -1108,6 +1301,26 @@ fn main() -> Result<(), String> {
             out.len(),
             n(|o| o.l2_earns),
             out.len()
+        );
+        // by rung, calibration fits certified at kappa = 1e6 and with a listed end (A5.10)
+        let by = |f: fn(&Fit) -> bool| {
+            let mut m: Vec<(&str, usize)> = vec![];
+            for s in out.iter().flat_map(|o| &o.steps) {
+                let (r, c) = (rung_name(s.rung), usize::from(f(&s.fits[0])));
+                match m.iter_mut().find(|e| e.0 == r) {
+                    Some(e) => e.1 += c,
+                    None => m.push((r, c)),
+                }
+            }
+            m.iter()
+                .map(|(r, c)| format!("{r} {c}"))
+                .collect::<Vec<_>>()
+                .join(", ")
+        };
+        println!(
+            "  calibration fits certified at kappa = 1e6: {}; with a listed end: {}",
+            by(|f| f.certified),
+            by(|f| !f.listed().is_empty())
         );
     }
     Ok(())
@@ -1378,10 +1591,11 @@ mod tests {
         let (x, f, p) = polish(r, &[3, 6], &[0.0, 0.0], 4.25);
         assert!((x[0] - 0.5).abs() < 1e-6 && (x[1] - 1.0).abs() < 1e-6 && f < 1e-12);
         assert!((0.0..=1e-10).contains(&p), "{p}");
-        // bounds as an active set: kappa stops at 0, c_mu at 1, each exactly, with P = 0
+        // bounds as an active set: kappa stops at 1e-3 (A5.4), c_mu at 1, each exactly, with
+        // P = 0
         assert_eq!(
             polish(|x| Some(vec![x[0] + 1.0]), &[1], &[0.3], 1.69),
-            (vec![0.0], 1.0, 0.0)
+            (vec![1e-3], 1.001f64.powi(2), 0.0)
         );
         let (x, _, p) = polish(|x| Some(vec![x[0] - 2.0]), &[2], &[0.9], 1.21);
         assert_eq!((x, p), (vec![1.0], 0.0));
@@ -1404,9 +1618,8 @@ mod tests {
         let (_, f, _) = polish(|x| Some(vec![x[0] + x[1] - 1.0]), &[3, 6], &[0.0, 0.0], 1.0);
         assert!(f < 1e-12, "{f}");
         // each step is clipped to the limit of beta (1), and step 2 is entered 200 times
-        let (x, _, _) = polish(|x| Some(vec![x[0] - 1000.0]), &[3], &[0.0], 1e6);
+        let (x, f, p) = polish(|x| Some(vec![x[0] - 1000.0]), &[3], &[0.0], 1e6);
         assert_eq!(x, [200.0]);
-        let (_, f, p) = polish(|x| Some(vec![x[0] - 1000.0]), &[3], &[0.0], 1e6);
         assert!(f == 640000.0 && (p - 640000.0).abs() <= 1.0, "{f} {p}");
         // no step lowers chi2, so λ passes 1e12; P stays defined
         let (x, f, p) = polish(|x| Some(vec![x[0].abs() + 1.0]), &[3], &[0.0], 1.0);
@@ -1474,6 +1687,99 @@ mod tests {
             seen.borrow()[1..3],
             [vec![1e-7 + 0.1, 2.0], vec![1e-7, 2.0 + 0.1 * 2.0]]
         );
+    }
+
+    #[test]
+    fn s2_standard_listed_ends_and_certificate_by_hand() {
+        // ends at chi2 10, 10 + 5e-7 and 10 + 2e-6, with P at the reported end above 1e-6
+        let f = |ps: [f64; 3]| Fit {
+            chi2: 10.0,
+            ends: vec![10.0, 10.0 + 5e-7, 10.0 + 2e-6],
+            p: ps[0],
+            ps: ps.to_vec(),
+            ..Fit::default()
+        };
+        // rule (b) of A5.3 is met at another end within 1e-6; A4.7 (b) is not
+        assert!(f([1e-3, 1e-7, 1e-3]).s2_converged() && !f([1e-3, 1e-7, 1e-3]).converged());
+        // not at an end more than 1e-6 above, nor where P is undefined
+        assert!(!f([1e-3, 1e-3, 0.0]).s2_converged() && !f([1e-3, f64::NAN, 1e-3]).s2_converged());
+        // rule (a) still asks for two ends within 1e-6
+        let mut g = f([0.0; 3]);
+        g.ends[1] = 11.0;
+        assert!(!g.s2_converged());
+        // listed ends (A5.7): more than 1e-6 and at most 1 above the reported chi2, P <= 1e-6
+        let pt = |kappa: f64| vec![0.4, kappa, 1.0, 2.0, 3.0];
+        let ends = |chi2: &[f64], ps: &[f64], kappa: &[f64]| Fit {
+            v: pt(kappa[0]),
+            chi2: chi2[0],
+            ends: chi2.to_vec(),
+            p: ps[0],
+            ps: ps.to_vec(),
+            xs: kappa.iter().map(|&k| pt(k)).collect(),
+            ..Fit::default()
+        };
+        let chi = |f: &Fit| f.listed().iter().map(|e| e.1).collect::<Vec<_>>();
+        let f = ends(
+            &[10.0, 10.0 + 5e-7, 10.5, 11.0, 11.5, 10.2],
+            &[0.0, 0.0, 1e-6, 0.0, 0.0, 2e-6],
+            &[1.0; 6],
+        );
+        assert_eq!(chi(&f), [10.5, 11.0]);
+        // the certificate fit at kappa = 1e6 (A5.5): reported if converged and at most 1e-5
+        // above the searched fit
+        let searched = || {
+            ends(
+                &[10.0, 10.0 + 2e-6, 10.5, 10.3],
+                &[0.0, 0.0, 0.0, 1e-3],
+                &[2000.0, 5.0, 3000.0, 5.0],
+            )
+        };
+        let cert =
+            |chi2: f64, p: f64| ends(&[chi2, chi2 + 5e-7, chi2 + 0.4], &[p, 0.0, 0.0], &[1e6; 3]);
+        let c = choose(searched(), cert(10.0 + 1e-5, 0.0));
+        assert!(c.certified && c.v[1] == 1e6 && c.chi2 == 10.0 + 1e-5 && c.searched() == 10.0);
+        let c = choose(searched(), cert(10.0 + 1.1e-5, 0.0));
+        assert!(!c.certified && c.chi2 == 10.0 && c.alt.unwrap().chi2 == 10.0 + 1.1e-5);
+        // not converged (P above 1e-6), though below the searched fit: the searched fit stands
+        assert!(!choose(searched(), cert(9.0, 2e-6)).certified);
+        // listed ends of a certified fit (A5.7): its own other ends that pass the test, then
+        // searched ends with kappa <= 1000, here one 6e-6 below the reported chi2; the
+        // searched ends with kappa above 1000 are not
+        let c = choose(searched(), cert(10.0 + 8e-6, 0.0));
+        assert_eq!(chi(&c), [10.0 + 8e-6 + 0.4, 10.0 + 2e-6]);
+        // a searched fit that stands lists its own ends only, whatever their kappa
+        let s = choose(searched(), cert(10.0 + 1.1e-5, 0.0));
+        assert_eq!(chi(&s), [10.0 + 2e-6, 10.5]);
+    }
+
+    #[test]
+    fn kappa_floor_and_the_certificate_fit() {
+        let (d, x) = (run_a(false), &TRUTH_FIXED);
+        // a nested start with kappa 0 is raised to 1e-3 (A5.4): its end is that of a start
+        // at 1e-3, to the bit
+        let below = |kappa: f64| Fit {
+            v: vec![0.4, kappa, 100.0, 1000.0, 12.0],
+            ..Fit::default()
+        };
+        let a = calibrate(&d, L0, x, &[(&below(0.0), L0)]);
+        let b = calibrate(&d, L0, x, &[(&below(1e-3), L0)]);
+        assert!(a.xs[3] == b.xs[3] && a.ends[3] == b.ends[3]);
+        assert!(a.xs.iter().all(|v| v[1] >= KAPPA_MIN));
+        // the certificate fit (A5.5), made here although kappa is below 1000: one end per
+        // start, kappa held at 1e6, each end no higher than its start; the truth is far from
+        // logistic growth, so the certificate lies above and the searched fit stands
+        let (searched, ends) = (a.chi2, a.xs.clone());
+        let c = certify(&d, L0, x, a);
+        let cf = c.alt.as_deref().unwrap();
+        assert!(!c.certified && c.chi2 == searched && cf.chi2 > searched + 1e-5);
+        assert!(cf.xs.len() == 4 && cf.xs.iter().all(|v| v[1] == 1e6));
+        for (e, v) in cf.ends.iter().zip(&ends) {
+            let (s, n) = split(&[&v[..1], &[1e6], &v[2..]].concat(), L0);
+            assert!(
+                *e <= chi2(&d, bins(&d, &s, &n, x, false).as_deref(), x.s),
+                "{e}"
+            );
+        }
     }
 
     #[test]
@@ -1761,9 +2067,13 @@ mod tests {
     }
 
     /// A heavier search than the amended one, for reference: from each start, simplex runs
-    /// alternated with the polish until chi2 falls by less than 1e-9.
+    /// alternated with the polish until chi2 falls by less than 1e-9, in the domain of the
+    /// ladders (kappa >= 1e-3, A5.4).
     fn reference(d: &Series, r: Rung, starts: Vec<Vec<f64>>) -> f64 {
-        let at = |v: &[f64]| bins(d, &split(v, r).0, &split(v, r).1, &TRUTH_FIXED, false);
+        let at = |v: &[f64]| {
+            let (s, n) = split(v, r);
+            (s.kappa >= KAPPA_MIN).then(|| bins(d, &s, &n, &TRUTH_FIXED, false))?
+        };
         let k = coords(r);
         let chain = |mut v: Vec<f64>| {
             let mut f = f64::INFINITY;
@@ -1848,17 +2158,18 @@ mod tests {
         );
     }
 
-    /// The case of `on_bounds` that CI can afford: c_mu on its bound at 1, run a.
+    /// The case of `on_bounds` on c_mu at its bound 1, run a; part of `on_bounds_every_run`.
     #[test]
+    #[ignore = "about 40 s on 4 cores, which the band of F (A5.8) leaves CI no room for: cargo test -- --ignored on_bounds"]
     fn nested_fits_reach_the_reference_on_a_bound() {
-        // L1 fails rule (a) alone, at the reference; L0+β fails both rules
-        on_bounds(&[(0.05, 1.0)], &[0], 2);
+        // L0+β fails both rules (under Amendment 4, L1 failed rule (a) here as well)
+        on_bounds(&[(0.05, 1.0)], &[0], 1);
     }
 
     #[test]
     #[ignore = "both truths, every calibration run (about 10 CPU-minutes): cargo test -- --ignored on_bounds"]
     fn on_bounds_every_run() {
-        on_bounds(&[(0.05, 1.0), (0.5, 0.0)], &[0, 1, 2], 9);
+        on_bounds(&[(0.05, 1.0), (0.5, 0.0)], &[0, 1, 2], 1);
     }
 
     #[test]
