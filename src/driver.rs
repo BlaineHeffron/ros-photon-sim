@@ -1093,7 +1093,7 @@ fn search_text(f: &Fit, nested: &[&str]) -> String {
             } else {
                 "not converged"
             };
-            let (v, c2, n) = (point(&g.v), num(g.chi2), g.agree());
+            let (v, c2, n) = (point(&g.v), g.chi2, g.agree());
             format!(
                 "{v}, chi2 = {c2}, P = {}, {n} ends within 1e-6, {m}",
                 p_text(g.p)
@@ -1123,17 +1123,16 @@ fn listed_text(f: &Fit, held: Option<&Vec<[Fit; 2]>>, runs: [&str; 3]) -> String
                     format!(
                         "run {} chi2 = {}, {}",
                         runs[k + 1],
-                        num(h[j][k].chi2),
-                        mark(&h[j][k])
+                        h[j][k].chi2,
+                        search_text(&h[j][k], &[])
                     )
                 };
                 format!(", held out: {}; {}", g(0), g(1))
             });
             format!(
-                "listed end {}: {}, chi2 = {}, P = {}{h}",
+                "listed end {}: {}, chi2 = {c}, P = {}{h}",
                 j + 1,
                 point(v),
-                num(*c),
                 p_text(*p)
             )
         })
@@ -1450,14 +1449,14 @@ pub fn run(dir: &str) -> Result<String, String> {
         .map(|(&i, f)| (data::FILES[i].0, f.1.clone()))
         .collect();
     let ends: Vec<String> = (0..cal.ends.len())
-        .map(|j| format!("({}, {})", num(cal.ends[j]), p_text(cal.ps[j])))
+        .map(|j| format!("({}, {})", cal.ends[j], p_text(cal.ps[j])))
         .collect();
     let s = match &fx {
-        Ok(x) => format!("= {}", num(x.s)),
+        Ok(x) => format!(" = {}", num(x.s)),
         Err(e) => format!(": not computable, {e}"),
     };
     Ok(format!(
-        "# Results\n\n## S2 calibration (Section 4.3)\n\n{}; chi2 = {} on {} bins of 1 h; fractional RMS of the residuals = {}; s for every cell-run fit {s}; search (A5.2): fixed start {} reported, ends (chi2, P) {}, {} (A5.3); band of F (A5.8): {}\n\n## Test outcomes\n\n{}\n## Rung scores\n\n{}\n## Band of Section 2.4\n\n{band}\n## Band of F (A5.8)\n\n{f_sec}\n{}",
+        "# Results\n\n## S2 calibration (Section 4.3)\n\n{}; chi2 = {} on {} bins of 1 h; fractional RMS of the residuals = {}; s for every cell-run fit{s}; search (A5.2): fixed start {} reported, ends (chi2, P) {}, {} (A5.3); band of F (A5.8): {}\n\n## Test outcomes\n\n{}\n## Rung scores\n\n{}\n## Band of Section 2.4\n\n{band}\n## Band of F (A5.8)\n\n{f_sec}\n{}",
         medium_params(&cal, TE_MIN),
         num(cal.chi2),
         cal_bins,
@@ -2405,6 +2404,23 @@ mod tests {
                 ),
             "{why}"
         );
+        // a held-out fit not converged where every combination is decided and agrees: (i)
+        // stands (A5.7); here L1 rises in run b at the reported pair and at the listed end
+        let mut l = fake_ladder([(50.0, 50.0), (51.0, 30.0), (29.0, 29.0)], 0.9, 0.5, false);
+        let f = &mut l.steps[0].fits[0];
+        (f.ends, f.ps) = (vec![10.0, 10.0, 10.5], vec![0.0; 3]);
+        f.xs = vec![vec![0.4, 0.5, 1.0, 2.0, 3.0]; 3];
+        let open = Fit {
+            p: f64::NAN,
+            ..fake(55.0, vec![1.0, 2.0, 3.0])
+        };
+        l.held = [
+            Some(vec![[fake(40.0, vec![1.0, 2.0, 3.0]), open]]),
+            Some(vec![]),
+            None,
+        ];
+        l.combine(&runs, &TRUTH_FIXED, 0, 1);
+        assert!(l.split[0].is_none() && l.l1_earns == Some(false));
         // held-out fits on which the listed end agrees: (i) stands
         let l = with_l0_end(
             fake(55.0, vec![1.0, 2.0, 3.0]),

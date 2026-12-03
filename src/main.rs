@@ -1028,9 +1028,10 @@ impl Ladder {
                 });
             }
         }
-        let open = a[1..].iter().chain(&b[1..]).flat_map(|e| e.1.iter());
-        why.extend(open.filter_map(|s| s.clone().err()));
+        // where a combination differs or is undetermined, also the held-out fits not converged
         if !why.is_empty() {
+            let open = a[1..].iter().chain(&b[1..]).flat_map(|e| e.1.iter());
+            why.extend(open.filter_map(|s| s.clone().err()));
             self.split[up - 1] = Some(format!(
                 "the listed ends disagree (A5.7): {}",
                 why.join("; ")
@@ -1075,6 +1076,8 @@ impl Ladder {
 /// positive, or an approximate value NaN), and the largest q of the others (0 for exact
 /// searches).
 fn breaches<'a>(fits: impl Iterator<Item = &'a Fit> + Clone) -> (usize, usize, usize, f64) {
+    // the searched fit of a certified one keeps its control record (A5.5)
+    let fits = fits.flat_map(|f| std::iter::once(f).chain(f.alt.as_deref()));
     let qs = || fits.clone().flat_map(|f| &f.checks).map(|c| c.0);
     (
         fits.clone().filter(|f| f.void).count(),
@@ -1738,6 +1741,11 @@ mod tests {
             |chi2: f64, p: f64| ends(&[chi2, chi2 + 5e-7, chi2 + 0.4], &[p, 0.0, 0.0], &[1e6; 3]);
         let c = choose(searched(), cert(10.0 + 1e-5, 0.0));
         assert!(c.certified && c.v[1] == 1e6 && c.chi2 == 10.0 + 1e-5 && c.searched() == 10.0);
+        // the control record of a searched fit that a certificate fit replaced still counts
+        let mut s = searched();
+        (s.void, s.checks, s.nest) = (true, vec![(0.5, 0.0); 3], Some((1.0, 2.0)));
+        let c = choose(s, cert(10.0, 0.0));
+        assert!(c.certified && breaches([&c].into_iter()) == (1, 1, 0, 0.5));
         let c = choose(searched(), cert(10.0 + 1.1e-5, 0.0));
         assert!(!c.certified && c.chi2 == 10.0 && c.alt.unwrap().chi2 == 10.0 + 1.1e-5);
         // not converged (P above 1e-6), though below the searched fit: the searched fit stands
