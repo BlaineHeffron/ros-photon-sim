@@ -449,8 +449,8 @@ fn fit(
 /// one simplex run; for a fit of the ladders, k names the coordinates of the free vector
 /// in POLISH, starts after the three fixed ones are nested (A4.2, A4.6), and the polish
 /// follows each run (A4.5); for the S2 calibration, k names F, A, T_e and t0 (A5.2). k is
-/// empty for T1 and T7, which keep the registered search. The search is exact throughout unless d.approx (synthetic series
-/// only, A2.16); then it uses approximate bin values and the control of A2.15 follows:
+/// empty for T1 and T7, which keep the registered search. The search is exact throughout
+/// unless d.approx (synthetic series only, A2.16); then it uses approximate bin values and the control of A2.15 follows:
 /// the end of each start is checked against Eq. 10, and if any fails, or if the reported
 /// exact chi2 exceeds that of a nested start (the check of Section 4.3, A4.3, A4.4), the
 /// fit is repeated exactly from the same starts. Every reported chi2 is exact.
@@ -1876,15 +1876,13 @@ mod tests {
         synth(&TRUTH, &n, &TRUTH_FIXED, depth, 72_000, rng, approx)
     }
 
-    /// The fit of the three nuisances of d with the shape frozen.
+    /// The fit of the three nuisances of d with the shape frozen, through `fit_with`: kappa
+    /// = 0 lies outside the domain of `fit` (A5.4).
     fn held(d: &Series, shape: Shape) -> Fit {
-        let starts: Vec<_> = nuisance_starts(d, &TRUTH_FIXED)
-            .into_iter()
-            .map(Vec::from)
-            .collect();
-        fit(d, &TRUTH_FIXED, &starts, &[], |v| {
+        let starts = nuisance_starts(d, &TRUTH_FIXED).map(Vec::from);
+        fit_with(d, TRUTH_FIXED.s, &starts, &[], |v, approx| {
             let (a, g, t_half) = (v[0], v[1], v[2]);
-            (shape, Nuisance { a, g, t_half })
+            bins(d, &shape, &Nuisance { a, g, t_half }, &TRUTH_FIXED, approx)
         })
     }
 
@@ -1908,29 +1906,17 @@ mod tests {
 
     #[test]
     fn breach_is_voided_and_redone_exactly() {
-        // kappa = 0 with c_mu = 0.9: a step in the rate, which the quadrature misses; below
-        // the floor of the ladders (A5.4), so fitted through fit_with
+        // kappa = 0 with c_mu = 0.9: a step in the rate, which the quadrature misses
         let shape = Shape {
             kappa: 0.0,
             ..TRUTH
         };
-        let held = |d: &Series| {
-            let starts = nuisance_starts(d, &TRUTH_FIXED).map(Vec::from);
-            fit_with(d, S_SYS, &starts, &[], |v, approx| {
-                let n = Nuisance {
-                    a: v[0],
-                    g: v[1],
-                    t_half: v[2],
-                };
-                bins(d, &shape, &n, &TRUTH_FIXED, approx)
-            })
-        };
-        let f = held(&run_a(true));
+        let f = held(&run_a(true), shape);
         assert!(
             f.chi2.is_finite() && f.void && f.checks.iter().any(|c| c.0 > ETA || c.0.is_nan()),
             "{f:?}"
         );
-        let e = held(&run_a(false));
+        let e = held(&run_a(false), shape);
         assert!(e.checks.is_empty() && !e.void && (e.v.clone(), e.chi2) == (f.v, f.chi2));
     }
 

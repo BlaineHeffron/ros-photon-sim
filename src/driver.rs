@@ -2442,6 +2442,49 @@ mod tests {
     }
 
     #[test]
+    fn run_with_the_s2_fit_not_converged() {
+        // the S2 file a flat series at F = 100 with Poisson noise (A = 0), where T_e and t0
+        // are not identified: not converged under A5.3 at this seed; the driver goes on
+        let dir = temp("s2-open");
+        write_dataset(
+            &dir,
+            [72_000, 72_000, 72_000, REAL[3], REAL[4], REAL[5], REAL[6]],
+            7,
+        );
+        let rng = &mut StdRng::seed_from_u64(16);
+        let flat =
+            (0..REAL[5]).map(|j| format!("{j},{}\n", Poisson::new(100.0).unwrap().sample(rng)));
+        std::fs::write(
+            format!("{dir}/{}", data::FILES[9].0),
+            flat.collect::<String>(),
+        )
+        .unwrap();
+        let out = run(&dir).unwrap();
+        std::fs::remove_dir_all(&dir).unwrap();
+        assert!(
+            out.lines()
+                .any(|l| l.starts_with("F = ") && l.contains("not converged (A5.3)")),
+            "{out}"
+        );
+        for t in [
+            "T3", "T5", "T9 (i)", "T9 (ii)", "T9 (iii)", "T9 (iv)", "T10", "T11", "T13",
+        ] {
+            assert_eq!(cell(&out, t, 4), "not computable", "{t}");
+        }
+        for t in ["T1", "T2", "T4", "T6", "T7", "T8", "T12"] {
+            assert_ne!(cell(&out, t, 4), "not computable", "{t}");
+        }
+        for s in [
+            "## Rung scores",
+            "## Band of Section 2.4",
+            "## Band of F (A5.8)",
+        ] {
+            let body = out.split(s).nth(1).unwrap().split("\n## ").next().unwrap();
+            assert!(body.contains(S2_OPEN), "{s}: {body}");
+        }
+    }
+
+    #[test]
     fn s2_gate_and_band_of_f() {
         // T_e >= 1e-3 h in the S2 calibration (A5.2); T1 (ii) keeps T_e > 0
         let r = rec(4 * 3600, |_| 100.0);
