@@ -876,11 +876,11 @@ The threshold is not delicate: at 10⁻⁹ and at 10⁻³ the same counts came o
 
 So 93 of the 96 values below 10⁻³ lie below 10⁻⁶, and the smallest value in a reported fit is 1.8 × 10⁻³. 10⁻⁶ lies between the two groups.
 
-A cost: under A4.9 the first run from the nested start of L1 often returns the start itself (4 of 9 fits), because L0 ends with κ near 0 and both κ and c_μ are then stepped by 0.1. The nested start is there for the inequality, which it still gives, and in all 9 fits the fixed starts found the lower point.
+A cost: under A4.9 the nested start of L1 often moves little, because L0 ends with κ near 0 and both κ and c_μ are then stepped by 0.1. The first run from it returned the start itself, bit for bit, in 3 of 9 fits, against 1 of 9 without the rule. The whole chain from it ended within 10⁻³ of the L0 χ² in 7 of 9 fits, against 2 of 9 without the rule. The nested start is there for the inequality, which it still gives, and in all 9 fits the fixed starts found the lower point.
 
 Like every rule of this amendment, A4.9 was fixed on synthetic series, after the first results had been seen, and was tried on no real data.
 
-**The cap.** In the reviewer's study, two chains reached the cap of 100. Run on with a cap of 1000 (rule of A4.5 without A4.9, first three of the nine ladders), they ended in the ordinary way after 109 and 116 restarts. The reported L1 fit that had been at the cap went from χ² 16.93 to 16.51. With A4.9, no reported fit of the nine ladders was at the cap. The cap of 100 stands, and a fit at the cap is reported with its mark.
+**The cap.** Of the five chains at the cap of 100, the two that lie in the first three ladders were run on with a cap of 1000 (rule of A4.5 without A4.9). They ended in the ordinary way after 109 and 116 restarts. The reported L1 fit that had been at the cap went from χ² 16.93 to 16.51. With A4.9, no reported fit of the nine ladders was at the cap. The cap of 100 stands, and a fit at the cap is reported with its mark.
 
 The limits: restarts do not guarantee a minimum. Chains crawl by steps below 10⁻⁶, and some reach the cap. The cap is reached seldom, but a fit at the cap need not be crawling: one reported fit at the cap was still falling by 0.11 per run. Even with A4.9, fully restarted starts of one fit can end at different χ²: they did so in 2 of 9 L1 fits and 5 of 9 L2 fits of the study above. The amended search therefore guarantees only two things: the inequality of Section 4.3, and a reported point that one more simplex run, built by A4.9, does not improve, or else the mark of the cap. A stall of all three starts of the S2 calibration, T1 or T7 would not be seen. Extending restarts to those fits is left to the repository owner.
 
