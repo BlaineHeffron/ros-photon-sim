@@ -1074,12 +1074,15 @@ fn search_text(f: &Fit, nested: &[&str]) -> String {
         i @ 0..3 => format!("fixed start {}", i + 1),
         i => format!("nested start from {}", nested[i - 3]),
     };
-    let p = p_text(f.p)
-        + if !f.checks.is_empty() && !f.void {
-            " (approximate)"
-        } else {
-            ""
-        };
+    let p_of = |g: &Fit| {
+        p_text(g.p)
+            + if !g.checks.is_empty() && !g.void {
+                " (approximate)"
+            } else {
+                ""
+            }
+    };
+    let p = p_of(f);
     let mut t = format!(
         "{start}, {} ends within 1e-6, P = {p}, {}",
         f.agree(),
@@ -1096,7 +1099,7 @@ fn search_text(f: &Fit, nested: &[&str]) -> String {
             let (v, c2, n) = (point(&g.v), g.chi2, g.agree());
             format!(
                 "{v}, chi2 = {c2}, P = {}, {n} ends within 1e-6, {m}",
-                p_text(g.p)
+                p_of(g)
             )
         };
         let rep = if f.certified {
@@ -1343,7 +1346,16 @@ pub fn run(dir: &str) -> Result<String, String> {
     let fs = fband.iter().flat_map(|b| b.2.map(|f| Fixed { f, ..x }));
     let xs: Vec<Fixed> = fx.iter().copied().chain(fs).collect();
     let ls = ladders(&series, &xs);
-    ls.iter().try_for_each(Ladder::check)?;
+    for (i, l) in ls.iter().enumerate() {
+        l.check().map_err(|e| match i {
+            3 | 4 => format!(
+                "{e}, at {} = {} cps (A5.8)",
+                ["F−", "F+"][i - 3],
+                xs[i - 2].f
+            ),
+            _ => e,
+        })?;
+    }
     let tds = runs.each_ref().map(|r| r.t_d(sec(6.0)));
     // the tests that rest on F, T_e and t0, in their order: T3, T5, T9, T10, T11, T13
     let on_f = |x: &Result<Fixed, String>, l: Option<&Ladder>| {

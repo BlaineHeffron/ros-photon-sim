@@ -394,7 +394,11 @@ impl Fit {
 
     /// The standard of the S2 fit (A5.3): rule (a), and rule (b) at some end within 1e-6.
     fn s2_converged(&self) -> bool {
-        let b = |j: usize| self.ends[j] - self.chi2 <= CONVERGED && self.ps[j] <= CONVERGED;
+        let b = |j: usize| {
+            self.ends[j].is_finite()
+                && self.ends[j] - self.chi2 <= CONVERGED
+                && self.ps[j] <= CONVERGED
+        };
         self.chi2.is_finite() && self.agree() >= 2 && (0..self.ends.len()).any(b)
     }
 
@@ -444,8 +448,8 @@ fn fit(
 /// mapping a free vector to the bin values (None outside the domain). From each start,
 /// one simplex run; for a fit of the ladders, k names the coordinates of the free vector
 /// in POLISH, starts after the three fixed ones are nested (A4.2, A4.6), and the polish
-/// follows each run (A4.5). k is empty for the S2 calibration, T1 and T7, which keep the
-/// registered search. The search is exact throughout unless d.approx (synthetic series
+/// follows each run (A4.5); for the S2 calibration, k names F, A, T_e and t0 (A5.2). k is
+/// empty for T1 and T7, which keep the registered search. The search is exact throughout unless d.approx (synthetic series
 /// only, A2.16); then it uses approximate bin values and the control of A2.15 follows:
 /// the end of each start is checked against Eq. 10, and if any fails, or if the reported
 /// exact chi2 exceeds that of a nested start (the check of Section 4.3, A4.3, A4.4), the
@@ -1042,7 +1046,12 @@ impl Ladder {
 
     /// Every fit of the ladder.
     fn fits(&self) -> impl Iterator<Item = &Fit> + Clone {
-        self.steps.iter().flat_map(|s| &s.fits).chain(&self.iv)
+        let held = self.held.iter().flatten().flatten().flatten();
+        self.steps
+            .iter()
+            .flat_map(|s| &s.fits)
+            .chain(&self.iv)
+            .chain(held)
     }
 
     /// The check of Section 4.3 (A4.3): no calibration fit above a fit it took a nested
@@ -1899,17 +1908,29 @@ mod tests {
 
     #[test]
     fn breach_is_voided_and_redone_exactly() {
-        // kappa = 0 with c_mu = 0.9: a step in the rate, which the quadrature misses
+        // kappa = 0 with c_mu = 0.9: a step in the rate, which the quadrature misses; below
+        // the floor of the ladders (A5.4), so fitted through fit_with
         let shape = Shape {
             kappa: 0.0,
             ..TRUTH
         };
-        let f = held(&run_a(true), shape);
+        let held = |d: &Series| {
+            let starts = nuisance_starts(d, &TRUTH_FIXED).map(Vec::from);
+            fit_with(d, S_SYS, &starts, &[], |v, approx| {
+                let n = Nuisance {
+                    a: v[0],
+                    g: v[1],
+                    t_half: v[2],
+                };
+                bins(d, &shape, &n, &TRUTH_FIXED, approx)
+            })
+        };
+        let f = held(&run_a(true));
         assert!(
-            f.void && f.checks.iter().any(|c| c.0 > ETA || c.0.is_nan()),
+            f.chi2.is_finite() && f.void && f.checks.iter().any(|c| c.0 > ETA || c.0.is_nan()),
             "{f:?}"
         );
-        let e = held(&run_a(false), shape);
+        let e = held(&run_a(false));
         assert!(e.checks.is_empty() && !e.void && (e.v.clone(), e.chi2) == (f.v, f.chi2));
     }
 
@@ -2130,7 +2151,7 @@ mod tests {
                 let (mut fails, mut open) = (vec![], 0);
                 let name = |i: usize| format!("{s:?}, run {k}: {}", rung_name(rungs[i]));
                 for (up, down) in [(1, 0), (2, 0), (3, 1), (3, 2)] {
-                    if f[up].chi2 > f[down].chi2 {
+                    if f[up].searched() > f[down].chi2 {
                         fails.push(format!("{} above {}", name(up), rung_name(rungs[down])));
                     }
                 }
