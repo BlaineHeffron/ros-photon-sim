@@ -2166,14 +2166,12 @@ mod tests {
         );
     }
 
-    /// The cases of `on_bounds` that CI runs, both truths on run a. (0.5, 0.0) fails on a
-    /// search without nested starts: L2 lies above L1 and above L0+β. (0.05, 1.0) keeps c_mu
-    /// on its bound at 1 and the one fit not converged, so the reference clause is not
-    /// vacuous.
+    /// The case of `on_bounds` that CI can afford: c_mu on its bound at 0, run a. It fails
+    /// on a search without nested starts (L2 above L1 and above L0+β). The bound case at
+    /// c_mu = 1, with its one fit not converged, is in `on_bounds_every_run`.
     #[test]
     fn nested_fits_reach_the_reference_on_a_bound() {
-        // at (0.05, 1.0) L0+β fails both rules (under Amendment 4, L1 failed rule (a) as well)
-        on_bounds(&[(0.05, 1.0), (0.5, 0.0)], &[0], 1);
+        on_bounds(&[(0.5, 0.0)], &[0], 0);
     }
 
     #[test]
