@@ -715,7 +715,10 @@ fn t9(l: &Ladder) -> Vec<Row> {
             .collect()
     };
     let not = |b: Option<bool>| b.map(|b| !b);
-    let stop = "whether L1 earns its place is not computable, so the ladder stops (A4.7)";
+    let stop = format!(
+        "whether L1 earns its place is not computable ({}), so the ladder stops (A4.7)",
+        l.best().err().unwrap_or_default()
+    );
     let c_mu = s[1].chi2(0, l.runs).map(|_| s[1].shape.c_mu);
     let beta: Stat = match (&l.iv, l.l1_earns) {
         (Some(f), _) if f.converged() => Ok(split(&f.v, L2).0.beta),
@@ -724,11 +727,11 @@ fn t9(l: &Ladder) -> Vec<Row> {
             l.runs[0]
         )),
         (None, Some(true)) => s[2].chi2(0, l.runs).map(|_| s[2].shape.beta),
-        _ => Err(stop.into()),
+        _ => Err(stop.clone()),
     };
     let iii_stats = match l.l1_earns {
         Some(l1) => fall(2, usize::from(l1)),
-        None => vec![("fall of chi2_b + chi2_c".into(), Err(stop.into()))],
+        None => vec![("fall of chi2_b + chi2_c".into(), Err(stop))],
     };
     let mut iii = row(
         "T9 (iii)",
@@ -953,6 +956,16 @@ fn stat_text(s: &Stat) -> String {
     }
 }
 
+/// The rung of the band (A3.9), or why none is reported (A4.7): the best accepted rung
+/// must be known and its fits on runs a, b and c converged.
+fn band_rung(l: &Ladder) -> Result<&Step, String> {
+    let b = l
+        .best()
+        .map_err(|e| format!("which rung is the best accepted is not computable: {e}"))?;
+    (1..3).try_for_each(|k| b.chi2(k, l.runs).map(drop))?;
+    Ok(b)
+}
+
 /// How a fit of the ladders was searched (A4.8): the start reported, the ends within
 /// 1e-6 of its chi2, the certificate P and the mark (A4.7); nested names the fits its
 /// nested starts came from, in order.
@@ -961,10 +974,9 @@ fn search_text(f: &Fit, nested: &[&str]) -> String {
         i @ 0..3 => format!("fixed start {}", i + 1),
         i => format!("nested start from {}", nested[i - 3]),
     };
-    let p = if f.p.is_nan() {
-        "undefined".into()
-    } else {
-        num(f.p)
+    let p = match (f.p.is_nan(), !f.checks.is_empty() && !f.void) {
+        (true, _) => "undefined".into(),
+        (false, approx) => num(f.p) + if approx { " (approximate)" } else { "" },
     };
     let mark = if f.converged() {
         "converged"
@@ -1176,15 +1188,7 @@ pub fn run(dir: &str) -> Result<String, String> {
 
     // the band rests on the fits of the best accepted rung and the outcomes that made it
     // the best; if any is not converged or not computable, it is not reported (A4.7)
-    let best = ls[0]
-        .best()
-        .ok_or("which rung is the best accepted is not computable".to_string());
-    let best = best.and_then(|b| {
-        (1..3)
-            .try_for_each(|k| b.chi2(k, ls[0].runs).map(drop))
-            .map(|_| b)
-    });
-    let band = match best {
+    let band = match band_rung(&ls[0]) {
         Err(why) => format!("Not reported (A4.7): {why}.\n"),
         Ok(best) => {
             let mut bands = String::from(
@@ -2003,6 +2007,10 @@ mod tests {
         let table = rungs(std::slice::from_ref(&l));
         assert_eq!(table.lines().count(), 4, "{table}");
         assert!(table.contains("not computable: the L1 fit to run c is not converged"));
+        // the stopped ladder names the fit in (iii), (iv) and the band (A4.7, A4.8)
+        let fit = "the L1 fit to run c is not converged";
+        assert!(why(2).contains(fit) && why(3).contains(fit), "{}", why(2));
+        assert!(band_rung(&l).unwrap_err().contains(fit));
         // the calibration fit of L1 not converged: every statistic formed from it is not
         // computable, (ii) included
         l.steps[1].fits[0].p = 2e-6;
@@ -2018,6 +2026,15 @@ mod tests {
         // the check of Section 4.3 (A4.3): an upper fit above the fit it started from
         let mut l = fake_ladder([(50.0, 50.0), (40.0, 40.0), (39.5, 39.5)], 0.9, 0.5, true);
         assert!(l.check().is_ok());
+        // the band: reported for the best rung (L1) only while its three fits are converged
+        assert!(band_rung(&l).is_ok_and(|b| b.rung.c_mu && !b.rung.beta));
+        l.steps[1].fits[1].p = f64::NAN;
+        assert!(
+            band_rung(&l)
+                .unwrap_err()
+                .contains("the L1 fit to run b is not converged")
+        );
+        l.steps[1].fits[1].p = 0.0;
         l.steps[2].fits[0].chi2 = 10.5;
         let e = l.check().unwrap_err();
         assert!(

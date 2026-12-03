@@ -840,14 +840,18 @@ struct Ladder {
 }
 
 impl Ladder {
-    /// The best accepted rung, if the outcomes that decide it are computable.
-    fn best(&self) -> Option<&Step> {
-        let i = if self.l2_earns? {
-            2
-        } else {
-            usize::from(self.l1_earns?)
+    /// The best accepted rung, or why it is not known: the first fall of the outcome that
+    /// is not computable, which names the fit (A4.7).
+    fn best(&self) -> Result<&Step, String> {
+        let s = &self.steps;
+        let why = |f: [Stat; 3]| f.into_iter().find_map(Result::err).unwrap_or_default();
+        let Some(l1) = self.l1_earns else {
+            return Err(why(falls(&s[1], &s[0], self.runs)));
         };
-        Some(&self.steps[i])
+        let Some(l2) = self.l2_earns else {
+            return Err(why(falls(&s[2], &s[usize::from(l1)], self.runs)));
+        };
+        Ok(&s[if l2 { 2 } else { usize::from(l1) }])
     }
 
     /// Every fit of the ladder.
@@ -1389,6 +1393,35 @@ mod tests {
         assert!(x == [0.0] && f == 3.0 && nan(p));
         let (x, f, p) = polish(|_| None, &[0], &[0.0], f64::INFINITY);
         assert!(x == [1e-6] && f.is_infinite() && nan(p));
+        // a zero Jacobian column (both difference points invalid): nothing free, P = 0
+        let r = |x: &[f64]| (x[0] == 0.5).then(|| vec![1.0]);
+        assert_eq!(polish(r, &[3], &[0.5], 1.0), (vec![0.5], 1.0, 0.0));
+        // H not finite: singular at every damping, so λ passes 1e12 and P is undefined
+        let f0 = (1e160 * 1e-160f64).powi(2);
+        let (x, f, p) = polish(|x| Some(vec![1e160 * x[0]]), &[3], &[1e-160], f0);
+        assert!(x == [1e-160] && f == f0 && nan(p));
+        // rank-deficient: one residual in two coordinates still reaches chi2 = 0
+        let (_, f, _) = polish(|x| Some(vec![x[0] + x[1] - 1.0]), &[3, 6], &[0.0, 0.0], 1.0);
+        assert!(f < 1e-12, "{f}");
+        // each step is clipped to the limit of beta (1), and step 2 is entered 200 times
+        let (x, _, _) = polish(|x| Some(vec![x[0] - 1000.0]), &[3], &[0.0], 1e6);
+        assert_eq!(x, [200.0]);
+        // A4.3 in an approximate search: every end lies above the exact chi2 of the nested
+        // start (0), so the fit is void and redone exactly; the two values are kept
+        let d = Series {
+            t: vec![0.5],
+            y: vec![100.0],
+            sec: vec![vec![(0, 0.0); 100]],
+            approx: true,
+        };
+        let starts = [90.0, 95.0, 110.0, 100.0].map(|v| vec![v]);
+        let at = |v: &[f64], approx: bool| Some(vec![v[0] + if approx { 0.005 } else { 0.0 }]);
+        let f = fit_with(&d, 0.0, &starts, &[], at);
+        assert!(
+            f.void && f.nest.is_some_and(|(a, b)| a > b && b == 0.0),
+            "{f:?}"
+        );
+        assert_eq!((f.chi2, f.start), (0.0, 3));
         // the standard: rules (a) and (b) at 1e-6
         let fit = |ends: Vec<f64>, p: f64| Fit {
             chi2: ends[0],
