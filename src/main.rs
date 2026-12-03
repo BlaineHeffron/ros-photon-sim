@@ -2166,9 +2166,8 @@ mod tests {
         );
     }
 
-    /// The case of `on_bounds` on c_mu at its bound 1, run a; part of `on_bounds_every_run`.
+    /// The case of `on_bounds` that CI can afford: c_mu on its bound at 1, run a.
     #[test]
-    #[ignore = "about 40 s on 4 cores, which the band of F (A5.8) leaves CI no room for: cargo test -- --ignored on_bounds"]
     fn nested_fits_reach_the_reference_on_a_bound() {
         // L0+β fails both rules (under Amendment 4, L1 failed rule (a) here as well)
         on_bounds(&[(0.05, 1.0)], &[0], 1);
