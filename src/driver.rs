@@ -1999,6 +1999,10 @@ mod tests {
             why(0)
         );
         assert!(why(2).contains("ladder stops") && why(3).contains("ladder stops"));
+        // A4.8: the table of the stopped ladder has two rows and names the fit
+        let table = rungs(std::slice::from_ref(&l));
+        assert_eq!(table.lines().count(), 4, "{table}");
+        assert!(table.contains("not computable: the L1 fit to run c is not converged"));
         // the calibration fit of L1 not converged: every statistic formed from it is not
         // computable, (ii) included
         l.steps[1].fits[0].p = 2e-6;
@@ -2622,6 +2626,8 @@ mod tests {
         }
         assert_eq!(out.matches("| DIFFERS: data/README.md lists ").count(), 22);
         assert!(out.contains("0 voided fits, 0 checked points with no q"));
+        // A4.8: every fit of the three ladders states its search (27 fits)
+        assert_eq!(out.matches("ends within 1e-6, P = ").count(), 27);
     }
 
     #[test]

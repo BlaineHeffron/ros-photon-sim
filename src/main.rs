@@ -1075,7 +1075,12 @@ fn main() -> Result<(), String> {
         for (i, o) in out.iter().enumerate() {
             o.check()?;
             let (voids, nest, no_q, q_max) = breaches(o.fits());
-            let third = o.steps.get(2).map_or(f64::NAN, |s| s.shape.beta);
+            let third = o
+                .steps
+                .get(2)
+                .map_or("–".into(), |s| format!("{:.3}", s.shape.beta));
+            let says =
+                |b: Option<bool>| b.map_or("not computable", |b| if b { "yes" } else { "no" });
             let open: Vec<String> = o
                 .steps
                 .iter()
@@ -1085,10 +1090,10 @@ fn main() -> Result<(), String> {
                 })
                 .collect();
             println!(
-                "  rep {i}: c_mu(L1) = {:.3}  beta(third rung) = {third:.3}  L1 earns: {:?}  third rung earns: {:?}  fits not converged: {}  voided fits: {voids} (by the check of Section 4.3: {nest}; points with no q: {no_q})  largest q: {q_max:.1e}",
+                "  rep {i}: c_mu(L1) = {:.3}  beta(third rung) = {third}  L1 earns: {}  third rung earns: {}  fits not converged: {}  voided fits: {voids} (by the check of Section 4.3: {nest}; points with no q: {no_q})  largest q: {q_max:.1e}",
                 o.steps[1].shape.c_mu,
-                o.l1_earns,
-                o.l2_earns,
+                says(o.l1_earns),
+                says(o.l2_earns),
                 open.join(", ")
             );
         }
@@ -1359,6 +1364,61 @@ mod tests {
         let gone: Stat = Err("not converged".into());
         assert_eq!(earns(&[gone.clone(), Ok(1.0), Ok(-1.0)]), Some(false));
         assert_eq!(earns(&[gone.clone(), Ok(1.0), Ok(1.0)]), None);
+    }
+
+    #[test]
+    fn polish_gate_and_nested_simplex_by_hand() {
+        let nan = |p: f64| p.is_nan();
+        // a linear least-squares problem in beta and t_half (no bounds)
+        let r = |x: &[f64]| Some(vec![x[0] - 0.5, 2.0 * (x[1] - 1.0)]);
+        let (x, f, p) = polish(r, &[3, 6], &[0.0, 0.0], 4.25);
+        assert!((x[0] - 0.5).abs() < 1e-6 && (x[1] - 1.0).abs() < 1e-6 && f < 1e-12);
+        assert!((0.0..=1e-10).contains(&p), "{p}");
+        // bounds as an active set: kappa stops at 0, c_mu at 1, each exactly, with P = 0
+        assert_eq!(
+            polish(|x| Some(vec![x[0] + 1.0]), &[1], &[0.3], 1.69),
+            (vec![0.0], 1.0, 0.0)
+        );
+        let (x, _, p) = polish(|x| Some(vec![x[0] - 2.0]), &[2], &[0.9], 1.21);
+        assert_eq!((x, p), (vec![1.0], 0.0));
+        // Returned: the clamp of mu0 to 1e-6 raises chi2, so the simplex end comes back
+        let (x, f, p) = polish(|x| Some(vec![1e6 * x[0]]), &[0], &[1e-9], 1e-6);
+        assert!(x == [1e-9] && f == 1e-6 && nan(p));
+        // an invalid start: the simplex end if its chi2 is finite, else the clamped point
+        let (x, f, p) = polish(|_| None, &[0], &[0.0], 3.0);
+        assert!(x == [0.0] && f == 3.0 && nan(p));
+        let (x, f, p) = polish(|_| None, &[0], &[0.0], f64::INFINITY);
+        assert!(x == [1e-6] && f.is_infinite() && nan(p));
+        // the standard: rules (a) and (b) at 1e-6
+        let fit = |ends: Vec<f64>, p: f64| Fit {
+            chi2: ends[0],
+            ends,
+            p,
+            ..Fit::default()
+        };
+        assert!(fit(vec![0.0, 1e-6, 9.0], 1e-6).converged());
+        assert!(!fit(vec![0.0, 2e-6, 9.0], 1e-6).converged());
+        for p in [2e-6, f64::NAN] {
+            assert!(!fit(vec![0.0, 0.0, 9.0], p).converged());
+        }
+        assert!(!fit(vec![f64::INFINITY; 3], 0.0).converged());
+        // A4.6: a coordinate at most tiny is stepped by 0.1, the others by 10 %
+        let seen = std::cell::RefCell::new(vec![]);
+        minimise(
+            |v| {
+                (
+                    seen.borrow_mut().push(v.to_vec()),
+                    v[0] * v[0] + v[1] * v[1],
+                )
+                    .1
+            },
+            &[1e-7, 2.0],
+            1e-6,
+        );
+        assert_eq!(
+            seen.borrow()[1..3],
+            [vec![1e-7 + 0.1, 2.0], vec![1e-7, 2.0 + 0.1 * 2.0]]
+        );
     }
 
     #[test]
@@ -1669,9 +1729,9 @@ mod tests {
     /// a bound, with each run k of ks as the calibration run: chi2(L1) <= chi2(L0),
     /// chi2(L0+β) <= chi2(L0) and chi2(L2) <= both; and every fit that the standard marks
     /// converged is within its tolerance of a heavier search, begun at the fit, at the
-    /// truth and at the fits beneath it. A fit marked not converged decides no test (A4.7)
-    /// and is counted.
-    fn on_bounds(truths: &[(f64, f64)], ks: &[usize]) {
+    /// truth and at the fits beneath it. A fit marked not converged decides no test (A4.7);
+    /// their number must be `open`, so that the reference clause cannot go vacuous.
+    fn on_bounds(truths: &[(f64, f64)], ks: &[usize], expected_open: usize) {
         let x = &TRUTH_FIXED;
         let jobs = truths.iter().flat_map(|&(kappa, c_mu)| {
             let s = Shape {
@@ -1723,7 +1783,7 @@ mod tests {
         }));
         let open: usize = out.iter().map(|o| o.1).sum();
         let fails: Vec<String> = out.into_iter().flat_map(|o| o.0).collect();
-        println!("{open} calibration fits not converged");
+        assert_eq!(open, expected_open, "calibration fits not converged");
         assert!(
             fails.is_empty(),
             "{} failed:\n{}",
@@ -1735,13 +1795,14 @@ mod tests {
     /// The case of `on_bounds` that CI can afford: c_mu on its bound at 1, run a.
     #[test]
     fn nested_fits_reach_the_reference_on_a_bound() {
-        on_bounds(&[(0.05, 1.0)], &[0]);
+        // L1 fails rule (a) alone, at the reference; L0+β fails both rules
+        on_bounds(&[(0.05, 1.0)], &[0], 2);
     }
 
     #[test]
     #[ignore = "both truths, every calibration run (about 10 CPU-minutes): cargo test -- --ignored on_bounds"]
     fn on_bounds_every_run() {
-        on_bounds(&[(0.05, 1.0), (0.5, 0.0)], &[0, 1, 2]);
+        on_bounds(&[(0.05, 1.0), (0.5, 0.0)], &[0, 1, 2], 9);
     }
 
     #[test]
