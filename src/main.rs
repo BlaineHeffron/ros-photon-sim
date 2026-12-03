@@ -1406,6 +1406,23 @@ mod tests {
         // each step is clipped to the limit of beta (1), and step 2 is entered 200 times
         let (x, _, _) = polish(|x| Some(vec![x[0] - 1000.0]), &[3], &[0.0], 1e6);
         assert_eq!(x, [200.0]);
+        let (_, f, p) = polish(|x| Some(vec![x[0] - 1000.0]), &[3], &[0.0], 1e6);
+        assert!(f == 640000.0 && (p - 640000.0).abs() <= 1.0, "{f} {p}");
+        // no step lowers chi2, so λ passes 1e12; P stays defined
+        let (x, f, p) = polish(|x| Some(vec![x[0].abs() + 1.0]), &[3], &[0.0], 1.0);
+        assert!(x == [0.0] && f == 1.0 && (p - 1.0).abs() <= 1e-6, "{p}");
+        // singular through a pivot at most 1e-300
+        let r = |x: &[f64]| Some(vec![1e-160 * (x[0] - 1.0)]);
+        let f0 = squares(&r(&[0.0]).unwrap());
+        let (x, f, p) = polish(r, &[3], &[0.0], f0);
+        assert!(x == [0.0] && f == f0 && nan(p));
+        // three small steps in a row stop the polish, P formed at the new point
+        let r = |x: &[f64]| Some(vec![1e3, 1e-6 * (x[0] - 1000.0)]);
+        let (x, _, p) = polish(r, &[3], &[0.0], 1e6 + 1e-6);
+        assert!(
+            x == [3.0] && (p - 1e-12 * 997f64.powi(2)).abs() <= 1e-9,
+            "{x:?} {p}"
+        );
         // A4.3 in an approximate search: every end lies above the exact chi2 of the nested
         // start (0), so the fit is void and redone exactly; the two values are kept
         let d = Series {
@@ -1414,7 +1431,7 @@ mod tests {
             sec: vec![vec![(0, 0.0); 100]],
             approx: true,
         };
-        let starts = [90.0, 95.0, 110.0, 100.0].map(|v| vec![v]);
+        let starts = [90.0, 95.0, 105.0, 100.0].map(|v| vec![v]);
         let at = |v: &[f64], approx: bool| Some(vec![v[0] + if approx { 0.005 } else { 0.0 }]);
         let f = fit_with(&d, 0.0, &starts, &[], at);
         assert!(
@@ -1422,6 +1439,11 @@ mod tests {
             "{f:?}"
         );
         assert_eq!((f.chi2, f.start), (0.0, 3));
+        assert!(
+            f.checks.len() == 4 && f.checks.iter().all(|c| c.0 <= ETA),
+            "{f:?}"
+        );
+        assert!(matches!(breaches([&f].into_iter()), (1, 1, ..)));
         // the standard: rules (a) and (b) at 1e-6
         let fit = |ends: Vec<f64>, p: f64| Fit {
             chi2: ends[0],
@@ -1760,7 +1782,8 @@ mod tests {
 
     /// Amendment 4 on truths (kappa, c_mu) of the merged test environment that put c_mu on
     /// a bound, with each run k of ks as the calibration run: chi2(L1) <= chi2(L0),
-    /// chi2(L0+β) <= chi2(L0) and chi2(L2) <= both; and every fit that the standard marks
+    /// chi2(L0+β) <= chi2(L0) and chi2(L2) <= both, the fit with c_mu and beta free taking
+    /// both nested starts, as the fit for T9 (iv) does (A4.2); and every fit that the standard marks
     /// converged is within its tolerance of a heavier search, begun at the fit, at the
     /// truth and at the fits beneath it. A fit marked not converged decides no test (A4.7);
     /// their number must be `open`, so that the reference clause cannot go vacuous.
@@ -1784,7 +1807,7 @@ mod tests {
                 let f0 = calibrate(&d, L0, x, &[]);
                 let f1 = calibrate(&d, L1, x, &[(&f0, L0)]);
                 let fb = calibrate(&d, rungs[2], x, &[(&f0, L0)]);
-                let f2 = calibrate(&d, L2, x, &[(&f1, L1)]);
+                let f2 = calibrate(&d, L2, x, &[(&f1, L1), (&fb, rungs[2])]);
                 let f = [f0, f1, fb, f2];
                 let (mut fails, mut open) = (vec![], 0);
                 let name = |i: usize| format!("{s:?}, run {k}: {}", rung_name(rungs[i]));

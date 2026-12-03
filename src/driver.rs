@@ -2028,6 +2028,10 @@ mod tests {
         assert!(l.check().is_ok());
         // the band: reported for the best rung (L1) only while its three fits are converged
         assert!(band_rung(&l).is_ok_and(|b| b.rung.c_mu && !b.rung.beta));
+        // P of an approximate search is named so (A4.5)
+        let mut f = fake(1.0, vec![1.0, 2.0, 3.0]);
+        (f.checks, f.p) = (vec![(0.0, 0.0)], 1e-9);
+        assert!(search_text(&f, &[]).contains("P = 1.0000e-9 (approximate)"));
         l.steps[1].fits[1].p = f64::NAN;
         assert!(
             band_rung(&l)
