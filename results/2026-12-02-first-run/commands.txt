@@ -1,0 +1,24 @@
+# Commands exactly as run, from the worktree <worktree> (bash),
+# in this order. Values in single quotes were quoted by the harness.
+# Step 1
+git status --short                         # output empty
+git rev-parse HEAD                         # a9d34e340456fe724c4db0f3ead227133f07ad32
+git check-ignore -v target; ls; cat .gitignore; ls results 2>&1; ls -la <dataset>
+#   (repository layout; the last command lists the names and sizes in the dataset directory, opens no file)
+cat build.rs; ls src; grep -n '"run"\|"check"\|args\|create\|write' src/main.rs | head -60
+ls target 2>&1; git status --short; git rev-parse HEAD    # target absent; status empty; a9d34e3...
+cargo build --release 2>&1
+sha256sum target/release/*  2>/dev/null | grep -v '\.d$'; ls target/release; rustc --version; cargo --version; lscpu | grep 'Model name'; nproc; nproc --all; git status --short; date -Is
+mkdir -p 'results/2026-12-02-first-run'
+# Step 2
+./target/release/ros-photon-sim check '<dataset>' > 'results/2026-12-02-first-run/check.stdout' 2> 'results/2026-12-02-first-run/check.stderr'; echo $? > 'results/2026-12-02-first-run/check.exit'
+gh pr view 4 --json body -q .body
+#   the lines beginning with "|" under "## Structural table" of that body were written to a file in the
+#   session scratchpad outside the worktree, then:
+diff '<scratch>/pr4_table.txt' 'results/2026-12-02-first-run/check.stdout' && echo IDENTICAL      # printed: IDENTICAL
+# Step 3 (once)
+s=$(date +%s.%N); ./target/release/ros-photon-sim run <dataset> > results/2026-12-02-first-run/run.stdout 2> results/2026-12-02-first-run/run.stderr; e=$?; t=$(date +%s.%N); echo $e > results/2026-12-02-first-run/run.exit; echo "$s $t" | awk '{printf "%.3f s\n", $2-$1}' > results/2026-12-02-first-run/run.walltime
+# Step 4 (reviewer, once), from the worktree; output written to the reviewer's scratchpad, outside the worktree
+taskset -c 0-3 ./target/release/ros-photon-sim run <dataset> > <scratch>/run2.stdout 2> <scratch>/run2.stderr
+#   result: exit 0; run2.stderr 0 bytes; cmp with run.stdout: identical, 14955 bytes,
+#   SHA-256 4263c73677506d841bb8ee21350a8d8fba9b29d41f41c689ef5dfde3a4cdd4d8 for both

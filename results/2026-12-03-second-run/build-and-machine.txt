@@ -1,0 +1,15 @@
+Build and machine record (step 1)
+
+Worktree: <worktree>
+Branch: results/second-real-data-run (no upstream)
+HEAD before anything was written: dc04f51a20ed9fffd57748ec3640d1221e2eec6a
+git status --short before anything was written: (empty)
+CI on main at dc04f51a20ed9fffd57748ec3640d1221e2eec6a: workflow "ci", run 47244241556, conclusion success (it was in progress at the first look and was waited for)
+
+Build: cargo build --release, exit status 0, no warnings (full output in build.log)
+Binary: target/release/ros-photon-sim
+SHA-256: a86cf114419971e93d804f52e2263f78908153a6069b91356125f756bb4dba46
+rustc 1.98.0 (88d9e12ae 2026-08-18)
+cargo 1.98.0 (797e8a9bc 2026-08-05)
+CPU: 13th Gen Intel(R) Core(TM) i7-13700KF
+Cores (nproc / nproc --all): 24 / 24

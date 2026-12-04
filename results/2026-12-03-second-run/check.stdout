@@ -1,0 +1,25 @@
+| file | lines | rows read | columns | span | index steps != 1 s | zero-block s | after-block s | spike s | settle s | 300 s kept/skipped | 3600 s kept/skipped |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Fig4/4a/a_bioreactor_yeast-wt-YPD_BAL.csv | 85043 | 85043 | 2 | 85043 s | 0 | 0 | 0 | 0 | 1800 | 277/7 | 22/2 |
+| Fig4/4a/b_bioreactor_yeast-wt-YPD_BAL.csv | 71170 | 71170 | 2 | 71170 s | 0 | 0 | 0 | 0 | 1800 | 231/7 | 18/2 |
+| Fig4/4a/c_bioreactor_yeast-wt-YPD_BAL.csv | 62142 | 62142 | 2 | 62142 s | 0 | 0 | 0 | 0 | 1800 | 201/7 | 16/2 |
+| Fig4/4a/a_bioreactor_yeast-wt-YPD_probes.csv | 284 | 284 | 5 | 0.083333-23.666667 h, step 299.9988-300.0024 s | - | - | - | - | - | - | - |
+| Fig4/4a/b_bioreactor_yeast-wt-YPD_probes.csv | 238 | 238 | 5 | 0.083333-19.833333 h, step 299.9988-300.0024 s | - | - | - | - | - | - | - |
+| Fig4/4a/c_bioreactor_yeast-wt-YPD_probes.csv | 208 | 208 | 5 | 0.083333-17.333333 h, step 299.9988-300.0024 s | - | - | - | - | - | - | - |
+| Fig4/4b/a_bioreactor_yeast-wt-YPD.csv | 62142 | 62142 | 2 | 62142 s | 0 | 0 | 0 | 0 | 1800 | 201/7 | 16/2 |
+| Fig4/4b/b_bioreactor_yeast-wt-YPD_0p1mM-asorbic-acid.csv | 74199 | 74199 | 2 | 74199 s | 0 | 187 | 60 | 1 | 1800 | 240/8 | 19/2 |
+| Fig4/4b/c_bioreactor_yeast-wt-YPD_1mM-ascorbic-acid.csv | 96583 | 96583 | 2 | 96583 s | 0 | 285 | 60 | 1 | 1800 | 314/8 | 26/1 |
+| Supplementary/S2_BAL-YPD.csv | 63408 | 63408 | 2 | 63408 s | 0 | 0 | 0 | 5 | 1800 | 205/7 | 16/2 |
+| Supplementary/S3_BAL,growth_glucose-injection.xls | 133769 | 133769 | 2 | 133769 s | 0 | 0 | 0 | 0 | 0 | 446/0 | 37/1 |
+| Fig3/Fig3ab_kinetics/a_h2o_0yeast_FeSO4_addH2O2_1.csv | 2 | 2 | 600 | 600 s | 0 | - | - | - | - | - | - |
+| Fig3/Fig3ab_kinetics/b_h2o_0yeast_FeSO4_addH2O2_2.csv | 2 | 2 | 600 | 600 s | 0 | - | - | - | - | - | - |
+| Fig3/Fig3ab_kinetics/c_h2o_0yeast_FeSO4_addH2O2_3.csv | 2 | 2 | 600 | 600 s | 0 | - | - | - | - | - | - |
+| Fig3/Fig3ab_kinetics/d_h2o_yeast_1E7_FeSO4_addH2O2_1.csv | 2 | 2 | 600 | 600 s | 0 | - | - | - | - | - | - |
+| Fig3/Fig3ab_kinetics/e_h2o_yeast_1E7_FeSO4_addH2O2_2.csv | 2 | 2 | 600 | 600 s | 0 | - | - | - | - | - | - |
+| Fig3/Fig3ab_kinetics/f_h2o_yeast_1E7_FeSO4_addH2O2_3.csv | 2 | 2 | 600 | 600 s | 0 | - | - | - | - | - | - |
+| Fig3/Fig3ab_kinetics/g_h2o_yeast_1E8_FeSO4_addH2O2_1.csv | 2 | 2 | 600 | 600 s | 0 | - | - | - | - | - | - |
+| Fig3/Fig3ab_kinetics/h_h2o_yeast_1E8_FeSO4_addH2O2_2.csv | 2 | 2 | 600 | 600 s | 0 | - | - | - | - | - | - |
+| Fig3/Fig3ab_kinetics/i_h2o_yeast_1E8_FeSO4_addH2O2_3.csv | 2 | 2 | 600 | 600 s | 0 | - | - | - | - | - | - |
+| Fig3/Fig3ab_kinetics/j_h2o_yeast_1E9_FeSO4_addH2O2_1.csv | 2 | 2 | 600 | 600 s | 0 | - | - | - | - | - | - |
+| Fig3/Fig3ab_kinetics/k_h2o_yeast_1E9_FeSO4_addH2O2_2.csv | 2 | 2 | 600 | 600 s | 0 | - | - | - | - | - | - |
+| Fig3/Fig3ab_kinetics/l_h2o_yeast_1E9_FeSO4_addH2O2_3.csv | 2 | 2 | 600 | 600 s | 0 | - | - | - | - | - | - |
