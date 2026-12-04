@@ -5,6 +5,8 @@ Each directory records one run of the driver (`run`) on the dataset of [Vahalova
 - [`2026-12-02-first-run/`](2026-12-02-first-run/): the first real-data run, made on 2026-12-02 from build a9d34e3. Its README states that it was run under `docs/model-spec.md` as amended through Amendment 3. It was written before Amendments 4 to 6 existed, so it does not mention them.
 - [`2026-12-03-second-run/`](2026-12-03-second-run/): the second real-data run, made on 2026-12-03 from build dc04f51. Its README states that it was run under `docs/model-spec.md` as amended through Amendment 6. [`comparison-with-first-run.md`](2026-12-03-second-run/comparison-with-first-run.md) in that directory is the comparison of the second run with the first.
 
+The conditions of the synthetic studies behind Amendments 4 and 5 of the specification are given in [`synthetic-study-conditions.md`](synthetic-study-conditions.md).
+
 ## Dataset
 
 As given in [data/README.md](../data/README.md); the files are not in this repository.
