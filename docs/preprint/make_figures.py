@@ -68,7 +68,7 @@ def fig3():
     pts = [("primary, F−", beta(118)), ("primary, F̂", beta(22)), ("primary, F+", beta(138)),
            ("secondary, cal. b", l2(37, "b")), ("secondary, cal. c", l2(40, "c"))]
     fig, ax = plt.subplots(figsize=(6, 2.8))
-    ax.axvspan(0, 2, color="#cccccc", alpha=0.5, lw=0, label="registered range [0, 2] (T9 iv)")
+    ax.axvspan(0, 2, color="#cccccc", alpha=0.5, lw=0, label="pre-specified range [0, 2] (T9 iv)")
     for i, (lab, v) in enumerate(pts):
         ax.plot(v, i, "o", ms=8, color="#191919" if i == 1 else "#666666")
         ax.annotate(f"{v:.4f}", (v, i), textcoords="offset points", xytext=(8, -3), fontsize=7)
