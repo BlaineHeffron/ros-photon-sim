@@ -53,7 +53,7 @@ def fig2():
             if r[6] == "yes":
                 ax.annotate("earns", (xi, si), textcoords="offset points", xytext=(6, 4), fontsize=7)
     ax.set_yscale("log")
-    ax.set_ylabel("χ²_b + χ²_c of held-out runs\n(sum over the two held-out runs)")
+    ax.set_ylabel("sum of held-out χ²\n(two held-out runs)")
     ax.set_xlabel("rung")
     ax.legend(fontsize=7, frameon=False)
     fig.tight_layout()
