@@ -1,0 +1,9 @@
+arm 5 replicates 0-11: 41.9 s
+arm 5 replicates 12-23: 42.0 s
+arm 5 replicates 24-35: 39.7 s
+arm 5 replicates 36-47: 42.6 s
+arm 5 replicates 48-59: 41.6 s
+arm 5 replicates 60-71: 42.3 s
+arm 5 replicates 72-83: 39.5 s
+arm 5 replicates 84-95: 41.4 s
+arm 5 replicates 96-99: 18.1 s

@@ -1,0 +1,38 @@
+S2 scatter 0 t0 on bound bins 16 SD(F) 0.35 SD(Te) 0.51 corr -0.962
+S2 scatter 0 t0 free bins 16 SD(F) 0.72 SD(Te) 2.08 corr -0.962
+S2 scatter 0.0057 t0 on bound bins 16 SD(F) 1.56 SD(Te) 2.27 corr -0.957
+S2 scatter 0.0057 t0 free bins 16 SD(F) 3.07 SD(Te) 8.72 corr -0.959
+S2 scatter 0.01 t0 on bound bins 16 SD(F) 2.69 SD(Te) 3.91 corr -0.957
+S2 scatter 0.01 t0 free bins 16 SD(F) 5.28 SD(Te) 15.01 corr -0.958
+S2 scatter 0.02 t0 on bound bins 16 SD(F) 5.34 SD(Te) 7.78 corr -0.957
+S2 scatter 0.02 t0 free bins 16 SD(F) 10.48 SD(Te) 29.80 corr -0.958
+beta=0 (L1 truths) | O_SD 0.1 | sys 0.05 | calibration run a | SD(beta^) RMS over probes 0.266 median 0.250 10-90% 0.180-0.348 | SD if noise were as weighted 0.291 | d beta^/dF per cps -0.0001 | d beta^/dTe per h -0.0000
+beta=0 (L1 truths) | O_SD 0.1 | sys 0.05 | calibration run b | SD(beta^) RMS over probes 0.234 median 0.227 10-90% 0.162-0.296 | SD if noise were as weighted 0.253 | d beta^/dF per cps 0.0010 | d beta^/dTe per h 0.0015
+beta=0 (L1 truths) | O_SD 0.1 | sys 0.05 | calibration run c | SD(beta^) RMS over probes 0.348 median 0.322 10-90% 0.213-0.476 | SD if noise were as weighted 0.400 | d beta^/dF per cps 0.0003 | d beta^/dTe per h 0.0041
+beta=0 (L1 truths) | O_SD 0.1 | sys 0.02 | calibration run a | SD(beta^) RMS over probes 0.107 median 0.100 10-90% 0.072-0.139 | SD if noise were as weighted 0.291 | d beta^/dF per cps -0.0001 | d beta^/dTe per h -0.0000
+beta=0 (L1 truths) | O_SD 0.1 | sys 0.02 | calibration run b | SD(beta^) RMS over probes 0.094 median 0.091 10-90% 0.065-0.119 | SD if noise were as weighted 0.253 | d beta^/dF per cps 0.0010 | d beta^/dTe per h 0.0015
+beta=0 (L1 truths) | O_SD 0.1 | sys 0.02 | calibration run c | SD(beta^) RMS over probes 0.139 median 0.129 10-90% 0.085-0.190 | SD if noise were as weighted 0.400 | d beta^/dF per cps 0.0003 | d beta^/dTe per h 0.0041
+beta=0 (L1 truths) | O_SD 0.1 | sys 0.08 | calibration run a | SD(beta^) RMS over probes 0.426 median 0.400 10-90% 0.288-0.556 | SD if noise were as weighted 0.291 | d beta^/dF per cps -0.0001 | d beta^/dTe per h -0.0000
+beta=0 (L1 truths) | O_SD 0.1 | sys 0.08 | calibration run b | SD(beta^) RMS over probes 0.375 median 0.364 10-90% 0.259-0.473 | SD if noise were as weighted 0.253 | d beta^/dF per cps 0.0010 | d beta^/dTe per h 0.0015
+beta=0 (L1 truths) | O_SD 0.1 | sys 0.08 | calibration run c | SD(beta^) RMS over probes 0.557 median 0.515 10-90% 0.340-0.761 | SD if noise were as weighted 0.400 | d beta^/dF per cps 0.0003 | d beta^/dTe per h 0.0041
+beta=0 (L1 truths) | O_SD 0.03 | sys 0.05 | calibration run a | SD(beta^) RMS over probes 0.872 median 0.819 10-90% 0.601-1.146 | SD if noise were as weighted 0.939 | d beta^/dF per cps 0.0033 | d beta^/dTe per h 0.0009
+beta=0 (L1 truths) | O_SD 0.03 | sys 0.05 | calibration run b | SD(beta^) RMS over probes 0.471 median 0.471 10-90% 0.401-0.547 | SD if noise were as weighted 0.464 | d beta^/dF per cps 0.0033 | d beta^/dTe per h 0.0048
+beta=0 (L1 truths) | O_SD 0.03 | sys 0.05 | calibration run c | SD(beta^) RMS over probes 1.047 median 0.923 10-90% 0.644-1.543 | SD if noise were as weighted 1.132 | d beta^/dF per cps 0.0036 | d beta^/dTe per h 0.0397
+beta=0 (L1 truths) | O_SD 0 | sys 0.05 | calibration run a | SD(beta^) RMS over probes 1.811 median 1.811 10-90% 1.811-1.811 | SD if noise were as weighted 1.718 | d beta^/dF per cps 0.0207 | d beta^/dTe per h 0.0065
+beta=0 (L1 truths) | O_SD 0 | sys 0.05 | calibration run b | SD(beta^) RMS over probes 0.585 median 0.585 10-90% 0.585-0.585 | SD if noise were as weighted 0.553 | d beta^/dF per cps 0.0047 | d beta^/dTe per h 0.0069
+beta=0 (L1 truths) | O_SD 0 | sys 0.05 | calibration run c | SD(beta^) RMS over probes 1.619 median 1.619 10-90% 1.619-1.619 | SD if noise were as weighted 1.517 | d beta^/dF per cps 0.0096 | d beta^/dTe per h 0.1059
+beta=-0.4576 (L2 truths) | O_SD 0.1 | sys 0.05 | calibration run a | SD(beta^) RMS over probes 0.297 median 0.277 10-90% 0.189-0.388 | SD if noise were as weighted 0.331 | d beta^/dF per cps -0.0031 | d beta^/dTe per h -0.0014
+beta=-0.4576 (L2 truths) | O_SD 0.1 | sys 0.05 | calibration run b | SD(beta^) RMS over probes 0.234 median 0.226 10-90% 0.161-0.289 | SD if noise were as weighted 0.250 | d beta^/dF per cps 0.0001 | d beta^/dTe per h 0.0014
+beta=-0.4576 (L2 truths) | O_SD 0.1 | sys 0.05 | calibration run c | SD(beta^) RMS over probes 0.375 median 0.340 10-90% 0.227-0.522 | SD if noise were as weighted 0.434 | d beta^/dF per cps -0.0003 | d beta^/dTe per h 0.0012
+beta=-0.4576 (L2 truths) | O_SD 0.1 | sys 0.02 | calibration run a | SD(beta^) RMS over probes 0.119 median 0.111 10-90% 0.076-0.155 | SD if noise were as weighted 0.331 | d beta^/dF per cps -0.0031 | d beta^/dTe per h -0.0014
+beta=-0.4576 (L2 truths) | O_SD 0.1 | sys 0.02 | calibration run b | SD(beta^) RMS over probes 0.094 median 0.090 10-90% 0.065-0.116 | SD if noise were as weighted 0.250 | d beta^/dF per cps 0.0001 | d beta^/dTe per h 0.0014
+beta=-0.4576 (L2 truths) | O_SD 0.1 | sys 0.02 | calibration run c | SD(beta^) RMS over probes 0.150 median 0.136 10-90% 0.091-0.209 | SD if noise were as weighted 0.434 | d beta^/dF per cps -0.0003 | d beta^/dTe per h 0.0012
+beta=-0.4576 (L2 truths) | O_SD 0.1 | sys 0.08 | calibration run a | SD(beta^) RMS over probes 0.476 median 0.443 10-90% 0.302-0.620 | SD if noise were as weighted 0.331 | d beta^/dF per cps -0.0031 | d beta^/dTe per h -0.0014
+beta=-0.4576 (L2 truths) | O_SD 0.1 | sys 0.08 | calibration run b | SD(beta^) RMS over probes 0.374 median 0.362 10-90% 0.258-0.462 | SD if noise were as weighted 0.250 | d beta^/dF per cps 0.0001 | d beta^/dTe per h 0.0014
+beta=-0.4576 (L2 truths) | O_SD 0.1 | sys 0.08 | calibration run c | SD(beta^) RMS over probes 0.600 median 0.544 10-90% 0.363-0.835 | SD if noise were as weighted 0.434 | d beta^/dF per cps -0.0003 | d beta^/dTe per h 0.0012
+beta=-0.4576 (L2 truths) | O_SD 0.03 | sys 0.05 | calibration run a | SD(beta^) RMS over probes 0.972 median 0.882 10-90% 0.632-1.248 | SD if noise were as weighted 1.064 | d beta^/dF per cps 0.0020 | d beta^/dTe per h 0.0024
+beta=-0.4576 (L2 truths) | O_SD 0.03 | sys 0.05 | calibration run b | SD(beta^) RMS over probes 0.450 median 0.454 10-90% 0.363-0.514 | SD if noise were as weighted 0.438 | d beta^/dF per cps 0.0033 | d beta^/dTe per h 0.0065
+beta=-0.4576 (L2 truths) | O_SD 0.03 | sys 0.05 | calibration run c | SD(beta^) RMS over probes 1.123 median 1.024 10-90% 0.678-1.637 | SD if noise were as weighted 1.212 | d beta^/dF per cps 0.0041 | d beta^/dTe per h 0.0490
+beta=-0.4576 (L2 truths) | O_SD 0 | sys 0.05 | calibration run a | SD(beta^) RMS over probes 1.840 median 1.840 10-90% 1.840-1.840 | SD if noise were as weighted 1.758 | d beta^/dF per cps 0.0244 | d beta^/dTe per h 0.0209
+beta=-0.4576 (L2 truths) | O_SD 0 | sys 0.05 | calibration run b | SD(beta^) RMS over probes 0.547 median 0.547 10-90% 0.547-0.547 | SD if noise were as weighted 0.515 | d beta^/dF per cps 0.0049 | d beta^/dTe per h 0.0092
+beta=-0.4576 (L2 truths) | O_SD 0 | sys 0.05 | calibration run c | SD(beta^) RMS over probes 1.690 median 1.690 10-90% 1.690-1.690 | SD if noise were as weighted 1.591 | d beta^/dF per cps 0.0117 | d beta^/dTe per h 0.1320

@@ -1,0 +1,51 @@
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -1269,6 +1269,7 @@
+ fn main() -> Result<(), String> {
+     let args: Vec<String> = std::env::args().skip(1).collect();
+     match &args[..] {
++        [cmd, rest @ ..] if cmd == "beta" => return driver::study::main(rest),
+         [] => {}
+         [cmd, dir] if cmd == "check" => return data::check(dir),
+         [cmd, dir] if cmd == "run" => return driver::run(dir).map(|out| print!("{out}")),
+--- a/src/driver.rs
++++ b/src/driver.rs
+@@ -3176,3 +3176,6 @@
+         println!("{out}\ndataset kept in {dir}");
+     }
+ }
++
++#[path = "../study.rs"]
++pub mod study;
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -9,6 +9,14 @@
+ checksum = "f2032f911046de80f0a198e0901378627c33f59ea0ac00e363d481118bd70a53"
+ 
+ [[package]]
++name = "beta-check"
++version = "0.1.0"
++dependencies = [
++ "rand",
++ "rand_distr",
++]
++
++[[package]]
+ name = "cfg-if"
+ version = "1.0.5"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+@@ -121,14 +129,6 @@
+ ]
+ 
+ [[package]]
+-name = "ros-photon-sim"
+-version = "0.1.0"
+-dependencies = [
+- "rand",
+- "rand_distr",
+-]
+-
+-[[package]]
+ name = "syn"
+ version = "2.0.119"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
