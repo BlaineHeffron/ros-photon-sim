@@ -1,0 +1,386 @@
+# Second specification: exclusion tests on the oxygen exponent
+
+Status: specification written 2026-12-04, after both real-data runs and after two post hoc studies. It is **exploratory**. Everything in it is done on files that have been seen (Section A). It registers five exclusion tests of the oxygen exponent of the registered model, the procedure that sets their thresholds, and the one run that follows. An exclusion test can remove a candidate explanation; it cannot confirm a model. The work may end with the statement that the registered exponent is not interpretable in these files (Section 7.3). No threshold is fixed yet (Section 5). No test of this document has been computed, and no code for it exists. [docs/model-spec.md](model-spec.md) stays as it is and its verdicts stand; T9 (iv) failed and is not scored again. The registered model, and every candidate named here, is a hypothesis, not evidence. This document makes no claim about signalling, coherence or diagnostic use, and no statement that the real exponent is or is not zero.
+
+How to read this document:
+
+- "The spec" is [docs/model-spec.md](model-spec.md) as amended through Amendment 7. "The note" is [docs/model-v2-design.md](model-v2-design.md). "The record" is the second real-data run, [results/2026-12-03-second-run/](../results/2026-12-03-second-run/); line numbers refer to its `run.stdout`. Sections, equations and amendment tags of the spec are cited as "spec Section 4.3", "spec Eq. 10", "A4.7". Equations 11 to 18 and candidates (a) to (g) are the note's. Equations of this document are numbered E1 onward.
+- Claim tags such as (C71) point to rows of [evidence/claim-ledger.csv](../evidence/claim-ledger.csv). Citation keys in square brackets resolve in [references/references.bib](../references/references.bib).
+- Every assumption and every setting carries one of the five labels of the spec: established, supported, contested, speculative, unsupported. A number that this document chooses, and that no source gives, is called a **setting** and is labelled unsupported. Section 9 lists them all.
+- All times are file time, as in the spec. The published Fig. 4 uses an axis that lies about 1 h earlier (spec, "How to read").
+- The two post hoc studies are being published under `results/posthoc/` (directories `2026-12-03-beta-check` and `2026-12-04-probe-w`). They were not on main when this was written, and they are cited at that location.
+- "Not computable", and how a rule is decided when a statistic is missing, are those of the spec (A1.21, A3.2).
+
+## A. What has been seen (prior exposure)
+
+No test below is blind in the sense of the spec. This section lists what was known when the tests were written, and by whom, as far as the records show.
+
+**From the spec, Section A, before any fit.** The coordinator: per run, the range of 5-minute mean counts and the raw correlation of counts with the third probe column (0.48, 0.74, 0.43). The spec-theorist: the full text of [Vahalova2021] with the published Fig. 4, in which "pH shows a kink and pO₂ a small bump at the drop"; the first 12 and last 3 rows of every Fig. 4 file, the probe files among them. The spec-coder: the pO₂ range of each run (30–103, 13–57, 34–101), the time of the steepest 5-min drop of each run (12.92, 13.25, 13.33 h) and the reading there (91.8, 39.8, 64.7), and three collinearity figures (0.5, 0.9, 0; spec Section 4.2). In run a the readings lie between 67 and 103 before the drop (spec Section 2.2; C168).
+
+**Both run records** (2026-12-02 and 2026-12-03), published under [results/](../results/). The lines cited here are those of the second; the first was made under Amendment 3 and holds output of the same kinds (note, Section 6.1). They hold every number of the registered tests: the mean of every 1 h bin of runs a, b and c with the L1 curve beside it (lines 48–103); every fitted parameter of three ladders; β̂ in each ladder and at both ends of the band of F (C150, C151, C162); the fall of χ² from L1 to L2 on each calibration run (C153); t_d of each run (line 15); D_b, D_c, Ω_b and Ω_c of T3 (C158); and the two pH kink times of T4 (C172). Anyone who writes or reads this document can have read them.
+
+**The authors' description of the mean pO₂ curve**, as the note relays it (its Section 2.0; C71): it falls, rises from about 6–7 h, falls again from about 10 h and rises slightly at the drop. These hours are on the figure's axis.
+
+**The post hoc synthetic check** ("beta-check"; C167). Its plan gives its predictions as written at 2026-12-03T22:09:55−05:00, and its runs lasted from 22:11 on 2026-12-03 to 00:42 on 2026-12-04 (−05:00), by its report. Its heading reads "post hoc: chosen after the second run's output was seen". It used synthetic series only and opened no dataset file. Its participants (beta-coder, beta-theorist) and the authors of the note have read its report.
+
+**The post hoc probe statistics** ("probe-w"; C171), dated 2026-12-04. By its report, a program opened the three probe files of Fig. 4a once, at 2026-12-04T01:31:43−05:00, and printed three statistics per run: Ŵ (0.0204, 0.0346, 0.0289), K (−0.471, −0.361, −0.606) and σ_lin (0.194, 0.264, 0.355) for runs a, b and c, with their placements among the synthetic arms. The report states: "No pO₂ value, time, hourly mean, second difference, bin value or Jacobian column of the real series was printed, plotted or looked at." No photon file was opened. Its participants (probe-coder, probe-theorist), the authors of the note and both writers of this document have read the report.
+
+**The note**, with its candidates. Candidate (g) was written after the exponent had been seen.
+
+**The writer of this document** (x-theorist) read: the note in full; the spec (Status, Sections A, 1, 2.2 to 2.5, 3.2, 4.1 to 4.3, 4.5, 5.4, 5.5, 6, 7, 9, 10, 11, rules R1 to R4 and Amendment 7); `run.stdout` of the record in full and parts A, D, E and F of its README; `results/README.md`; of probe-w the report, the plan, the run log, `out/real.txt` and `out/summary.md`; of beta-check the report; the ledger rows cited here; and the functions of `src/` named in Section 2. The writer did not read the record of the first run, the comparison of the two runs, the code or the other outputs of either post hoc study. **The checker** (x-checker) read Sections 1, 3.0, 3.8, 3.9 and 6 to 8 of the note, the probe-w report in full, the two run records (README and `run.stdout`), the beta-check report, and `src/data.rs`, `src/driver.rs` and `src/main.rs` where they handle the probe, t_d, T3, T4 and the ladder fits. Neither opened a dataset file, ran `run` or `check`, computed a statistic or made a plot.
+
+**Not seen by any person or agent, as far as the spec and the records show:** the probe series themselves, beyond the items above; the photon files at a resolution finer than 1 h, beyond the peaks, the drop times, the T5 slopes and the ascorbate statistics (the note's list), and D_b and D_c, which are formed from 300 s means (line 13). The code has read all of these files. The record says of itself: "The search for unrecorded readings (the lists of PR #12 and PR #14 that Amendment 6 writes into the specification) cannot be shown to be exhaustive." (README, part E; C172)
+
+**What each test has against it.** The table says what was known that bears on each statistic. "Figure-level" and "seen" are the tags of spec Section 6.1.
+
+| Test | Known beforehand |
+|---|---|
+| P-A | The fall of χ² with the run's own probe on all bins: 5.0951, 1.6375, 0.0535 (C153). β̂ with the own probe on all bins (C150, C151). The bins of P-A are fewer (Section 3.1), so its values with the own probe are new; no placebo fit has been made. |
+| P-B, P-G | The whole-run β̂ and every 1 h residual of L1 (lines 48–103). The tail of run a rises after the drop (C169). The split fits have not been made. |
+| P-C | Figure-level for the mean curve (spec Section A: "a small bump at the drop"; C168). The pH kink lies 0.208 h and 0.125 h before t_d in runs b and c (line 14). Not known per run for the reading. |
+| P-D | D_b and D_c are seen (0.8722, 0.8447). D_a has not been computed; the 1 h bins of run a fall from 854.3 to 189.2 cps across the drop (lines 59–60). Ω⁺ is figure-level: the note reads the authors as calling the rise at the drop slight (its Section 3.7; C71). Ω_b and Ω_c, the largest falls, are seen. |
+
+Choices of this document that were made with this knowledge are named where they are made: the window of P-C (Section 3.4), the order of the smooth placebo (Section 3.1), the windows of P-B and P-G (Sections 3.2, 3.3).
+
+## 1. The question, and the candidates
+
+The registered rung L2 multiplies the cell source by o_r^β (spec Eq. 2). In the record β̂ is negative in all three ladders and at both ends of the band of F, its size moves sixfold with F, and T9 (iv) failed (C150, C151, C162). The note names seven candidate explanations and labels each for this culture (note, Sections 2 and 3.8). They are used here under the note's letters and with the note's labels:
+
+| Candidate | Label for this culture (note, Section 3.8) |
+|---|---|
+| (a) the reading is an effect of the cells' oxygen uptake; emission follows uptake | supported for the reading; speculative for the emission |
+| (b) a respiratory source after the shift | speculative |
+| (c) optics | speculative |
+| (d) probe offset, gain, drift | unsupported |
+| (e) emitter mix at the shift | speculative |
+| (f) misfit only, no oxygen effect | supported (the null) |
+| (g) oxygen quenches the emitter | speculative; post hoc |
+
+By Eq. 14 of the note, a negative exponent on the level and a positive coupling to uptake are one equation at first order in the deficit. No test here separates (a-i) from (g) in that respect, and none can show that oxygen acts on emission. "The dataset has no oxygen manipulation." (spec Section 6.2)
+
+## 2. What is reused from the spec and the code
+
+Nothing in this section is new. Each item names the rule of the spec and the function of `src/` that implements it. Where this document says "as registered", it means these.
+
+| # | Item | Rule | Function |
+|---|---|---|---|
+| R-1 | Files and columns: photon files of runs a, b, c (column 2); probe files (column 1 time in h, column 3 the reading p); S2. Checksums of [data/README.md](../data/README.md). | spec Section 1.1 | `data::load`, `data::col` |
+| R-2 | Exclusions, 1 h bins and 300 s windows aligned to the file start, the 80 % rule. The kept 1 h bins are i = 1 … H_r with H = 22, 18, 16; bin i covers i h to (i + 1) h. | spec Sections 4.3, 5.4 | `data::mask`, `data::grid`, `driver::Rec` |
+| R-3 | The S2 calibration: F̂, T̂_e, t̂₀ and s, with its convergence standard. | spec Section 4.3 (A1.12, A5.2, A5.3) | `driver::calibrate_s2` |
+| R-4 | The reading relative to its reference, o_r(t): linear interpolation between samples, divided by the mean of the raw samples with 1 h ≤ t ≤ 2 h. A time outside the span of the probe file is an error. | spec Section 2.3 (A1.6, A2.4) | `data::oxygen`, `data::on_grid` |
+| R-5 | The model, spec Eqs. 1 to 3, and its value in a bin, spec Eq. 10: the mean over the surviving seconds, each with the o of that second. Exact values throughout; no approximate search on a real file. | spec Sections 2.3, 5.5 | `bins` |
+| R-6 | χ² with var_i = C̄_i/Δ_i + (s·C̄_i)². | spec Section 4.3 | `chi2`, `resid` |
+| R-7 | The search of a fit of the ladders: fixed starts, nested starts, one simplex run and the polish from each start, the pick, the domain with κ ≥ 10⁻³, the certificate at κ = 10⁶, and the convergence standard. A statistic formed from a fit that is not converged is not computable. | spec Section 9, item 4, and Section 4.3 (A1.13, A3.24, A4.2, A4.3, A4.5, A4.6, A4.7, A5.4, A5.5) | `calibrate`, `held_out`, `fit`, `polish`, `Fit::converged` |
+| R-8 | t_d,r, the edge between the two neighbouring kept 300 s windows with the most negative difference, both centres after 6 h. | spec Section 6.1 (A1.23) | `Rec::t_d` |
+| R-9 | D_r = 1 − [ȳ_r(t_d + 0.5 h) − F̂] / [ȳ_r(t_d − 0.25 h) − F̂], each ȳ the mean over the 300 s centred on the named time. | spec Section 6.2, T3 | in `driver::t3` |
+| R-10 | Probe samples in an interval: the raw samples whose time lies inside it or within 10⁻⁵ h of an end. | spec Section 4.5 (A1.23) | `driver::samples` |
+| R-11 | The 15-min running mean of a probe column at sample k, m_k = (x_(k−1) + x_k + x_(k+1))/3, and its slope s_k = (m_(k+3) − m_(k−3)) / 0.5 h. | spec Section 4.5 (A1.23, A3.5), there for pH | in `driver::t_ph` |
+| R-12 | The band of F: F− and F+ from the fractional RMS of the S2 fit. | spec Section 4.3 (A5.8) | `driver::f_band` |
+| R-13 | A statistic that is not computable, and the three-valued rule for "all", "at least k of n" and the like. | spec Section 4.5 (A1.21, A3.2) | `is`, `all`, `least` |
+
+Three conventions are added. The **middle value** of three numbers is the second of them in ascending order. A **calibration fit on a set of bins** is the calibration fit of R-7 on a series that holds only those bins of the run; its fixed starts are formed from those bins as A1.13 forms them. No listed end (A5.7) is formed anywhere in this document. The assumption that the probe clock shares its zero with the photon file is carried over as it stands (unsupported; A1.3); an offset would enter P-C one for one and would shift the regressors of P-A, P-B and P-G.
+
+**The base fits.** They are the fits of the primary ladder as registered: L0 and L1 calibrated on run a, with their held-out fits on runs b and c, all at F̂. From the L1 step come the frozen shape (μ̂₀, κ̂, ĉ_μ), which is the shape the ladder passes to its held-out fits, and, for each run r, Â_r, Ĝ_r and t̂_½,r: from the calibration fit for run a and from the held-out fits for runs b and c. In the record these are line 33.
+
+## 3. The tests
+
+Each test gives the statistic, what each candidate predicts, the rule, and the statement that an outcome leads to. A rule fires when its statistic Z exceeds a cut c. The cuts are not in this document yet; Section 5 says how they are set. All fits are made at F̂.
+
+### 3.1 P-A: a placebo in place of the run's own reading
+
+**Regressors.** For run r, rung L2 is fitted four times, with four series in the place of o_r:
+
+- **own:** o_r(t), as registered (R-4).
+- **donor r′**, for each of the two other runs r′: the registered relative reading of run r′, read on its own clock at the time that lies as far from its drop as t lies from the drop of run r,
+
+```
+X_(r←r′)(t) = o_r′( t + t_d,r′ − t_d,r )                                           (E1)
+```
+
+  The reference of o_r′ is that of run r′ on its own clock (R-4). A reference only rescales G_r (spec Section 2.3) and changes neither χ² nor β̂.
+- **cubic:** a smooth curve with the low-order shape of the run's own reading. Let q_r(t) be the polynomial of degree 3 in t that fits ln p_r(t_k) by unweighted least squares over the raw samples of run r with 1 h ≤ t_k ≤ T_r (R-10), where T_r is the end of the last bin of the set B_r below. Then
+
+```
+X_(r,cub)(t) = exp[ q_r(t) − q̄_r ] ,     q̄_r = mean of q_r(t_k) over the samples with 1 h ≤ t_k ≤ 2 h      (E2)
+```
+
+  The least-squares polynomial is unique; two implementations agree on ln X_(r,cub) at every second to 10⁻⁹. If a sample of the fit has p ≤ 0, the cubic is not computable. The cubic is formed by the program inside the one run of Section 7, as every other statistic is. It needs no look at the probe files before that run.
+
+**Bins.** A donor's probe file can end before the photon file of run r does, and R-4 does not extrapolate. B_r is the set of kept 1 h bins of run r in which, for both donors, the time t_j + t_d,r′ − t_d,r of every surviving second j lies between the first and the last sample time of the donor's probe file. All fits of P-A on run r use the bins of B_r and no others. With the spans of spec Section A and the t_d of the record, B_a is bins 1 to 15, and B_b and B_c are bins 1 to 16; so T_a = 16 h and T_b = T_c = 17 h. The rule governs, not these numbers.
+
+**Fits.** On the bins of B_r, each run being its own calibration run: the calibration fit of L0; that of L1, nested from L0; and four calibration fits of L2, one for each regressor, each nested from the L1 fit with β = 0 (R-7). No held-out fit is made. L0 and L1 do not contain the reading and are fitted once per run.
+
+**Statistics.** χ²_r(X) is the χ² of the L2 fit of run r with regressor X, and β̂_r(X) its exponent.
+
+```
+A_r(X) = χ²_r(X) − χ²_r(own)          for each of the three placebos X                     (E3)
+A_r    = the smallest of the three A_r(X)
+S_A    = A_a + A_b + A_c
+```
+
+A_r is the advantage of the own reading over the best placebo, as a difference of χ² on the same bins. Also reported, and deciding nothing: χ²_r(L1), every χ²_r(X) and β̂_r(X), and every A_r(X).
+
+**What the candidates predict** (note, Sections 3.6, 3.8, 3.9, 6.2). (f), (c), (d) as a drift, and (e): no advantage. (a), (b): nearly none, as far as the slow course is shared between runs. (g): the own reading does better where the runs differ. In the note's words: "A clear advantage of the own probe counts against (f); no advantage decides nothing."
+
+**Rule A1.** Z = S_A. If Z > c_A, candidate (f) is removed as a sufficient explanation, and with it (c), (d) as a drift, and (e) as origins of the exponent.
+
+**Statements.** A1 fires: "On the bins of P-A the run's own reading lowers χ² of rung L2 by more than every placebo. A misfit absorbed by any slow curve does not account for the registered exponent. This does not show that oxygen acts on emission, and it gives no sign: by Eq. 14 of the note a negative exponent on the level and a positive coupling to uptake are one equation." A1 does not fire: "The run's own reading does no better than a placebo. No candidate is removed. In these files the registered exponent cannot be told from the effect of a slow course that the runs share, or that a cubic in time has."
+
+**Limits known now.** Section A gives the fall of χ² with the own reading on all bins; in run c it is 0.0535, and A_c cannot exceed the fall on the bins of B_c. The alignment at t_d treats the time since the drop as the clock of the latent state (speculative). The order 3 is a setting: it is the lowest order that can fall, rise and fall again, which are the turns the authors describe before the drop (C71), and it has no feature at t_d. Alternatives not taken: order 2 or 5; a spline, which needs knots; a curve not fitted to the reading, which would have no claim to its shape. Alternative not taken for the bins: all bins of run r for the own reading and the cubic, under which the four fits of a run would not share their bins.
+
+### 3.2 P-B: the exponent before and after the drop
+
+**The window fit.** It is used by P-B and P-G. On run r and a set S of its kept 1 h bins, the model is spec Eqs. 1 to 3 with the run's own o_r. Frozen: μ̂₀, κ̂, ĉ_μ, Â_r and t̂_½,r of the base fits, and F̂, T̂_e, t̂₀, s. Free: β, with no bound, and G ≥ 0. The objective is χ² (R-6) on the bins of S. The search is that of a fit of the ladders (R-7) in the two coordinates β and G, with the polish settings the spec gives those coordinates, from three fixed starts in this order: (β, G) = (0.5, Ĝ_r), (0, Ĝ_r), (−0.5, Ĝ_r). There is no nested start. κ is frozen, so the certificate fit of A5.5 does not arise. The fit is converged under A4.7 with its three ends. The second start is the base point, so the reported χ² cannot exceed that of the base fit on S; a breach is a fault of the program and stops the run, as in A4.3.
+
+G is free so that the level of the window is taken up by G and β rests on how emission and reading move together inside the window. With G frozen, β would also carry the level, through the distance of the reading from its 1–2 h reference, and after the drop that trades against 1 − c_μ and F (spec Section 7). Â_r and t̂_½,r are frozen because the bins after the drop do not constrain them. Alternatives not taken: A_r and t_½,r free, as in a held-out fit; one fit over both windows with two exponents and one G.
+
+**Windows.** Before the drop: the bins i with (i + 1) h ≤ t_d,r − 0.25 h. After the drop: the bins i with i h ≥ t_d,r + 0.5 h. The two offsets are those of D_r (R-9). The bin that holds t_d, and any bin that neither condition admits, is in neither window. With the t_d of the record the windows are bins 1–11 and 14–22 in run a, 1–12 and 14–18 in run b, 1–12 and 14–16 in run c.
+
+**Statistics.** β̂_pre,r and β̂_post,r, the exponents of the two window fits of run r, and d_r = β̂_post,r − β̂_pre,r, for r = a, b, c. Also reported: Ĝ and χ² of every window fit.
+
+**What the candidates predict** (note, Sections 3.2, 3.8, 6.2). (b): zero before, negative after. (a-i), (g): negative in both, and equal within error. (f): no constraint; a change of sign counts for (f).
+
+**Rule B1.** Z is the middle value of −β̂_pre,r over the three runs; it exceeds c exactly when β̂_pre,r < −c in at least two runs. If Z > c_B1, (b) is removed as the origin of the registered exponent.
+
+**Rule B2.** Z is the middle value of |d_r|. If Z > c_B2, a single exponent for the whole run is removed, and with it (a-i) and (g) in the form the note gives them.
+
+**Statements.** B1 fires: "The exponent is negative on the bins before the drop in at least two runs. A respiratory source after the shift does not account for the registered exponent." B2 fires: "The exponents before and after the drop differ in at least two runs. One elasticity for the whole run, which (a-i) and (g) require, does not describe these files." Neither fires: no candidate is removed. The signs of the six exponents are reported; they decide nothing.
+
+**Limits known now.** The window after the drop has 9, 5 and 3 bins, with two free parameters. The base shape comes from run a alone, as in the primary ladder.
+
+### 3.3 P-G: the exponent on the first ten hours
+
+**Window.** The bins i with (i + 1) h ≤ 10 h: bins 1 to 9 in every run. Ten hours of file time are about nine on the axis of the published figure, so the window ends about an hour before the fall that the authors put at about 10 h on their axis and attribute to respiration (C71).
+
+**Statistic.** β̂_early,r, the exponent of the window fit of Section 3.2 on that window, for r = a, b, c.
+
+**What the candidates predict** (note, Sections 3.9, 6.2). (g), or any direct action of the level: the same exponent as later. (a), (b): zero, if the reading moves there for reasons other than the cells. (f): no constraint. That the early course is not caused by the cells is the authors' supposition (C71; speculative).
+
+**Rule G1.** Z is the middle value of β̂_early,r. If Z > c_G1, a direct action of the level with the recorded exponent is removed. c_G1 may be negative.
+
+**Rule G2.** Z is the middle value of −β̂_early,r. If Z > c_G2, (a) and (b) are removed as the sole origin of the registered exponent.
+
+**Statements.** G1 fires: "On the first ten hours the exponent is not as negative as a direct action of the level with the recorded exponent requires, in at least two runs." G2 fires: "On the first ten hours the exponent is negative in at least two runs. If the reading moves there for reasons other than the cells, as the authors suppose, (a) and (b) do not account for it." Both may fire; then neither a direct action of the recorded size nor (a) and (b) alone describe the first ten hours.
+
+**Limits known now.** "P-G is weak by construction: the emission is low in the first ten hours and the transient and the floor are large there." (note, Section 6.2) The residuals of L1 in these bins are seen.
+
+### 3.4 P-C: when the reading rises, against t_d
+
+**Statistic.** With R-11 applied to the reading (column 3), t_up,r is the time of the sample with the largest slope s_k, among the samples k of run r whose time lies in [t_d,r − 1 h, t_d,r + 1 h] (R-10) and for which samples k − 4 to k + 4 all exist. Of equal slopes the earliest counts. If no slope is positive the largest is still taken. δ_r = t_up,r − t_d,r, in hours. t_d is an edge of the 300 s grid and falls on a sample time, so δ_r is a whole number of 5-min steps up to the rounding of the probe times.
+
+t_up is the steepest rise of the smoothed reading, not the first moment at which it turns. If the reading follows uptake (Eq. 13 of the note) and uptake stops with growth, its steepest rise lies at the steepest fall of the counts, later by τ_O. τ_O is not known for this vessel (speculative; note, Section 3.0) and no value of it enters the statistic or the rule: the cut is set over arms that bracket it (Section 6.2).
+
+**What the candidates predict** (note, Sections 3.1, 3.9, 6.2). (a-ii), and (b) through Eq. 15: after t_d by about τ_O, within 0.25 h + τ_O. (d) as a drift: no feature at t_d. (f): no fixed order.
+
+**Rule C1.** Z is the middle value of |δ_r|. If Z > c_C, the reading has no rise tied to the drop in at least two runs, and (a-ii) is removed as the description of the reading at the shift, with (b) as far as it rests on Eq. 15.
+
+**Rule C2.** If |δ_r| ≤ c_C in all three runs, (d) as a drift alone is removed as the description of the slow course of the reading. C2 takes its cut from C1.
+
+**Statements.** C1 fires: "The steepest rise of the reading within 1 h of the drop is not tied to t_d in at least two runs. The reading at the shift is not described as an effect of uptake that stops with growth." C2 fires: "The steepest rise of the reading within 1 h of the drop lies within c_C of t_d in all three runs. A drift unrelated to the cells does not describe the slow course of the reading alone." The signed δ_r are reported; whether the rise comes before or after t_d decides nothing.
+
+**Limits known now.** The window is ±1 h, not the ±2 h of T4. It was chosen with the authors' description in mind (C71): on file time the reading rises until about 11 h, and a window from t_d − 2 h could take that rise for the one at the drop. The absolute value drops the note's "never before": t_d is the steepest fall of the counts, not its start, and the pH kink of T4 lies before t_d in both runs (line 14). Alternative not taken: the largest increase of the slope, which is the pattern of t_pH in T4. It marks the start of the rise, which under (a-ii) comes before t_d by part of the duration of the drop, and no rule here fixes that duration.
+
+### 3.5 P-D: the rise of the reading at the drop, against the size of the drop
+
+**Statistics.** D_r as registered (R-9), now for r = a, b, c. Ω⁺_r is the largest value of p(t₂)/p(t₁) − 1 over all pairs of samples t₁ < t₂ of run r in [t_d,r − 0.25 h, t_d,r + 0.5 h] (R-10), or 0 if none is positive; with fewer than two samples in the interval, or a p(t₁) of zero, it is not computable. It is Ω_r of T3 with the rise in place of the fall.
+
+```
+T_D,r = D_r − Ω⁺_r / (1 + Ω⁺_r)                                                  (E4)
+```
+
+**What the candidates predict.** With no growth coupling, a density that does not fall, and a local exponent of the level no lower than −1, which is what f_q < 1 gives in Eq. 2g of the note, a rise of the reading by the fraction Ω⁺ allows a fall of net emission of at most D ≤ Ω⁺/(1 + Ω⁺) (note, Section 3.7). So (g) as the cause of the drop needs T_D,r ≤ 0. The other candidates do not constrain it.
+
+**Rule D1.** Z is the smallest of the three T_D,r. If Z > c_D, (g) is removed as the cause of the drop.
+
+**Statement.** D1 fires: "In all three runs the drop of net emission exceeds what a quench by oxygen allows for the rise of the reading at the drop, with the probe zero as the spec assumes it. Quenching can only modulate a signal whose drop has another cause."
+
+**Limits known now.** "Ω assumes the probe zero is right; in run b (reading 13–57) an offset of a few units changes Ω materially." (spec Section 6.2, T3) The same holds for Ω⁺. The interval of Ω⁺ is 150 s shorter at each end than the two windows of D_r (A2.11). D_b and D_c are seen, and the outcome is expected: the note expects the bound "to fail by a wide margin".
+
+### 3.6 P-E and P-F are not in this specification
+
+P-E predicts the reading after the drop from the photon tail through Eqs. 2b, 15 and 16 of the note. It needs τ_ρ, χ and Γ_r to be fitted. That is rung V2 of the note's second model, not a test of the registered exponent. It is left to the specification of that model.
+
+P-F compares the rise of the reading at the shift with the deficit just before it. It is left out for three reasons. It needs the saturation reading p*_r, which no file gives, so a failure could not be assigned: to (a-ii), to the rule for p*_r, to a change of k_La at the shift (C188) or to the probe zero. It tests the output equation of a model that this document does not register. And computing it would spend the blind tag on the size of the step, which the two-output design of the note (its Section 7.1) has to predict. P-C already spends the tag on its timing; that is accepted because P-C needs no constant of Eq. 15.
+
+## 4. The owner's defaults
+
+Decided by the repository owner on 2026-12-04 and written in as decided:
+
+1. **No second look at the real probe files before the cuts are fixed.** The slow course of the reading is generated from the oxygen balance and bracketed (Section 6); it is not measured.
+2. **The saturation reading, where a test needs it, is fixed by rule and not fitted.** The rule is the note's: p*_r is the largest reading of the run, which assumes that uptake is negligible at some time (unsupported). No test of this document uses p*_r. The default binds any amendment that adds one.
+3. **pH is not used in this specification.** No statistic reads column 2 of a probe file.
+
+## 5. Thresholds
+
+No cut of Section 3 is chosen here by judgement. This section fixes the procedure. The cuts are produced by the synthetic study of Section 6 and enter this document by a dated amendment.
+
+**Error rates.** An **arm** is one setting of the generator (Section 6). For a rule, a **null arm** is an arm in whose generating truth the candidate that the rule removes is true; a **designated alternative arm** is an arm in which it is false in the way the test is meant to detect. Each arm has N = 300 replicates. A replicate **fires** at a cut c if the event of the rule is true at c under A3.2; a replicate in which that is false or undetermined does not fire.
+
+- The **false-positive rate** of a rule in a null arm is the fraction of its replicates that fire. Limit: **0.05** in every null arm.
+- The **false-negative rate** of a rule in a designated alternative arm is the fraction of its replicates that do not fire. Limit: **0.20** in every designated alternative arm.
+
+**The cut.** For each rule but C2, c is the smallest value at which at most 15 of the 300 replicates fire in every null arm. Where every Z is computable, this is the largest, over the null arms, of the sixteenth-largest Z of the arm. C2 takes c_C.
+
+**Demotion.** A rule is demoted to "reported, decides nothing" if at its cut the false-negative rate exceeds 0.20 in any designated alternative arm; or the false-positive rate exceeds 0.05 in any null arm, which can happen to C2 alone; or no admissible arm (Section 6.3) remains among its null arms, or among its designated alternative arms. A demoted rule is still computed in the run of Section 7 and its statistics are printed. It removes no candidate and yields no statement. No allowance is made for sampling error: at N = 300 the standard error of a rate of 0.05 is 0.013 and that of 0.20 is 0.023, and the rates are applied as observed.
+
+**Arms of each rule.** U, D and M are the kinds of slow course of Section 6.2; 0 and β are the two true values of the exponent; Q is the arm of Section 6.4.
+
+| Rule | Removes | Null arms | Designated alternative arms |
+|---|---|---|---|
+| A1 | (f) as sufficient | U0, D0, M0 | Dβ |
+| B1 | (b) as the origin | U0, D0, M0 | Uβ, Dβ, Mβ |
+| B2 | one exponent for the whole run | Uβ, Dβ, Mβ, D0 | U0 |
+| G1 | direct action at the recorded size | Uβ, Dβ, Mβ | U0, D0, M0 |
+| G2 | (a) and (b) as sole origin | U0, D0, M0 | Uβ, Dβ, Mβ |
+| C1 | (a-ii) at the shift | U0, Uβ, M0, Mβ | D0, Dβ |
+| C2 | (d) as a drift alone | D0, Dβ | U0, Uβ |
+| D1 | (g) as the cause of the drop | Q | U0, Uβ, D0, Dβ, M0, Mβ |
+
+The rates of every rule are reported in every arm, also in arms that are neither null nor designated for it. In every arm the exponent has one true value for the whole run. U0 is the designated alternative of B2 because it is the generator's form of candidate (b): after the drop the emission follows respiration (Section 6.1) and the reading follows uptake, with no action of the level. D0 is a null arm of B2 because there the exponent is 0 throughout and the reading is unrelated to the cells. A1 has only Dβ as its designated alternative because, where the slow course is shared between runs, a donor's reading is nearly as good a regressor as the run's own, whatever acts on the emission (note, Section 3.9).
+
+**Order, and what is fixed when.**
+
+1. This document is merged.
+2. The plan of the synthetic study is written and committed before any run of the study. It holds the generator in full, every arm with its settings and their labels, the seeds, the commands, the tabulation, and a prediction for every cut and every rate.
+3. The study is run. Its report gives every cut, every rate, every demotion, and the predictions beside the outcomes.
+4. The cuts and the demotions enter Section 10 of this document by a dated amendment. **Until that amendment is merged, no real file is read in a new way**: no program that computes a statistic of Section 3 is run on a file of the dataset, and no summary of a probe file is formed.
+5. The code is merged, with a recovery check on synthetic series. It is not run on a file of the dataset before step 6.
+6. The one run of Section 7.
+
+If the study shows that a definition of Section 3 cannot be computed as written, the definition is changed by an amendment under the rules of Section 10, before step 4, and the study is repeated for that test.
+
+## 6. The synthetic generator
+
+The generator of the repository (`record` in `src/main.rs`) is not used as it stands. Under it the model is exactly true, and its probe is "a smooth part that returns to 1, times an hourly fluctuation", which by the probe-w report "does not describe the real probe" (C171). The study's generator must meet the requirements below (note, Section 6.4, item 3). What they leave open, the plan fixes before any run.
+
+### 6.1 Photon series
+
+- Made as a file is recorded and read as a file is read (spec Section 4.3, A2.10): 1 s rows of the real lengths (85,043, 71,170 and 62,142 rows), Poisson counts, a systematic ε per 1 h bin with SD 0.05 and neighbour correlation e⁻¹, then the registered exclusions and binning.
+- **Base truth:** the L1 row of the primary ladder of the record (line 33) for the shape and the nuisances, and line 5 for F, T_e and t₀, as the beta-check study took them. These are fitted values of the same runs; the study is post hoc and says so.
+- **Exponent:** β = 0 in the arms marked 0, and β = −0.4576264673839577, the recorded value, in the arms marked β, acting through spec Eq. 2 on the synthetic reading of the same replicate.
+- **S2** is generated and calibrated again in every replicate, with a systematic of SD 0.0057, the recorded fractional RMS (line 5), as the beta-check study did (a choice of that study; unsupported).
+- **Floor.** The floor of the three cell runs of a replicate is the true floor of its S2 plus one draw b from a normal distribution with SD 21 cps, drawn again while the floor would be negative. 21 cps is the SD of the row of the band of F that the record took (A5.8; line 107). That the error of the floor has this distribution is unsupported. Without it the generator does not reproduce how β̂ moved with F (C167).
+- **Structured misfit.** The generating truth departs from the registered model in the three ways the note reads from the record (its Section 3.6): a sharpness per run (κ_r), a transient shape per run (T_e,r), and a level after the drop that is not flat (Eqs. 2b and 16 of the note, with a finite τ_ρ). All three are present in every arm, at sizes that the plan fixes. **Check:** in every arm, the median over the replicates of each of the three χ² of the L1 step of the primary ladder (calibration on run a, held out on runs b and c) lies within a factor 2 of its recorded value: 31.9972, 27.5163 and 103.6423 (line 33). An arm that fails is not used. The factor 2 is a setting. Arm Q (Section 6.4) is exempt from this check.
+
+### 6.2 The reading
+
+- **From the oxygen balance.** The reading is made from the latent state of the same replicate through Eq. 15 of the note, sampled as a real probe file is (one sample every 300 s from 300 s; 284, 238 and 208 samples). It is not a dip that returns to 1.
+- **Three kinds of slow course**, each with β at 0 and at the recorded value:
+  - **U:** the slow course is caused by uptake, through Eq. 15 alone.
+  - **D:** the slow course is a drift unrelated to the cells: drawn independently of the latent state, per run and replicate, with no feature at t_d.
+  - **M:** a mixture of the two, in proportions the plan fixes.
+- **The first ten hours.** In every arm the reading also has an early course of the kind the authors describe, a fall and then a rise, that is not made from the latent state (C71: established as their description; its cause is speculative). The kinds U, D and M differ in the course after it.
+- **Bracket.** The constants of Eq. 15 (Γ_r, χ, τ_ρ, τ_O, p*_r), the size and time scale of the drift, the size of the early course, the hour-scale fluctuation and the noise of a single 5-min sample are unsupported for this vessel (C70, C145, C189). The plan gives each a finite list of settings and its label. The sample noise is bracketed from 0 upward: no statistic that has been formed from the real probes measures the noise of a single sample, and P-C and P-D depend on it. The arms of a kind are its settings. A cut is taken over all admissible null arms (Section 5), so it holds for the least favourable admissible setting.
+
+### 6.3 Admissibility of a synthetic probe
+
+An arm is used only if the real probes are not unusual among its probes in the three statistics of the probe-w report, in all three runs at once. Ŵ, K and σ_lin are computed on the synthetic probe of each run exactly as Appendix B defines them, in each of the 300 replicates of the arm. **Near** means: the measured value m of Appendix B lies inside the central 90 % of the arm's values. The arm is **admissible** if, for each of the three statistics T and each run r = a, b, c,
+
+```
+at least 15 of the 300 replicates have T_r ≤ m_T,r   and   at least 15 have T_r ≥ m_T,r            (E5)
+```
+
+All nine conditions must hold. A replicate in which the statistic is not computable counts on neither side. The 90 % is a setting (unsupported); it is the range in which the probe-w report gives the scatter of its statistics. Alternative not taken: a fixed tolerance on the arm's median. A measured value is one draw, and a fixed tolerance narrower than the scatter of the statistic would reject the generating process of the real probe itself. The admissibility of every setting on the plan's list is computed from probes alone, with no photon fit, and the tests are run in the admissible arms. A setting added afterwards is a dated change to the plan, with its reason, made before the tests are run in it. If a kind has no admissible arm, the report says so, and Section 5 demotes the rules that are left without a null arm or without a designated alternative arm.
+
+### 6.4 Arm Q, for P-D alone
+
+The cell source has no growth coupling and the quench is at its upper end: spec Eq. 2 with c_μ = 0 and β = −1, the reading of kind U, and everything else as in Section 6.1. Under it the bound of Section 3.5 is met with equality once the density is flat. It is the null arm of D1 and enters no other rule.
+
+## 7. The run on the real files
+
+### 7.1 What is run
+
+One run of the five tests on the existing files, after the amendment of Section 5, step 4, from a build of main whose commit is recorded. It is made once. It is recorded and published as the two runs were (`results/README.md`): standard output, standard error, exit status and wall time verbatim, the commands, the build and machine record, and a README, with absolute local paths replaced by placeholders and nothing else changed.
+
+Before any statistic of Section 3 is formed, the program forms the S2 calibration, t_d of the three runs and the base fits, and compares them with the record: line 5 for F, T_e and t₀; line 15 for the three t_d; line 33 for the shape, the three χ² and the nine nuisances, each to the digits the record prints. If one differs, or the S2 fit or a base fit is not converged, the program stops and writes no statistic of Section 3.
+
+### 7.2 What the record must contain
+
+- The build commit; this document with the amendments in force; the SHA-256 of every file read, against [data/README.md](../data/README.md).
+- The comparison of Section 7.1.
+- For every fit: its bins, its point, its χ², the start reported, the number of ends within 10⁻⁶, P and the mark, as A4.8 lists them.
+- For every test: each statistic of Section 3 in full precision, including those that decide nothing; B_r and the windows as bin lists; t_up,r and t_d,r.
+- For every rule: its cut, whether it is demoted, its Z, and its outcome: fired, not fired, or not computable with the reason.
+- Every statistic that depends on F, formed again at F− and at F+ (R-12), with a flag where the outcome of a rule would differ from that at F̂. A flag is not an outcome and changes none.
+- The statements of Section 7.3, word for word.
+- A list of everything about the probe files that the program printed. It prints no reading, no sample time other than t_up,r, and no series.
+
+**No fitted value from this run is reported as a finding.** The exponents of P-A, P-B and P-G are statistics of tests. None is an estimate of an effect of oxygen, and none is quoted as one in the record, in a README or elsewhere.
+
+### 7.3 Which outcome leads to which statement
+
+- A rule that fires yields its statement of Section 3, and the candidate it names is dropped from the list of Section 1 in the form the rule names.
+- A rule that does not fire, is demoted or is not computable removes nothing. Its line in the record says which of the three it was.
+- If A1 does not fire, is demoted or is not computable, the record carries this sentence: "The oxygen exponent of the registered model is not interpretable in these files: nothing computed here separates it from the regression of a structured misfit on a slow course of the reading."
+- If A1 fires, that sentence is not written, and the statement of A1 stands in its place, with its own limits.
+- No outcome yields a statement that a candidate is the explanation, that oxygen acts on the emission, or that the real exponent is or is not zero.
+
+## 8. What this specification does not claim
+
+- It reports no fit, no estimate and no result. No statistic of Section 3 has been computed.
+- It does not claim that any candidate of Section 1 is the explanation of the recorded exponent. Removing a candidate does not establish another.
+- It does not claim that oxygen acts on the emission of these cultures, with either sign, or that it does not. It makes no statement that the real exponent is or is not zero.
+- It does not claim that a cut set by the synthetic study gives a significance level on the real files. The rates are frequencies under a generator that is itself a hypothesis, with three real runs.
+- It does not claim that the synthetic reading is the real one. An admissible arm matches three statistics; the slow course of the real reading has not been looked at.
+- It changes no verdict of the spec, and scores no registered test again.
+- Candidate (g) was written after the exponent was seen. Nothing here supports it.
+- It makes no claim about absolute photon yields, emitter identity or spectra, and none about signalling, coherence or diagnostic use.
+
+## 9. Assumptions and settings, with their labels
+
+| Item | Value | Label | Source or reason |
+|---|---|---|---|
+| The probe clock shares its zero with the photon file | – | unsupported | spec, "How to read" (A1.3) |
+| The probe zero is correct | z_r = 0 | unsupported | spec Section 2.3; (C70) |
+| The time since the drop is the clock of the latent state (P-A, E1) | – | speculative | note, Section 3.9 |
+| The early course of the reading is not caused by the cells (P-G) | – | speculative | the authors' supposition (C71) |
+| The reading follows uptake within τ_O (P-C) | – | supported for the balance (C137); τ_O speculative for this vessel | note, Sections 2.1, 3.0 |
+| Bound of P-D | D ≤ Ω⁺/(1 + Ω⁺) | follows from Eq. 2g of the note with f_q < 1; the quench itself is speculative | note, Section 3.7 |
+| Order of the smooth placebo | 3 | setting, unsupported | Section 3.1 |
+| Offsets of the windows of P-B | −0.25 h, +0.5 h | setting, unsupported | those of D_r in T3 |
+| End of the window of P-G | 10 h | setting, unsupported | note, Section 6.2; (C71) |
+| Window of P-C | ±1 h | setting, unsupported | Section 3.4 |
+| Smoothing of P-C | 15-min mean, slope over ±15 min | setting, unsupported | that of T4 (A1.23) |
+| Starts of the window fit | β = 0.5, 0, −0.5 at Ĝ_r | setting of the search, not an estimate | 0.5 is the registered shape start (A1.13) |
+| Limits of the error rates | 0.05 and 0.20 | setting, unsupported: conventional values | Section 5 |
+| Replicates per arm | 300 | setting, unsupported | as arms 1 and 2 of the beta-check study |
+| "Near" | inside the central 90 % of the arm | setting, unsupported | Section 6.3; the 5 % to 95 % range of the probe-w report |
+| Size check of the misfit | factor 2 | setting, unsupported | Section 6.1 |
+| SD of the floor error in the generator | 21 cps | the value is registered (A5.8); its use as an error distribution is unsupported | Section 6.1 |
+| "Away" value of the exponent | −0.4576264673839577 | the recorded value (C150); not an estimate of an effect | Section 6.1 |
+| Saturation reading | largest reading of the run | unsupported; used by no test | Section 4 |
+
+## 10. Amendment log
+
+Empty. No amendment has been made.
+
+The rules of the spec for choosing a reading (Section 12, Amendment 1) are adopted. They are quoted as written there:
+
+- "R1. Where the text of the specification settles the point, the text stands. A number that the text relays as a description does not override a rule that the text states."
+- "R2. Where the text leaves the point open and the merged code took a reading without having seen any count value or statistic from the dataset, that reading stands. PR #3 read no dataset file; the only output of PR #4 from the dataset is the structural table. Such a reading was fixed blind, and the synthetic recovery results are known only for it."
+- "R3. Otherwise, the reading that needs no further convention or parameter."
+- "R4. No reading was chosen for its expected effect on a prediction of Section 6. Where the direction of an effect on a test is known, the body text states it (A1.6, A1.19, A1.23)."
+
+How they read here. In R1, "the specification" is this document; where it is silent and reuses a rule of the spec, the spec's text stands. In R2, the merged code is the code of Section 5, step 5, and the reading must have been taken before the run of Section 7; its second and third sentences describe the first specification and have no counterpart here. In R4, "a prediction of Section 6" is a rule of Section 3. Every amendment is dated, says what was known when it was written, and names the alternative not taken. After the run of Section 7 no amendment changes a definition, a cut or a rule of Sections 3 and 5; a later amendment can only correct a statement of fact.
+
+## Appendix B. The three statistics of the probe-w report
+
+Restated from the plan and the report of that study (`results/posthoc/2026-12-04-probe-w/`; C171), so that Section 6.3 can be computed. Nothing is changed. They are computed per run from a probe series of samples k = 1, 2, … at t_k = k/12 h with readings p_k.
+
+**Constants.** H_r = 22, 18, 16. Photon rows 85,043, 71,170, 62,142. Truth T0: μ₀ = 0.2996 h⁻¹, κ = 0.0687, c_μ = 0.9771, β = 0; (A, G, t_½) = (18.6933, 1545.0255, 9.9968) for run a, (57.2064, 2030.5179, 10.3512) for run b, (504.0382, 1919.5976, 10.5894) for run c; F = 76.87937116815307 cps, T_e = 9.637668169384948 h, t₀ = 0, s = 0.05. These are the L1 row and the S2 line of the record (lines 33 and 5).
+
+**Ŵ_r.** m_i is the mean of ln p_k over k = 12i + 1 … 12i + 12, for i = 1 … H_r. D_i = m_(i−1) − 2·m_i + m_(i+1), for i = 2 … H_r − 1. Ŵ_r = median of |D_i| divided by 1.2303911496863134; the median of an even number of values is the mean of the two middle ones.
+
+**K_r.** The correlation, over the kept 1 h bins i = 1 … H_r of the series below, of u_i with u_i·z_i. u_i is u of spec Eq. 3 at the bin centre with μ₀, κ and t_½,r of T0. z_i is the mean of o_r over the seconds of bin i, minus its mean over the bins, divided by its population SD over the bins.
+
+**σ_lin,r.** The series is `data::grid` on a count vector of the run's row count, whose values are not used, with rows 0 to 1799 removed and no other exclusion, in 1 h bins, with the probe as its oxygen series. C_i(θ) is the exact bin value of spec Eq. 10 with θ = (μ₀, κ, c_μ, β, A, G, t_½) and the constants above. J_ij = ∂C_i/∂θ_j at T0 of run r, by central differences with step 10⁻⁶·max(|θ_j|, 0.1), all seven columns. W_i = 1/(C_i/3600 + (0.05·C_i)²). Σ_ij = δ_ij·C_i/3600 + 0.05²·C_i·C_j·e^(−|i−j|). M = (JᵀWJ)⁻¹JᵀW. σ_lin,r = √[(MΣMᵀ)_ββ].
+
+**Measured values** (`out/real.txt` of that study; C171):
+
+| Run | Ŵ_r | K_r | σ_lin,r |
+|---|---|---|---|
+| a | 0.020419481981526395 | −0.4711016109778703 | 0.19375329196470498 |
+| b | 0.03463453819479337 | −0.36101763559115013 | 0.2638685267417447 |
+| c | 0.028907625465885035 | −0.6062348387135365 | 0.3551481481910997 |
+
+By that report these are statistics of the probe files and not statements about the exponent, and σ_lin "is not an error bar for −0.4576".
