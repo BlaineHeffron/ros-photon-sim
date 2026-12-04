@@ -19,6 +19,7 @@ img { max-width: 100%; }
 .hat { display: inline-block; line-height: 1; }  /* one box: a page break cannot split it */
 .hat::before { content: "\\02C6"; display: block; height: 0.3em; line-height: 1.1; text-align: center; }
 h2, h3 { break-after: avoid; }
+tr, img { break-inside: avoid; } table { break-inside: avoid; }
 """
 
 TITLE = SRC.read_text(encoding="utf-8").splitlines()[0].lstrip("# ")

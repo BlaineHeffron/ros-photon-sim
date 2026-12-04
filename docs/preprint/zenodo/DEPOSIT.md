@@ -13,10 +13,10 @@ Nothing has been uploaded and no account has been created. Re-read Zenodo's poli
 - **Creator:** Heffron, Blaine. Affiliation: Independent researcher.
 - **Keywords:** ultraweak photon emission; biological autoluminescence; Saccharomyces cerevisiae; reactive oxygen species; effective model; pre-specified analysis; held-out validation; reanalysis of open data.
 - **Related identifiers:**
-  - https://github.com/BlaineHeffron/ros-photon-sim/tree/5825c36b8c7be55d86fc5f1580961934920f50e2 (is supplemented by; software and records, at the merge of PR #19). See the checklist.
+  - https://github.com/BlaineHeffron/ros-photon-sim/tree/v1.0-preprint (is supplemented by; software, records and this manuscript at release tag v1.0-preprint).
   - 10.5281/zenodo.4382342, the dataset (references). It is the concept DOI; the files used are those of version 10.5281/zenodo.4382343, as data/README.md says.
   - 10.1038/s41598-021-89753-9, Vahalová, Červinková and Cifra (2021), *Scientific Reports* 11, 10852 (references).
-- **Licence:** the author's choice. CC BY 4.0 is the usual licence for a preprint and matches the dataset's licence.
+- **Licence:** the author's choice on Zenodo's form. CC BY 4.0 is the usual licence for a preprint and matches the dataset's licence.
 
 ## Description (about 150 words)
 
@@ -24,11 +24,8 @@ A reanalysis of the open dataset of Vahalová, Červinková and Cifra (2021) on 
 
 ## Checklist before depositing
 
-1. Done: PR #19, merged as 5825c36, put results/posthoc/2026-12-03-beta-check/ and results/posthoc/2026-12-04-probe-w/ on main, cleaned of local paths (results/posthoc/README.md). Sections 4 and 8 cite that location.
-2. Every link resolves: the repository, results/posthoc/ on main, both DOIs.
-3. Repository version to cite: commit 5825c36b8c7be55d86fc5f1580961934920f50e2 (5825c36, the merge of PR #19), or a later commit on main that includes this manuscript if it is merged; Section 8 names 5825c36. Optionally tag it, and add it to the related identifier.
-4. Confirm the statements of Section 9 that rest on your word alone: that a Gemini model reviewed the pull requests, and that those reviews were made outside GitHub; that you did not write the specification, code or text; that you did not check every number personally. Correct Section 9 and the description if any is wrong.
-5. Confirm that the repository was public when the specification was merged. Section 1 and the description say "public specification … before any fit", and GitHub shows only today's visibility.
-6. Decide the licence.
-7. Rebuild manuscript.pdf from the final manuscript.md and check it page by page.
-8. Re-read Zenodo's current policies, including any on AI use, and adjust the description if they ask for more.
+1. Deposit only after the tag v1.0-preprint exists on the merge commit of the pull request that adds docs/preprint/.
+2. Every link resolves: the tag URL above, results/posthoc/ at the tag, both DOIs.
+3. The manuscript.pdf at the tag is built from the manuscript.md at the tag (rebuild and compare if in doubt).
+4. Choose the licence on Zenodo's form.
+5. Re-read Zenodo's current policies, including any on AI use, and adjust the description if they ask for more.

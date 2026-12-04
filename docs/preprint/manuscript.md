@@ -8,7 +8,7 @@ Preprint, 2026-12-04. Not peer reviewed.
 
 ## Abstract
 
-An open dataset [Vahalova2021; Vahalova2020data] records ultraweak light from yeast through three bioreactor growth runs and perturbation experiments. Before fitting, we pre-specified an effective model of the count rate, whose per-cell emission can follow cell number or growth rate with an oxygen exponent as a further rung, and thirteen tests (sixteen verdicts) with thresholds. Shape parameters were fitted on one run and scored on two others. Amendments 4 to 6, made before the second real-data run, were written after the first run's output existed, and we say which results they can move. In the second run, which governs, ten verdicts were pass, three fail (one expected), two inconclusive and one not computable. Growth coupling earned its place on the held-out runs (growth-coupled share 0.977); the oxygen rung did not; and the fitted oxygen exponent, −0.4576, fell outside the pre-specified range [0, 2]. A post hoc synthetic check describes how often such an exponent arises under one generator, and a post hoc measurement of the real probe finds that no arm of that check describes it; neither says anything about the real exponent. The model is a hypothesis, not evidence.
+An open dataset [Vahalova2021; Vahalova2020data] records ultraweak light from yeast through three bioreactor growth runs and perturbation experiments. Before fitting the data, we pre-specified an effective model of the count rate, whose per-cell emission can follow cell number or growth rate with an oxygen exponent as a further rung, and thirteen tests (sixteen verdicts) with thresholds. Shape parameters were fitted on one run and scored on two others. Amendments 4 to 6, made before the second real-data run, were written after the first run's output existed, and we say which results they can move. In the second run, which governs, ten verdicts were pass, three fail (one expected), two inconclusive and one not computable. Growth coupling earned its place on the held-out runs (growth-coupled share 0.977); the oxygen rung did not; and the fitted oxygen exponent, −0.4576, fell outside the pre-specified range [0, 2]. A post hoc synthetic check and a post hoc measurement of the real probe say nothing about the real exponent. The model is a hypothesis, not evidence.
 
 ## 1. Introduction
 
@@ -16,7 +16,7 @@ The accepted sources of ultraweak light from cells are triplet excited carbonyls
 
 Vahalová, Červinková and Cifra recorded the emission of *Saccharomyces cerevisiae* in a bioreactor with probes, and published the raw files under CC BY 4.0 [Vahalova2021; Vahalova2020data]. They report that the emission rises with cell number, drops sharply at about 12 h while oxygen is still present, falls steeply after 1 mM ascorbate and transiently after 0.1 mM, and rises when Fenton reagent is added. They propose, without testing it, that emission is proportional to metabolically active biomass times a per-biomass rate of reactive-oxygen generation, with activity indicated by the growth rate [Vahalova2021].
 
-We asked which ingredients of an effective law, with the fast chemistry eliminated, transfer to held-out runs under a rule fixed in advance. As this work's own choice, the law, the scoring rule and the tests with their thresholds were pre-specified: written in a public specification in the repository, docs/model-spec.md, before any fit, with what had already been seen listed and every later change kept as a dated amendment. There was no external registry; where the specification and the run records say "registered", they mean this. The first run used the specification through Amendment 3 (build a9d34e3), the second through Amendment 6 (dc04f51). The specification is the source of every statement of method below; the run records (results/) are the source of every result number.
+We asked which ingredients of an effective law, with the fast chemistry eliminated, transfer to held-out runs under a rule fixed in advance. As this work's own choice, the law, the scoring rule and the tests with their thresholds were pre-specified: written in a public specification in the repository, docs/model-spec.md, before any fit to the dataset, with what had already been seen listed and every later change kept as a dated amendment. GitHub records the merge of the specification at 2026-12-02T11:08:40Z (#2) and of Amendments 1 to 3 at 14:18:12Z, 15:52:03Z and 23:37:22Z (#5, #6, #9). The first run's record gives its build (a9d34e3, through Amendment 3) at 2026-12-02T20:34:19−05:00, later than all four; the second run's build (dc04f51) carries Amendment 6. The author states that the repository was public then. There was no external registry; "registered" in the specification and records means this. The specification is the source of every statement of method below; the run records (results/) are the source of every result number.
 
 The simulator is a hypothesis, not evidence. A pass does not establish the model, and a fail does not establish an alternative.
 
@@ -44,7 +44,7 @@ The rungs are nested (spec, Section 4.1): L0, density only (μ₀, κ); L1 adds 
 
 F, T_e and t₀ are fitted on S2 and then fixed. Shape parameters are fitted on run a, which the specification chose as least collinear with growth among runs with a normal probe scale (its figures: Section 4.2 here); on runs b and c only the nuisances are fitted (spec, Section 4.2). Data are averaged in 1 h bins from 1 h, the model is averaged over the same surviving seconds, and a bin's variance is C_i/Δ_i + (s·C_i)² with Δ_i its live seconds and s = 0.05 fixed in advance (spec, Sections 4.3 and 5.5).
 
-The rule (spec, Section 4.3): "A rung earns its place if χ²_b + χ²_c falls by at least 9 relative to the best rung already accepted, and falls in each of the two runs." It "cannot give a significance level". Ladders calibrated on runs b and c are secondary, "reported but not decisive". Counts are Poisson (spec, Section 5.1). Fixed in advance (Section 5.4): zero-count blocks of 10 s or more and the 60 s after each, single seconds more than 8 Poisson SD above the local 300 s median, and the first 0.5 h of every bioreactor file are removed, and a window needs 80 % of its seconds; the Fenton files are exempt.
+The rule (spec, Section 4.3): "A rung earns its place if χ²_b + χ²_c falls by at least 9 relative to the best rung already accepted, and falls in each of the two runs." It "cannot give a significance level". Ladders calibrated on runs b and c are secondary, "reported but not decisive". Fixed in advance (Section 5.4): zero-count blocks of 10 s or more and the 60 s after each, single seconds more than 8 Poisson SD above the local 300 s median, and the first 0.5 h of every bioreactor file are removed, and a window needs 80 % of its seconds; the Fenton files are exempt.
 
 ### 2.4 The pre-specified tests
 
@@ -108,7 +108,7 @@ Of the sixteen verdicts, ten are pass, three fail, two inconclusive and one not 
 
 In the primary ladder (Fig. 2), L1 lowers the held-out χ² sum from 2687.4680 to 131.1586, and in each run (b: 1696.4917 to 27.5163; c: 990.9764 to 103.6423), so it earns its place. L2 raises the sum to 136.3735 (b: 41.2619; c: 95.1116) and does not. In both secondary ladders, which are not decisive, L1 and L2 both earn their place, and at F− and F+ the primary decisions are the same.
 
-Runs b and c bring 18 and 16 bins to scoring, and several residuals exceed U (Fig. 1): run c, 1.5 h bin, 117.0600 cps against U = 1.2642 cps; run c, 16.5 h, −63.3662 against 39.4582; run a, 11.5 h, −128.3461 against 88.9209.
+Runs b and c score 18 and 16 bins; several residuals exceed U (Fig. 1): run c, 1.5 h bin, 117.0600 cps against U = 1.2642 cps; run c, 16.5 h, −63.3662 against 39.4582; run a, 11.5 h, −128.3461 against 88.9209.
 
 ### 3.5 The oxygen exponent
 
@@ -124,7 +124,7 @@ The question: under the repository's generator, how often does the pipeline give
 
 ### 4.2 Measurement of the real probe's independent variation (2026-12-04)
 
-The check's β̂ scatter is set mostly by w. To place the real probe, a program outside the driver opened the three probe files once (Section 2.1) and computed three statistics defined in advance. Ŵ_r is the hour-scale fluctuation: the median absolute second difference of the hourly means of ln pO₂, divided by a fixed constant, which under the generator estimates w. σ_lin,r is the linearised SD that β̂ of the L2 fit would have on run r at β = 0, with the generator's noise and this probe as the oxygen series; it is not an error bar for −0.4576. K_r is the check's collinearity statistic.
+The check's β̂ scatter is set mostly by w. To place the real probe, a program outside the driver opened the three probe files once (Section 2.1) and computed three statistics defined in advance. Ŵ_r is the hour-scale fluctuation: a scaled median absolute second difference of hourly means of ln pO₂, which under the generator estimates w. σ_lin,r is the linearised SD that β̂ of the L2 fit would have on run r at β = 0, with the generator's noise and this probe as the oxygen series; it is not an error bar for −0.4576. K_r is the check's collinearity statistic.
 
 | Run | Ŵ | σ_lin | K | Placement by Ŵ | Placement by σ_lin |
 |---|---|---|---|---|---|
@@ -169,10 +169,10 @@ The dataset cannot test proton-motive force or ATP demand (spec, Section 8).
 ## 6. Limitations
 
 - **One dataset, one laboratory, three bioreactor runs** [Vahalova2020data], one ascorbate run per dose; the rule gives no significance level.
-- **No measured cell density** alongside the photons (ledger C67); the growth curve is latent.
+- **No measured cell density** (ledger C67); growth is latent.
 - **The oxygen probe is not an independent input.** Its zero is assumed, its gain differs between runs, and oxygen is consumed by the cells (spec, Section 7); the synthetic check's probe does not describe the real one (Section 4.2).
 - **No dark file; a wide band of F.** Dark rate and medium emission cannot be separated (spec, Section 5.2). The band runs from 34.9 to 119 cps, and β̂ moves from −0.1389 to −0.8863 across it.
-- **Tests that were not blind.** T1, T7 and T13 were tagged seen, and T3, T4, T5, T10, T11 and T9 (i), (ii) wholly or partly figure-level. Amendments 4 to 6 came after the first run's output existed, 4 and 5 written or reviewed by agents who had read it; any statistic they changed may be weighed accordingly (Section 2.5).
+- **Tests that were not blind.** T1, T7 and T13 were tagged seen, and T3, T4, T5, T10, T11 and T9 (i), (ii) wholly or partly figure-level. Amendments 4 to 6 came after the first run's output existed, 4 and 5 written or reviewed by agents who had read it; statistics they changed may be weighed accordingly (Section 2.5).
 - **Misfit on held-out runs.** The best accepted model leaves residuals outside its own band U (Fig. 1); the rule compares rungs and does not show any rung adequate. The synthetic studies behind Amendments 4 and 5 had the model exactly true (spec, Section 11) and are unpublished apart from their conditions.
 - **Growth coupling is not specific to reactive-oxygen chemistry.** c_μ measures how far emission follows the latent growth rate rather than density; nothing ties it to a radical pathway (spec, Section 10), and a change of emitter mix or spectral overlap at the metabolic switch also enters 1 − c_μ (Section 5.3).
 
@@ -180,18 +180,18 @@ The dataset cannot test proton-motive force or ATP demand (spec, Section 8).
 
 - A dark recording of the same detector and vessel.
 - Cell density measured in the photon runs.
-- Graded oxygen at fixed growth state with a calibrated probe zero, so that oxygen varies independently of growth by design; no source read reports emission against graded oxygen partial pressure in cells [Prasad2011; Oros2018; Vahalova2021; Bereta2021] (ledger C09).
-- More runs, from more than one laboratory.
-- Several ascorbate doses with replicates (spec, Section 6.2, dose scaling).
+- Graded oxygen at fixed growth state with a calibrated probe zero; no source read reports emission against graded oxygen partial pressure in cells [Prasad2011; Oros2018; Vahalova2021; Bereta2021] (ledger C09).
+- More runs and laboratories.
+- Several ascorbate doses with replicates (spec, Section 6.2).
 - Glucose re-supply with a marked addition time, and spectrally resolved detection.
 
 ## 8. Data and code availability
 
-The dataset is [Vahalova2020data], doi:10.5281/zenodo.4382342 (files of version 10.5281/zenodo.4382343), CC BY 4.0. The specification, driver, ledger and run records (results/, commit d2d5cff) are in the repository https://github.com/BlaineHeffron/ros-photon-sim. Figures 1–3 are drawn by docs/preprint/make_figures.py from the second run's record. The reports, plans, code and outputs of the two post hoc steps of Section 4 are in results/posthoc/ (main at 5825c36); code is given as study files plus a patch to a repository commit.
+The dataset is [Vahalova2020data], doi:10.5281/zenodo.4382342 (files of version 10.5281/zenodo.4382343), CC BY 4.0. The specification, driver, ledger, run records and this manuscript are in the repository https://github.com/BlaineHeffron/ros-photon-sim, cited at release tag v1.0-preprint. Figures 1–3 are drawn by docs/preprint/make_figures.py from the second run's record. The reports, plans, code and outputs of the two post hoc steps of Section 4 are in results/posthoc/; code is given as study files plus a patch to a repository commit.
 
 ## 9. Use of AI agents
 
-The specification and its amendments, the code, the analyses, the two post hoc steps and this manuscript were written and reviewed by AI agents. They worked in pairs, one writing and one reviewing, in the roles the specification's amendments name (writer, reviewer, coordinator). The agents were Claude models from Anthropic: every non-merge commit in the repository names its model in a Co-Authored-By trailer (Claude Opus 5.5 or Claude Fable 5.2). The author states that pull requests were also reviewed independently by a Gemini model from Google; those reviews were made outside GitHub and are not part of the public record. The author directed the work, made the decisions that the amendments record as the owner's, approved each merge and both real-data runs, and takes responsibility for the content. The author did not write the specification, code or text, and did not check every number personally; the numbers were checked by reviewing agents against the records. No AI system is an author.
+The specification and its amendments, the code, the analyses, the two post hoc steps and this manuscript were written and reviewed by AI agents. They worked in writer–reviewer pairs with a coordinator, roles the amendments name. The agents were Claude models from Anthropic: every non-merge commit in the repository names its model in a Co-Authored-By trailer (Claude Opus 5.5 or Claude Fable 5.2). The author states that pull requests were also reviewed independently by a Gemini model from Google; those reviews were made outside GitHub and are not part of the public record. The author directed the work, made the decisions that the amendments record as the owner's, approved each merge and both real-data runs, and takes responsibility for the content. The author did not write the specification, code or text, and did not check every number personally; the numbers were checked by reviewing agents against the records. "We" in this text means the author together with the AI agents working under the author's direction; no AI system is an author.
 
 ## Figures
 
