@@ -116,7 +116,7 @@ T9 (iv) reads β̂ from the L2 calibration fit on run a: β̂ = −0.4576, outsi
 
 ## 4. Post hoc: chosen after the second run's output was seen
 
-**Both steps below were designed after the second run's output had been read. They change no pre-specified verdict, are not tests, and say nothing about the real oxygen exponent. Their reports, plans, code and outputs are in results/posthoc/2026-12-03-beta-check/ and results/posthoc/2026-12-04-probe-w/** (cleaned of local paths; see results/posthoc/README.md), from whose REPORT.md files the numbers are copied.
+**Both steps below were designed after the second run's output had been read. They change no pre-specified verdict, are not tests, and say nothing about the real oxygen exponent. Their reports, plans, code and outputs are in results/posthoc/2026-12-03-beta-check/ and results/posthoc/2026-12-04-probe-w/**, cleaned as results/posthoc/README.md states; the numbers are copied from their reports.
 
 ### 4.1 Synthetic check of the exponent (2026-12-03 to 04)
 
@@ -160,9 +160,9 @@ The measured K lies below the synthetic 10 % point at every level in every run; 
 
 Beyond the specification's readings, within the records.
 
-**What agrees with the original authors' findings** [Vahalova2021]: a sharp drop in each run (t_d = 12.92, 13.25 and 13.33 h of file time, about 1 h later than the published axis; spec, "How to read"); a steep fall after 1 mM ascorbate, net emission 0.5–1 h later being 0.0387 of its level before (T10); and Fenton net counts rising from 0 to 10⁷ to 10⁸ cells mL⁻¹ (T6). These are re-measurements on the authors' files, not independent confirmations. T11 is this work's test, not their finding.
+**What agrees with the original authors' findings** [Vahalova2021]: a sharp drop in each run (t_d = 12.92, 13.25 and 13.33 h of file time, about 1 h later than the published axis; spec, "How to read"); a steep fall after 1 mM ascorbate, net emission 0.5–1 h later being 0.0387 of its level before (T10); and Fenton net counts rising from 0 to 10⁷ to 10⁸ cells mL⁻¹ (T6). T11 is this work's test, not their finding.
 
-**What this work adds.** Letting per-cell emission follow the latent growth rate lowers the held-out χ² sum from 2687.4680 to 131.1586. L0 can only "rise and plateau" (spec, Section 4.1), so this fall first of all records a drop that a monotonic density curve cannot make. ĉ_μ is 0.977 at F̂, 0.954 at F− and 1 (on bound) at F+, and c_μ "trades against any error in F" (spec, Section 7). This is consistent with the authors' untested proposal, without establishing it (Limitations). The oxygen term does not transfer in the primary ladder, and its exponent has the sign the illustrative scheme excludes. Section 4 cannot say which truth holds, nor which arm of the check applies to the real probe. The sign of β̂ is an open point, not a finding.
+**What this work adds.** Letting per-cell emission follow the latent growth rate lowers the held-out χ² sum from 2687.4680 to 131.1586. L0 can only "rise and plateau" (spec, Section 4.1), so this fall first of all records a drop that a monotonic density curve cannot make. ĉ_μ is 0.977 at F̂, 0.954 at F− and 1 (on bound) at F+, and c_μ "trades against any error in F" (spec, Section 7). This is consistent with the authors' untested proposal, without establishing it (Limitations). The oxygen term does not transfer in the primary ladder, and its exponent has the sign the illustrative scheme excludes. The sign of β̂ is an open point, not a finding.
 
 The dataset cannot test proton-motive force or ATP demand (spec, Section 8).
 
@@ -170,10 +170,10 @@ The dataset cannot test proton-motive force or ATP demand (spec, Section 8).
 
 - **One dataset, one laboratory, three bioreactor runs** [Vahalova2020data], one ascorbate run per dose; the rule gives no significance level.
 - **No measured cell density** alongside the photons (ledger C67); the growth curve is latent.
-- **The oxygen probe is not an independent input.** Its zero is assumed, its gain differs between runs, and oxygen is consumed by the cells (spec, Section 7); the dataset has no oxygen manipulation, and the synthetic check's probe does not describe the real one (Section 4.2).
+- **The oxygen probe is not an independent input.** Its zero is assumed, its gain differs between runs, and oxygen is consumed by the cells (spec, Section 7); the synthetic check's probe does not describe the real one (Section 4.2).
 - **No dark file; a wide band of F.** Dark rate and medium emission cannot be separated (spec, Section 5.2). The band runs from 34.9 to 119 cps, and β̂ moves from −0.1389 to −0.8863 across it.
 - **Tests that were not blind.** T1, T7 and T13 were tagged seen, and T3, T4, T5, T10, T11 and T9 (i), (ii) wholly or partly figure-level. Amendments 4 to 6 came after the first run's output existed, 4 and 5 written or reviewed by agents who had read it; any statistic they changed may be weighed accordingly (Section 2.5).
-- **Misfit on held-out runs.** The best accepted model leaves residuals outside its own band U (Fig. 1); the rule compares rungs and does not show any rung adequate. The synthetic studies behind Amendments 4 and 5 had the model exactly true (spec, Section 11) and remain unpublished apart from their conditions (results/synthetic-study-conditions.md).
+- **Misfit on held-out runs.** The best accepted model leaves residuals outside its own band U (Fig. 1); the rule compares rungs and does not show any rung adequate. The synthetic studies behind Amendments 4 and 5 had the model exactly true (spec, Section 11) and are unpublished apart from their conditions.
 - **Growth coupling is not specific to reactive-oxygen chemistry.** c_μ measures how far emission follows the latent growth rate rather than density; nothing ties it to a radical pathway (spec, Section 10), and a change of emitter mix or spectral overlap at the metabolic switch also enters 1 − c_μ (Section 5.3).
 
 ## 7. What data would decide the open points
@@ -187,7 +187,7 @@ The dataset cannot test proton-motive force or ATP demand (spec, Section 8).
 
 ## 8. Data and code availability
 
-The dataset is [Vahalova2020data], doi:10.5281/zenodo.4382342 (files of version 10.5281/zenodo.4382343), CC BY 4.0. The specification, driver, ledger and run records (results/, commit d2d5cff) are in the repository https://github.com/BlaineHeffron/ros-photon-sim. Figures 1–3 are drawn by docs/preprint/make_figures.py from the second run's record. The reports, plans, code and outputs of the two post hoc steps of Section 4 are in results/posthoc/ (main at 5825c36); the code is published as the study files plus a patch to the repository commit each was built from.
+The dataset is [Vahalova2020data], doi:10.5281/zenodo.4382342 (files of version 10.5281/zenodo.4382343), CC BY 4.0. The specification, driver, ledger and run records (results/, commit d2d5cff) are in the repository https://github.com/BlaineHeffron/ros-photon-sim. Figures 1–3 are drawn by docs/preprint/make_figures.py from the second run's record. The reports, plans, code and outputs of the two post hoc steps of Section 4 are in results/posthoc/ (main at 5825c36); code is given as study files plus a patch to a repository commit.
 
 ## 9. Use of AI agents
 
