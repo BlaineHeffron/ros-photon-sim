@@ -56,7 +56,7 @@ Amendments 1 to 3, of 2026-12-02, precede any real-data result: they fix open re
 
 - Amendment 4 "was written AFTER the first real-data results had been seen". It adds nested starts, a Gauss–Newton polish and a convergence standard to the ladder fits, and withdraws the first run's T9 (iii) and (iv).
 - Amendment 5 "was also written after the first real-data results had been seen". It polishes the S2 calibration, bounds T_e and κ away from 0, and reports every statistic that depends on F also at F̂ ± 2 SD (the "band of F"). Its constants were fixed from synthetic series by someone who had read the first run's output.
-- Amendment 6 "was written after the first real-data run and before the second". It records the readings of the code of Amendments 4 and 5.
+- Amendment 6 "was written after the first real-data run and before the second". It records the readings of the code of Amendments 4 and 5; one entry (A6.6), an owner's decision, changes an order of execution and "can move no statistic, verdict or table".
 
 None of them changes a threshold, window, statistic definition or file assignment of Section 6, or the text of Sections 6 to 8. By A4.10 and A5.12 they can move every ladder output (rung table, T9 (i)–(iv), band of Section 2.4), the S2 calibration, T3, T5, T10, T11 and T13, and T7 where t̂_s exceeds 10⁴ s; A4.7, A5.3, A5.6 and A5.7 add cases in which a result is not computable. The cost, in the specification's words: T9 (iii) and (iv) were tagged blind, and "That no longer holds for any rerun … A reader may weigh the T9 (iii) and (iv) of the second run accordingly" (Amendment 4); Amendment 5 says the same of its rules. Part of the synthetic conditions behind Amendments 4 and 5 was chosen after the first run's output had been read; they are given in results/synthetic-study-conditions.md (A7.3), and the study code stays unpublished.
 
@@ -68,7 +68,7 @@ Numbers in this section are copied from results/2026-12-03-second-run/run.stdout
 
 ### 3.1 Standing of the two runs
 
-The second run governs. Under A4.10 and A5.12 (results/README.md), the first run's T9 (iii) and (iv) are withdrawn and its other ladder output superseded. T1, T2, T4, T6, T7, T8, T12 and the checksums were expected identical and were, character for character; the statistics of S2, T3, T5, T10, T11, T13 and T9 (i)–(iii) differ with the verdict unchanged, both values in comparison-with-first-run.md. Every verdict agrees between the runs except T9 (iv), pass in the first (β̂ = 0.316, withdrawn) and fail in the second, and L2 in the ladder calibrated on run c, "no" then "yes".
+The second run governs. Under A4.10 and A5.12 (results/README.md), the first run's T9 (iii) and (iv) are withdrawn and its other ladder output superseded. T1, T2, T4, T6, T7, T8, T12 and the checksums were expected identical and were, character for character; the statistics of S2, T3, T5, T10, T11, T13 and T9 (i)–(iii), no longer expected identical (A5.12: "A difference is reported with both values and is not a fault"), differ with the verdict unchanged (comparison-with-first-run.md). Every verdict agrees between the runs except T9 (iv), pass in the first (β̂ = 0.316, withdrawn) and fail in the second, and L2 in the ladder calibrated on run c, "no" then "yes".
 
 ### 3.2 Calibration on the medium file
 
@@ -102,11 +102,11 @@ Of the sixteen verdicts, ten are pass, three fail, two inconclusive and one not 
 - **T1** fails by clause (i): a single exponential fits S2 with χ²/dof below 2. A5.11: "A fail of T1 by clause (i) at a scatter of 1 % or below carries no information about the kernel" (the output gives a fractional RMS, 0.0057, not a scatter level).
 - **T3** is inconclusive: Ω_b = 0.105 is not below 0.1, and the fail condition holds in neither run. Ω assumes the probe zero is right.
 - **T4** and **T10** pass with stated conditions: T4 assumes the probe and photon clocks share a zero ("unsupported assumption … An offset would enter test T4 one for one", A1.3); T10 holds "if 1 mM ascorbate removes the source and not the store" (Section 6.2) and "gives a bound, not an estimate" (Section 7).
-- **T5** fails as expected; it cannot choose between per-cell emission falling during growth, growth slowing well before arrest (as L1 with c_μ near 1 predicts), and a final cell number far below that of the unpaired growth run (note T5).
-- **T7** passes: p ≤ 1.3 in ten of twelve files (p_d = 1.75 and p_e = 1.40 exceed it), and the exponential has χ²/dof above 2 in all twelve. "A power law here does not establish a barrier distribution" (Section 3.4). Four fits (files g, h, k, l) report unmarked t_s from 6.4204×10⁻⁷ to 7.9458×10⁻⁶ s (record, Part F).
+- **T5** fails as expected; it cannot tell falling per-cell emission from growth slowing before arrest (as L1 with c_μ near 1 predicts) or a final cell number far below that of the unpaired growth run (note T5).
+- **T7** passes: p ≤ 1.3 in ten of twelve files (p_d = 1.75 and p_e = 1.40 exceed it), and the exponential has χ²/dof above 2 in all twelve. "A power law here does not establish a barrier distribution" (Section 3.4). Four fits (files g, h, k, l) report unmarked t_s from 6.4204×10⁻⁷ to 7.9458×10⁻⁶ s.
 - **T8** is not computable: in file d, ȳ(200–400 s) − B = −212 is not positive (A1.21).
-- **T12** passes although a fail or an inconclusive result was called likely; the file's time axis may be spliced (Section 6.2, caveat).
-- **T13** passes at F̂ and fails at F+, the only flag of the band of F. "Nothing formed at F− or F+ is a verdict" (A5.8).
+- **T12** passes, against the stated expectation; its time axis may be spliced (Section 6.2).
+- **T13** fails at F+, the only flag of the band of F; "Nothing formed at F− or F+ is a verdict" (A5.8).
 
 ### 3.4 Rung decisions
 
@@ -136,7 +136,7 @@ Under β = 0 at w SD 0.1, β̂ from run a had median 0.0128 and SD 0.2635; β̂ 
 
 Limits, as the report states them:
 
-- The scatter of β̂ is set mostly by the probe fluctuation w, a synthetic choice: at w SD 0.03 and 0, β̂ ≤ OBS occurs under β = 0 in 28 and 34 of 100 replicates. Where the real probe lies is not known. The ladders and band of F were run only at w SD 0.1, so the 0-of-300 against 22-of-300 contrast "is therefore a statement at w = 0.1"; at lower w the truths come closer (L2 earning under β = OBS: 20 and 6 of 100, against 108 of 300).
+- The scatter of β̂ is set mostly by the probe fluctuation w, a synthetic choice: at w SD 0.03 and 0, β̂ ≤ OBS occurs under β = 0 in 28 and 34 of 100 replicates. Where the real probe lies is not known. The secondary ladders and the band of F were run only at w SD 0.1, so the 0-of-300 against 22-of-300 contrast "is therefore a statement at w = 0.1"; at lower w the truths come closer (L2 earning under β = OBS: 20 and 6 of 100, against 108 of 300).
 - The synthetic probe does not reproduce the specification's collinearity of 0.9 for run b under any arm, and the definitions may differ.
 - The generator has the model exactly true. In the report's words, "The real held-out χ² values are several times what noise at s = 0.05 gives, so the real misfit is structured", and "the frequencies of 'earns its place' do not carry over to the real runs, in either direction".
 - The generator does not reproduce how the real β̂ moved with F: the report gives −0.7474 for β̂(F+) − β̂(F−), reached by no replicate.
@@ -174,7 +174,7 @@ The dataset cannot test proton-motive force or ATP demand; the specification's S
 
 ## 8. Data and code availability
 
-The dataset is [Vahalova2020data], doi:10.5281/zenodo.4382342 (files of version 10.5281/zenodo.4382343), CC BY 4.0; it is not copied into the repository. The specification, driver, claim ledger and both run records (results/, published at commit d2d5cff) are in the repository [repository URL to be added by the owner]. Figures 1–3 are drawn by docs/preprint/make_figures.py from the record of the second run only. The code and outputs of the post hoc synthetic check of Section 4 are not yet public.
+The dataset is [Vahalova2020data], doi:10.5281/zenodo.4382342 (files of version 10.5281/zenodo.4382343), CC BY 4.0. The specification, driver, claim ledger and both run records (results/, published at commit d2d5cff) are in the repository [repository URL to be added by the owner]. Figures 1–3 are drawn by docs/preprint/make_figures.py from the second run's record only. The code and outputs of the post hoc synthetic check of Section 4 are not yet public.
 
 ## 9. Use of AI agents
 
