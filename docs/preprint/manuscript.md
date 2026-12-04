@@ -77,7 +77,7 @@ S2 gives F = 76.9 cps, T_e = 9.64 h and t₀ = 0 (on its bound), χ² = 0.2077 o
 | T1 | Medium transient is not a single exponential | χ²/dof (i) = 1.34; (ii) = 0.0994 | fail | seen |
 | T2 | Same transient shape at eightfold amplitude | R_c/R_S2 = 1.18 | pass | blind |
 | T3 | Density and first-order oxygen cannot produce the drop | D_b = 0.872, Ω_b = 0.105; D_c = 0.845, Ω_c = 0.0662 | inconclusive | figure-level |
-| T4 | Fastest change of pH slope coincides with the drop (the spec's reading: "Growth arrest marks the drop") | \|t_pH − t_d\| = 0.208 h (b), 0.125 h (c) | pass | figure-level / blind per run |
+| T4 | pH slope increases fastest at the drop (spec T4: "Growth arrest marks the drop", an assumption of the spec) | \|t_pH − t_d\| = 0.208 h (b), 0.125 h (c) | pass | figure-level / blind per run |
 | T5 | Cell-number scaling of spontaneous emission | Λ = 0.120, 0.155, 0.524 (a, b, c) | fail (expected) | figure-level |
 | T6 | Cell-number scaling of Fenton emission | q = 0.595 | inconclusive | blind as to q |
 | T7 | Power-law decay after Fenton reagent | median p = 0.821 | pass | seen for the first 30 s of file a; blind otherwise |
