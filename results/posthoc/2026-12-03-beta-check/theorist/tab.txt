@@ -1,0 +1,164 @@
+
+=== arm 1: 300 lines (planned 300)
+status: {"ok":299,"s2_open":1}
+S1 beta_a: values 299, none 1; mean 0.0086 (SE 0.0152) SD 0.2635 min -0.7892 max 0.8723 q01 -0.6589 q05 -0.4884 q25 -0.1491 q50 0.0128 q75 0.1464 q95 0.4763 q99 0.6383
+S2 beta_a <= OBS: 17/300 = 5.7 % ± 1.3
+S3 |beta_a| >= |OBS|: 34/300 = 11.3 % ± 1.8
+S4 beta_a < 0: 144/300 = 48.0 % ± 2.9
+S5 T9 (iv): pass 155/300 = 51.7 % ± 2.9; fail 144/300 = 48.0 % ± 2.9; not computable 0/300 = 0.0 % (95 % bound 1.0 %); other 1
+S6 fall on run a >= 5.0951: 4/300 = 1.3 % ± 0.7
+S7 L1 earns: a 299/300 = 99.7 % ± 0.3; b 299/300 = 99.7 % ± 0.3; c 299/300 = 99.7 % ± 0.3
+S8 L2 earns: a 2/300 = 0.7 % ± 0.5; b 2/300 = 0.7 % ± 0.5; c 6/300 = 2.0 % ± 0.8
+   T9: (i) pass 299, fail 0, not computable 0; (ii) pass 299, fail 0, not computable 0; (iii) pass 297, fail 2, not computable 0
+   run conditions: a: made 299, check not ok 0, open>0 0, rung3 L0+β 0, l1 nc 0, l2 nc 0 | b: made 299, check not ok 0, open>0 1, rung3 L0+β 0, l1 nc 0, l2 nc 1 | c: made 299, check not ok 0, open>0 0, rung3 L0+β 0, l1 nc 0, l2 nc 0 | aFm: made 100, check not ok 0, open>0 0, rung3 L0+β 0, l1 nc 0, l2 nc 0 | aFp: made 100, check not ok 0, open>0 0, rung3 L0+β 0, l1 nc 0, l2 nc 0
+S9 exactly one secondary: 8/300 = 2.7 % ± 0.9; both: 0/300 = 0.0 % (95 % bound 1.0 %)
+S10 all three negative: 31/300 = 10.3 % ± 1.8
+S11 pattern: 0/300 = 0.0 % (95 % bound 1.0 %); S12 pattern and beta_a <= OBS: 0/300 = 0.0 % (95 % bound 1.0 %)
+F-hat: n 300 mean 77.2487 SD 1.7945
+band rows (all): {"0.01":113,"0.005":187}
+band ladders: replicates 0-99: 100, with band ladders 100
+S13 negative at F, F-, F+: 25/100 = 25.0 % ± 4.3
+S14 all: n 100, with a difference 100; mean 0.0737 (SE 0.0239) SD 0.2391; <= -0.7474: 0/100 = 0.0 % (95 % bound 3.0 %)
+S14 row 0.01: n 35, with a difference 35; mean 0.1876 (SE 0.0561) SD 0.3318; <= -0.7474: 0/35 = 0.0 % (95 % bound 8.2 %)
+S14 row 0.005: n 65, with a difference 65; mean 0.0123 (SE 0.0171) SD 0.1380; <= -0.7474: 0/65 = 0.0 % (95 % bound 4.5 %)
+collinearity a: n 300 median 0.2293 10% -0.0411 90% 0.4211
+collinearity b: n 300 median 0.2410 10% 0.0260 90% 0.3964
+collinearity c: n 300 median 0.1103 10% -0.2683 90% 0.4500
+
+=== arm 2: 300 lines (planned 300)
+status: {"ok":300}
+S1 beta_a: values 300, none 0; mean -0.4625 (SE 0.0179) SD 0.3095 min -1.8297 max 0.4930 q01 -1.1515 q05 -0.9669 q25 -0.6395 q50 -0.4430 q75 -0.2963 q95 0.0373 q99 0.2546
+S2 beta_a <= OBS: 141/300 = 47.0 % ± 2.9
+S3 |beta_a| >= |OBS|: 142/300 = 47.3 % ± 2.9
+S4 beta_a < 0: 279/300 = 93.0 % ± 1.5
+S5 T9 (iv): pass 21/300 = 7.0 % ± 1.5; fail 279/300 = 93.0 % ± 1.5; not computable 0/300 = 0.0 % (95 % bound 1.0 %); other 0
+S6 fall on run a >= 5.0951: 71/300 = 23.7 % ± 2.5
+S7 L1 earns: a 300/300 = 100.0 % (95 % bound 1.0 %); b 300/300 = 100.0 % (95 % bound 1.0 %); c 298/300 = 99.3 % ± 0.5
+S8 L2 earns: a 108/300 = 36.0 % ± 2.8; b 128/300 = 42.7 % ± 2.9; c 112/300 = 37.3 % ± 2.8
+   T9: (i) pass 300, fail 0, not computable 0; (ii) pass 300, fail 0, not computable 0; (iii) pass 192, fail 108, not computable 0
+   run conditions: a: made 300, check not ok 0, open>0 0, rung3 L0+β 0, l1 nc 0, l2 nc 0 | b: made 300, check not ok 0, open>0 1, rung3 L0+β 0, l1 nc 0, l2 nc 1 | c: made 300, check not ok 0, open>0 5, rung3 L0+β 0, l1 nc 2, l2 nc 5 | aFm: made 100, check not ok 0, open>0 0, rung3 L0+β 0, l1 nc 0, l2 nc 0 | aFp: made 100, check not ok 0, open>0 0, rung3 L0+β 0, l1 nc 0, l2 nc 0
+S9 exactly one secondary: 102/300 = 34.0 % ± 2.7; both: 69/300 = 23.0 % ± 2.4
+S10 all three negative: 238/300 = 79.3 % ± 2.3
+S11 pattern: 22/300 = 7.3 % ± 1.5; S12 pattern and beta_a <= OBS: 15/300 = 5.0 % ± 1.3
+F-hat: n 300 mean 77.5146 SD 1.6113
+band rows (all): {"0.005":186,"0.01":113,"0.02":1}
+band ladders: replicates 0-99: 100, with band ladders 100
+S13 negative at F, F-, F+: 81/100 = 81.0 % ± 3.9
+S14 all: n 100, with a difference 100; mean -0.0627 (SE 0.0266) SD 0.2659; <= -0.7474: 0/100 = 0.0 % (95 % bound 3.0 %)
+S14 row 0.01: n 35, with a difference 35; mean -0.1178 (SE 0.0451) SD 0.2669; <= -0.7474: 0/35 = 0.0 % (95 % bound 8.2 %)
+S14 row 0.005: n 65, with a difference 65; mean -0.0330 (SE 0.0326) SD 0.2626; <= -0.7474: 0/65 = 0.0 % (95 % bound 4.5 %)
+collinearity a: n 300 median 0.1961 10% -0.0889 90% 0.3830
+collinearity b: n 300 median 0.2232 10% 0.0051 90% 0.3804
+collinearity c: n 300 median 0.0726 10% -0.3352 90% 0.3926
+
+=== arm 3: 100 lines (planned 100)
+status: {"ok":99,"s2_open":1}
+S1 beta_a: values 99, none 1; mean -0.4306 (SE 0.0244) SD 0.2424 min -0.8945 max 0.4485 q01 -0.8380 q05 -0.7410 q25 -0.6070 q50 -0.4517 q75 -0.3090 q95 0.0276 q99 0.2909
+S2 beta_a <= OBS: 48/100 = 48.0 % ± 5.0
+S3 |beta_a| >= |OBS|: 48/100 = 48.0 % ± 5.0
+S4 beta_a < 0: 93/100 = 93.0 % ± 2.6
+S5 T9 (iv): pass 6/100 = 6.0 % ± 2.4; fail 93/100 = 93.0 % ± 2.6; not computable 0/100 = 0.0 % (95 % bound 3.0 %); other 1
+S6 fall on run a >= 5.0951: 31/100 = 31.0 % ± 4.6
+S7 L1 earns: a 99/100 = 99.0 % ± 1.0
+S8 L2 earns: a 40/100 = 40.0 % ± 4.9
+   T9: (i) pass 99, fail 0, not computable 0; (ii) pass 99, fail 0, not computable 0; (iii) pass 59, fail 40, not computable 0
+   run conditions: a: made 99, check not ok 0, open>0 0, rung3 L0+β 0, l1 nc 0, l2 nc 0
+collinearity a: n 100 median 0.1993 10% -0.0902 90% 0.4219
+collinearity b: n 100 median 0.2097 10% 0.0187 90% 0.3627
+collinearity c: n 100 median 0.1229 10% -0.3442 90% 0.4431
+
+=== arm 4: 100 lines (planned 100)
+status: {"ok":100}
+S1 beta_a: values 100, none 0; mean -0.0060 (SE 0.0099) SD 0.0994 min -0.2860 max 0.3253 q01 -0.2512 q05 -0.1531 q25 -0.0725 q50 0.0034 q75 0.0629 q95 0.1382 q99 0.1825
+S2 beta_a <= OBS: 0/100 = 0.0 % (95 % bound 3.0 %)
+S3 |beta_a| >= |OBS|: 0/100 = 0.0 % (95 % bound 3.0 %)
+S4 beta_a < 0: 48/100 = 48.0 % ± 5.0
+S5 T9 (iv): pass 52/100 = 52.0 % ± 5.0; fail 48/100 = 48.0 % ± 5.0; not computable 0/100 = 0.0 % (95 % bound 3.0 %); other 0
+S6 fall on run a >= 5.0951: 0/100 = 0.0 % (95 % bound 3.0 %)
+S7 L1 earns: a 100/100 = 100.0 % (95 % bound 3.0 %)
+S8 L2 earns: a 0/100 = 0.0 % (95 % bound 3.0 %)
+   T9: (i) pass 100, fail 0, not computable 0; (ii) pass 100, fail 0, not computable 0; (iii) pass 100, fail 0, not computable 0
+   run conditions: a: made 100, check not ok 0, open>0 0, rung3 L0+β 0, l1 nc 0, l2 nc 0
+collinearity a: n 100 median 0.2098 10% -0.0550 90% 0.3988
+collinearity b: n 100 median 0.2331 10% 0.0635 90% 0.3731
+collinearity c: n 100 median 0.1429 10% -0.3013 90% 0.3711
+
+=== arm 5: 100 lines (planned 100)
+status: {"ok":100}
+S1 beta_a: values 100, none 0; mean 0.0159 (SE 0.0379) SD 0.3786 min -1.1706 max 0.8169 q01 -1.0493 q05 -0.5668 q25 -0.1950 q50 0.0156 q75 0.2876 q95 0.5741 q99 0.7747
+S2 beta_a <= OBS: 9/100 = 9.0 % ± 2.9
+S3 |beta_a| >= |OBS|: 21/100 = 21.0 % ± 4.1
+S4 beta_a < 0: 47/100 = 47.0 % ± 5.0
+S5 T9 (iv): pass 53/100 = 53.0 % ± 5.0; fail 47/100 = 47.0 % ± 5.0; not computable 0/100 = 0.0 % (95 % bound 3.0 %); other 0
+S6 fall on run a >= 5.0951: 9/100 = 9.0 % ± 2.9
+S7 L1 earns: a 100/100 = 100.0 % (95 % bound 3.0 %)
+S8 L2 earns: a 1/100 = 1.0 % ± 1.0
+   T9: (i) pass 100, fail 0, not computable 0; (ii) pass 100, fail 0, not computable 0; (iii) pass 99, fail 1, not computable 0
+   run conditions: a: made 100, check not ok 0, open>0 0, rung3 L0+β 0, l1 nc 0, l2 nc 0
+collinearity a: n 100 median 0.1986 10% -0.0902 90% 0.4140
+collinearity b: n 100 median 0.2654 10% 0.0504 90% 0.3919
+collinearity c: n 100 median 0.1094 10% -0.2140 90% 0.4327
+
+=== arm 6: 100 lines (planned 100)
+status: {"ok":99,"s2_open":1}
+S1 beta_a: values 99, none 1; mean -0.0931 (SE 0.0885) SD 0.8810 min -2.7451 max 2.3977 q01 -2.3315 q05 -1.6549 q25 -0.4800 q50 -0.0811 q75 0.4305 q95 1.2059 q99 2.0325
+S2 beta_a <= OBS: 28/100 = 28.0 % ± 4.5
+S3 |beta_a| >= |OBS|: 52/100 = 52.0 % ± 5.0
+S4 beta_a < 0: 54/100 = 54.0 % ± 5.0
+S5 T9 (iv): pass 43/100 = 43.0 % ± 5.0; fail 56/100 = 56.0 % ± 5.0; not computable 0/100 = 0.0 % (95 % bound 3.0 %); other 1
+S6 fall on run a >= 5.0951: 2/100 = 2.0 % ± 1.4
+S7 L1 earns: a 99/100 = 99.0 % ± 1.0
+S8 L2 earns: a 1/100 = 1.0 % ± 1.0
+   T9: (i) pass 99, fail 0, not computable 0; (ii) pass 99, fail 0, not computable 0; (iii) pass 98, fail 1, not computable 0
+   run conditions: a: made 99, check not ok 0, open>0 0, rung3 L0+β 0, l1 nc 0, l2 nc 0
+collinearity a: n 100 median 0.3264 10% 0.2126 90% 0.4054
+collinearity b: n 100 median 0.2581 10% 0.2003 90% 0.3112
+collinearity c: n 100 median 0.0887 10% -0.0321 90% 0.2264
+
+=== arm 7: 100 lines (planned 100)
+status: {"ok":100}
+S1 beta_a: values 100, none 0; mean 0.3338 (SE 0.1700) SD 1.6997 min -4.6293 max 5.4692 q01 -3.4173 q05 -2.1686 q25 -0.7327 q50 0.1751 q75 1.2644 q95 2.8263 q99 5.2100
+S2 beta_a <= OBS: 34/100 = 34.0 % ± 4.7
+S3 |beta_a| >= |OBS|: 79/100 = 79.0 % ± 4.1
+S4 beta_a < 0: 45/100 = 45.0 % ± 5.0
+S5 T9 (iv): pass 39/100 = 39.0 % ± 4.9; fail 61/100 = 61.0 % ± 4.9; not computable 0/100 = 0.0 % (95 % bound 3.0 %); other 0
+S6 fall on run a >= 5.0951: 3/100 = 3.0 % ± 1.7
+S7 L1 earns: a 100/100 = 100.0 % (95 % bound 3.0 %)
+S8 L2 earns: a 2/100 = 2.0 % ± 1.4
+   T9: (i) pass 100, fail 0, not computable 0; (ii) pass 100, fail 0, not computable 0; (iii) pass 98, fail 2, not computable 0
+   run conditions: a: made 100, check not ok 0, open>0 1, rung3 L0+β 0, l1 nc 0, l2 nc 0
+collinearity a: n 100 median 0.3433 10% 0.3433 90% 0.3433
+collinearity b: n 100 median 0.2570 10% 0.2570 90% 0.2570
+collinearity c: n 100 median 0.1252 10% 0.1252 90% 0.1252
+
+=== arm 8: 100 lines (planned 100)
+status: {"ok":99,"s2_open":1}
+S1 beta_a: values 99, none 1; mean -0.5642 (SE 0.1165) SD 1.1592 min -2.6684 max 3.3717 q01 -2.6045 q05 -2.2162 q25 -1.2457 q50 -0.6573 q75 0.0072 q95 1.4233 q99 2.9383
+S2 beta_a <= OBS: 55/100 = 55.0 % ± 5.0
+S3 |beta_a| >= |OBS|: 69/100 = 69.0 % ± 4.6
+S4 beta_a < 0: 73/100 = 73.0 % ± 4.4
+S5 T9 (iv): pass 22/100 = 22.0 % ± 4.1; fail 77/100 = 77.0 % ± 4.2; not computable 0/100 = 0.0 % (95 % bound 3.0 %); other 1
+S6 fall on run a >= 5.0951: 7/100 = 7.0 % ± 2.6
+S7 L1 earns: a 99/100 = 99.0 % ± 1.0
+S8 L2 earns: a 20/100 = 20.0 % ± 4.0
+   T9: (i) pass 99, fail 0, not computable 0; (ii) pass 99, fail 0, not computable 0; (iii) pass 79, fail 20, not computable 0
+   run conditions: a: made 99, check not ok 0, open>0 0, rung3 L0+β 0, l1 nc 0, l2 nc 0
+collinearity a: n 100 median 0.3206 10% 0.2029 90% 0.4257
+collinearity b: n 100 median 0.2510 10% 0.1888 90% 0.2939
+collinearity c: n 100 median 0.1106 10% -0.0655 90% 0.2460
+
+=== arm 9: 100 lines (planned 100)
+status: {"ok":99,"s2_open":1}
+S1 beta_a: values 99, none 1; mean -0.2474 (SE 0.2043) SD 2.0329 min -4.2158 max 6.9296 q01 -3.8735 q05 -3.1986 q25 -1.5413 q50 -0.5404 q75 0.8728 q95 3.3243 q99 5.1646
+S2 beta_a <= OBS: 50/100 = 50.0 % ± 5.0
+S3 |beta_a| >= |OBS|: 82/100 = 82.0 % ± 3.8
+S4 beta_a < 0: 59/100 = 59.0 % ± 4.9
+S5 T9 (iv): pass 26/100 = 26.0 % ± 4.4; fail 73/100 = 73.0 % ± 4.4; not computable 0/100 = 0.0 % (95 % bound 3.0 %); other 1
+S6 fall on run a >= 5.0951: 3/100 = 3.0 % ± 1.7
+S7 L1 earns: a 99/100 = 99.0 % ± 1.0
+S8 L2 earns: a 6/100 = 6.0 % ± 2.4
+   T9: (i) pass 99, fail 0, not computable 0; (ii) pass 99, fail 0, not computable 0; (iii) pass 93, fail 6, not computable 0
+   run conditions: a: made 99, check not ok 0, open>0 1, rung3 L0+β 0, l1 nc 0, l2 nc 0
+collinearity a: n 100 median 0.3339 10% 0.3339 90% 0.3339
+collinearity b: n 100 median 0.2471 10% 0.2471 90% 0.2471
+collinearity c: n 100 median 0.1163 10% 0.1163 90% 0.1163
