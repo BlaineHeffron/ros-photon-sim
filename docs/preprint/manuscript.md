@@ -72,7 +72,7 @@ The second run governs. Under A4.10 and A5.12 (results/README.md), the first run
 
 ### 3.2 Calibration on the medium file
 
-The S2 fit gives F = 76.9 cps, T_e = 9.64 h and t₀ = 0 (on its bound), with χ² = 0.2077 on 16 bins of 1 h and a fractional RMS of the residuals of 0.0057, so s stays at 0.05. R = 0.0057 lies in the row 0.01 of the band of F, with SD 21 cps: F− = 34.9 cps and F+ = 119 cps.
+The S2 fit gives F = 76.9 cps, T_e = 9.64 h and t₀ = 0 (on its bound), with χ² = 0.2077 on 16 bins of 1 h and a fractional RMS of the residuals of 0.0057, so s stays at 0.05. R = 0.0057 lies in the row 0.01 of the band of F, with SD 21 cps: F− = 34.9 cps and F+ = 119 cps. The SD is a look-up from synthetic series ("This table is fixed", A5.8), not a measured uncertainty of F on these data: "It describes the scatter of F̂ under this generator, not under a misfit" (Amendment 5, Limits).
 
 ### 3.3 Registered outcomes
 
