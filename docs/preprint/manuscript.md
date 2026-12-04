@@ -64,7 +64,7 @@ Numbers here are copied from results/2026-12-03-second-run/run.stdout unless ano
 
 ### 3.1 Standing of the two runs
 
-The second run governs. Under A4.10 and A5.12 (results/README.md), the first run's T9 (iii) and (iv) are withdrawn and its other ladder output superseded. T1, T2, T4, T6, T7, T8, T12 and the checksums are identical, as expected; the statistics of S2, T3, T5, T10, T11, T13 and T9 (i)–(iii), no longer expected identical (A5.12: "A difference is reported with both values and is not a fault"), differ with the verdict unchanged (comparison-with-first-run.md). Verdicts differ only for T9 (iv) (pass with β̂ = 0.316, withdrawn; then fail) and L2 calibrated on run c ("no", then "yes").
+The second run governs. Under A4.10 and A5.12 (results/README.md), the first run's T9 (iii) and (iv) are withdrawn and its other ladder output superseded. T1, T2, T4, T6, T7, T8, T12 and the checksums are identical, as expected; the statistics of S2, T3, T5, T10, T11, T13 and T9 (i)–(iii), no longer expected identical (A5.12: "A difference is reported with both values and is not a fault"), differ with the verdict unchanged (comparison-with-first-run.md). Verdicts differ only for T9 (iv) (pass with β̂ = 0.3161, withdrawn; then fail) and L2 calibrated on run c ("no", then "yes").
 
 ### 3.2 Calibration on the medium file
 
@@ -97,7 +97,7 @@ Of the sixteen verdicts, ten are pass, three fail, two inconclusive and one not 
 
 - **T1** fails by clause (i). A5.11: "A fail of T1 by clause (i) at a scatter of 1 % or below carries no information about the kernel" (the output gives a fractional RMS, 0.0057, not a scatter level).
 - **T3** is inconclusive: Ω_b = 0.105 is not below 0.1; Ω assumes the probe zero is right.
-- **T4** rests on the "unsupported assumption" (A1.3) that the probe and photon clocks share a zero: "An offset would enter test T4 one for one"; **T10** holds "if 1 mM ascorbate removes the source and not the store" and "gives a bound, not an estimate" (Sections 6.2, 7).
+- **T4** rests on the "unsupported assumption" (A1.3) that the probe and photon clocks share a zero: "An offset would enter test T4 one for one"; **T10** holds "[i]f 1 mM ascorbate removes the source and not the store" and "gives a bound, not an estimate" (Sections 6.2, 7).
 - **T5** fails as expected and cannot tell falling per-cell emission from growth slowing before arrest or a final cell number far below that of a separate, unpaired growth run (note T5).
 - **T7**: p ≤ 1.3 in ten of twelve files (p_d = 1.75, p_e = 1.40 exceed it); "A power law here does not establish a barrier distribution" (spec, Section 3.4). Files g, h, k, l report unmarked t_s from 6.4204×10⁻⁷ to 7.9458×10⁻⁶ s.
 - **T8** is not computable: in file d, ȳ(200–400 s) − B = −212 is not positive (A1.21).
