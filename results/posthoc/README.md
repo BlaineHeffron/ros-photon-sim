@@ -32,9 +32,15 @@ Quoted from the "State of knowledge" section of `2026-12-04-probe-w/REPORT.md`, 
 
 ## Placeholders and cleaning
 
-Absolute local paths were replaced by placeholders: `<worktree>` for the repository worktree the study used, `<dataset>` for the dataset directory, `<scratch>` for the local scratch directory that held both studies; the part of each path inside the repository, the dataset or the scratch directory is kept. One room-message identifier was dropped, in two places: `, room message <id>` in `2026-12-04-probe-w/REPORT.md` and ` (<id>)` in `2026-12-04-probe-w/RUNLOG.md`. Nothing else was changed.
+Absolute local paths were replaced by placeholders: `<worktree>` for the repository worktree the study used, `<dataset>` for the dataset directory, `<scratch>` for the local scratch directory that held both studies; the part of each path inside the repository, the dataset or the scratch directory is kept. One room-message identifier was dropped, in two places: `, room message <id>` in `2026-12-04-probe-w/REPORT.md` and ` (<id>)` in `2026-12-04-probe-w/RUNLOG.md`. Nothing else was changed. At five places a bare placeholder stands outside a code span: `2026-12-04-probe-w/REPORT.md` line 160 and `2026-12-03-beta-check/out/RUNLOG.md` lines 5, 22, 28 and 36; a rendered Markdown view does not show the placeholder there, and the raw file does.
 
 The reports and run logs state SHA-256 values of plans, code and outputs as evidence of the order of work. Those values refer to the local originals. A cleaned file no longer has the hash of its original; both are given below. Every file not listed as cleaned is byte-identical to its local original.
+
+Four stated values refer to files that are not published here:
+
+- the two binaries, `code/target/release/beta-check` (`12dc52febe306ae4784865f7fac07403bfb419b9416cb72e0d15e88128bd1800`) and `code/target/release/probe-w` (`5832af19ebff9e60d0f798d63950af6ca01abd682423450b939612edfdb26763`): no build product is published;
+- `PLAN.md` of the synthetic check before Change 1 (`c43f9078a580c8cd5d97eb70123031521bcb995fd9ad2b7eabede5e8c11724c2`, "Previous" in `out/RUNLOG.md`): the published `PLAN.md` is the one after Change 1 (`23bd08fea4d4afab1b267955d25b4e04a464f067b7bcbaf408fe160ade223aef`);
+- `code/place.py` of the probe measurement before the correction logged at 01:31 in `RUNLOG.md` (`0e065bc3b24a205eb9cc2caf22267a5f6f4a403ed327e4dbf56833090db6fb2e`): the published file is the corrected one (`1d0ca4fe64942afcc0933f68add1d42a03c4d5e1d29e81f8dbe5baee73137391`).
 
 ### Cleaned
 
