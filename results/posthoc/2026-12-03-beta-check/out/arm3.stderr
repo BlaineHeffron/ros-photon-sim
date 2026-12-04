@@ -1,0 +1,9 @@
+arm 3 replicates 0-11: 38.3 s
+arm 3 replicates 12-23: 36.0 s
+arm 3 replicates 24-35: 42.9 s
+arm 3 replicates 36-47: 43.0 s
+arm 3 replicates 48-59: 42.1 s
+arm 3 replicates 60-71: 43.1 s
+arm 3 replicates 72-83: 39.6 s
+arm 3 replicates 84-95: 41.4 s
+arm 3 replicates 96-99: 21.3 s

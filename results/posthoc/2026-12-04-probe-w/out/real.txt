@@ -1,0 +1,9 @@
+Fig4/4a/a_bioreactor_yeast-wt-YPD_probes.csv	sha256 86cf21b55e4e162905a25d66e9c4516ff23043ea74ea90ad4605fd9432b2bf57	match yes
+Fig4/4a/a_bioreactor_yeast-wt-YPD_probes.csv	rows 284	layout ok
+Fig4/4a/b_bioreactor_yeast-wt-YPD_probes.csv	sha256 6c69f18ec6e81ad233151a62eb094cef311f98f7eae551a7fb5e8bf8e6883723	match yes
+Fig4/4a/b_bioreactor_yeast-wt-YPD_probes.csv	rows 238	layout ok
+Fig4/4a/c_bioreactor_yeast-wt-YPD_probes.csv	sha256 b3c4b220ba73c6e5a03727c02e89415395762fcd72c6507378cb1e61508f808c	match yes
+Fig4/4a/c_bioreactor_yeast-wt-YPD_probes.csv	rows 208	layout ok
+run a	W 0.020419481981526395	K -0.4711016109778703	sigma_lin 0.19375329196470498
+run b	W 0.03463453819479337	K -0.36101763559115013	sigma_lin 0.2638685267417447
+run c	W 0.028907625465885035	K -0.6062348387135365	sigma_lin 0.3551481481910997

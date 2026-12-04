@@ -1,0 +1,9 @@
+arm 1: replicates 0-19 byte-identical
+arm 2: replicates 0-19 byte-identical
+arm 3: replicates 0-19 byte-identical
+arm 4: replicates 0-19 byte-identical
+arm 5: replicates 0-19 byte-identical
+arm 6: replicates 0-19 byte-identical
+arm 7: replicates 0-19 byte-identical
+arm 8: replicates 0-19 byte-identical
+arm 9: replicates 0-19 byte-identical
