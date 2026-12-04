@@ -1,4 +1,4 @@
-//! Driver of docs/model-spec.md Section 9 item 5, as amended through Amendment 5: the S2
+//! Driver of docs/model-spec.md Section 9 item 5, as amended through Amendment 6: the S2
 //! calibration, the ladder and its secondary analyses (Section 4.3), the statistics and
 //! verdicts of T1-T13 (Sections 4.5 and 6), the band of Section 2.4, the band of F (A5.8),
 //! and the provenance record. Every fit is exact: a series read from a file never takes
@@ -1257,7 +1257,7 @@ fn provenance(
         })
     };
     let mut out = format!(
-        "## Provenance\n\n- Build: git commit {}\n- Specification: docs/model-spec.md as amended through Amendment 5 (A5.1–A5.12)\n- Seeds: none (the driver draws no random numbers)\n- Control breaches (A2.15): {voids} voided fits, {no_q} checked points with no q, largest q {}. Every fit searched with exact bin values (Eq. 10).\n\n| File read | SHA-256 | Against data/README.md |\n|---|---|---|\n",
+        "## Provenance\n\n- Build: git commit {}\n- Specification: docs/model-spec.md as amended through Amendment 6 (A6.1–A6.16)\n- Seeds: none (the driver draws no random numbers)\n- Control breaches (A2.15): {voids} voided fits, {no_q} checked points with no q, largest q {}. Every fit searched with exact bin values (Eq. 10).\n\n| File read | SHA-256 | Against data/README.md |\n|---|---|---|\n",
         env!("GIT_COMMIT"),
         num(q)
     );
@@ -2887,7 +2887,7 @@ mod tests {
                 && !env!("GIT_COMMIT").is_empty()
         );
         assert!(
-            p.contains("as amended through Amendment 5 (A5.1–A5.12)\n")
+            p.contains("as amended through Amendment 6 (A6.1–A6.16)\n")
                 && p.contains("Seeds: none")
         );
         assert!(
