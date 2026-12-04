@@ -10,7 +10,7 @@ Notation: (κ, c_μ, β) is a cell truth; F, A, T_e, t₀ are the S2 parameters 
 
 ## 1. The second environment (E2)
 
-Chosen after the output of the first run had been read (Amendment 4). Line of `run.stdout`: not recorded. Reason: not recorded beyond "round values covering the regime it shows".
+Chosen after the output of the first run had been read (Amendment 4). Line of `run.stdout`: not recorded. Reason: not recorded beyond the search study report's "round values covering the regime it shows".
 
 - **Fixed:** F = 80, T_e = 10, t₀ = 0.001, s = 0.05; μ₀ = 0.3.
 - **Runs a, b, c** (A, G, t_½, d): (20, 1500, 10.0, 0.3), (60, 2000, 10.3, 0.7), (500, 2000, 10.6, 0.4).
@@ -46,7 +46,8 @@ Seed 1; 72,000 rows per run; cells at scatter 0.05; each replicate gives three l
 - "Cause": 1,188 ends, 716, 472, 359, 37, 76. Of the three stalled fits examined, one is at E2 (0.1, 1, 0), per the file names of the outputs.
 - "What is not search error": κ to infinity "in 23 of 396 references".
 - A4.5: "6 of 264 calibration fits", 21, 85; the settings, fixed on the development series above; "3,960 distinct ends", 2,592, μ₀ 0.030.
-- A4.7: the error of the fall (4.5·√ε, 50·√ε, 0.005 in 212 cases, 0.05, 1.6, 5); the table of the standard; 84, 83 of 99; 11 marked; the agreement of ends (8 × 10⁻⁶, 1.1 × 10⁻⁵, 5 × 10⁻⁵, 2 × 10⁻⁴); 371 and 323 of 396.
+- A4.7: the error of the fall (4.5·√ε, 50·√ε, 0.005 in 212 cases, 0.05, 1.6, 5); the table of the standard; 84, 83 of 99; 11 marked; the largest error of a held-out fit that passed, 9 × 10⁻⁸; the agreement of ends (8 × 10⁻⁶, 1.1 × 10⁻⁵, 5 × 10⁻⁵, 2 × 10⁻⁴); 371 and 323 of 396.
+- "Cost": the polish ×1.3 in calibration fits and ×1.06 in held-out fits, the first version ×3.0 at the median and ×14 at worst (on its 66 ladders), counted in χ² evaluations in the grid of the study; "about 50 s" is scaled from those counts. The 39.0 s and 36.8 s were measured at the truth of the merged tests and do not rest on E2.
 - "Limits of the study": "6 or 9 ladders per truth".
 
 **Not named in Amendment 4: the truths of its heavy reference for S2, T1 and T7** ("Outside this amendment"), in the writer's code, 3 replicates each, seed 1:
@@ -58,6 +59,8 @@ Seed 1; 72,000 rows per run; cells at scatter 0.05; each replicate gives three l
 
 - The merged test environment: F = 100, T_e = 2, t₀ = 0.25, s = 0.05, μ₀ = 0.4, with the nine truths of Amendment 4, "Series".
 - The truths other than the registered recovery truth "were chosen during the review of the first version, also after the first results had been seen" (Amendment 4).
+- "What is not search error", the sawtooth at κ → 0 "(one series)": the output file of that examination carries E1 (0.05, 1, 0) in its name and holds κ = 5 × 10⁻², 10⁻², 10⁻³, 10⁻⁴, 10⁻⁶ and 0. Which replicate and calibration run: not recorded. The command is in no queue file.
+- Row A4.5, alternatives (ii) and (iii), "(one truth)": E1 (0.05, 1, 0). The report of the search study says both were scored "at one truth, E1 (0.05, 1, 0)", (ii) on 27 fits and (iii) on 18, against the second author's reference. The second author's code for (iii) generates from the merged test environment at κ = 0.05, c_μ = 1, β = 0, and its output file name agrees. These figures do not rest on E2.
 
 ## 3. The identifiability study and check run behind Amendment 5
 
@@ -100,7 +103,7 @@ The common T7 levels, in the code: 600 rows; 300 cps before the jump at row 50; 
 - **(S):** "1 of 1,200", 7.3 × 10⁻⁵; "at most 0.02 cps in all 1,200"; "agrees to the third decimal in every condition"; "381 of 1,200"; "42, 70, 94, 114 and 133 of 240", "2, 0, 0, 0 and 0", "745 of 747"; the column "of 1,200" of the table (47, 12); "Rule (a) failed in 1 fit of 1,200"; the 35 fits and their bounds; the 12 fits, 4 and 8; "No fit that passes is more than 10⁻⁶ above the reference". All pooled, E2-S2 included.
 - **(L):** the table (507 … 0); "207 fits were made and 176 accepted", −0.136, 8.3 × 10⁻⁶, 105, 14, 31, 24, 7; "112 ladders", 111, one; "182 of 630", 9 parts. Pooled, the two E2 truths included.
 - **(B):** "28 conditions × 30 replicates, 840 chains"; "830 of 840", "818 of 830"; "the synthetic chain fails T5 in every replicate". Pooled over the E2 conditions and the crossed arms. The public results are for five conditions of each public truth: the two crossed-arm conditions of each public truth are among "the other conditions" of the specification.
-- **(T7):** "236 configurations", "9,440 fits", "472,000": pooled over the truths of (c) and the offsets of (d). In the code, 236 = 170 + 50 configurations of the first two T7 batches plus the 16 offset configurations at d = ±0.05, ±0.02. "10,000 of 472,000" rests on arm (d): in the check run's T7 table every changed verdict falls in configurations of the exponential truth (τ 50 s) with d = −0.3.
+- **(T7):** "236 configurations", "9,440 fits", "472,000": pooled over the truths of (c) and the offsets of (d). "in 22 of 3,000": of these 3,000 fits, 2,000 are at t_s = 0.5 s (1,000 `pl`, 1,000 `pl1`), one of the two values that (c) may cover, and 1,000 are `pl` at t_s = 5 s (Section 3.2). In the code, 236 = 170 + 50 configurations of the first two T7 batches plus the 16 offset configurations at d = ±0.05, ±0.02. "10,000 of 472,000" rests on arm (d): in the check run's T7 table every changed verdict falls in configurations of the exponential truth (τ 50 s) with d = −0.3.
 - **A5.11, "T9 (iv) when β is 0":** "passed in 8 to 19 of 30 at every truth and level of the study with β = 0": the chains of the study with β = 0 are E1 (0.5, 0.9, 0) and the two E2 truths, crossed arms included (see "Could not be confirmed"). "At β = 1 it passed in 210 of 210": 210 = 7 conditions × 30 of E1 (0.5, 0.9, 1), the two crossed-arm conditions among them.
 - **A5.11, "Two minima":** "There were 276 such minima in all; 136 lay within 1 of the best, 35 within 0.1 and 7 within 0.01". Pooled over the grid, E2 truths included.
 - **A5.11, "p and the 10-row baseline":** the last sentence, on a late level that differs from B, has no number; the arm behind it is (d).
