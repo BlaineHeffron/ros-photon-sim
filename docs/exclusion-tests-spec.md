@@ -9,6 +9,7 @@ How to read this document:
 - Every assumption and every setting carries one of the five labels of the spec: established, supported, contested, speculative, unsupported. A number that this document chooses, and that no source gives, is called a **setting** and is labelled unsupported. Section 9 lists them all.
 - All times are file time, as in the spec. The published Fig. 4 uses an axis that lies about 1 h earlier (spec, "How to read").
 - The two post hoc studies are being published under `results/posthoc/` (directories `2026-12-03-beta-check` and `2026-12-04-probe-w`). They were not on main when this was written, and they are cited at that location.
+- The decision rules are named A-1, B-1, B-2, G-1, G-2, C-1, C-2 and D-1 after their tests; their cuts are c_A, c_B1, c_B2, c_G1, c_G2, c_C and c_D. They are neither amendment tags (A1.6) nor ledger rows (C71).
 - "Not computable", and how a rule is decided when a statistic is missing, are those of the spec (A1.21, A3.2).
 
 ## A. What has been seen (prior exposure)
@@ -122,9 +123,9 @@ A_r is the advantage of the own reading over the best placebo, as a difference o
 
 **What the candidates predict** (note, Sections 3.6, 3.8, 3.9, 6.2). (f), (c), (d) as a drift, and (e): no advantage. (a), (b): nearly none, as far as the slow course is shared between runs. (g): the own reading does better where the runs differ. In the note's words: "A clear advantage of the own probe counts against (f); no advantage decides nothing."
 
-**Rule A1.** Z = S_A. If Z > c_A, candidate (f) is removed as a sufficient explanation, and with it (c), (d) as a drift, and (e) as origins of the exponent.
+**Rule A-1.** Z = S_A. If Z > c_A, candidate (f) is removed as a sufficient explanation, and with it (c), (d) as a drift, and (e) as origins of the exponent.
 
-**Statements.** A1 fires: "On the bins of P-A the run's own reading lowers χ² of rung L2 by more than every placebo. A misfit absorbed by any slow curve does not account for the registered exponent. This does not show that oxygen acts on emission, and it gives no sign: by Eq. 14 of the note a negative exponent on the level and a positive coupling to uptake are one equation." A1 does not fire: "The run's own reading does no better than a placebo. No candidate is removed. In these files the registered exponent cannot be told from the effect of a slow course that the runs share, or that a cubic in time has."
+**Statements.** A-1 fires: "On the bins of P-A the run's own reading lowers χ² of rung L2 by more than every placebo. A misfit absorbed by any slow curve does not account for the registered exponent. This does not show that oxygen acts on emission, and it gives no sign: by Eq. 14 of the note a negative exponent on the level and a positive coupling to uptake are one equation." A-1 does not fire: "The run's own reading does no better than a placebo. No candidate is removed. In these files the registered exponent cannot be told from the effect of a slow course that the runs share, or that a cubic in time has."
 
 **Limits known now.** Section A gives the fall of χ² with the own reading on all bins; in run c it is 0.0535, and A_c cannot exceed the fall on the bins of B_c. The alignment at t_d treats the time since the drop as the clock of the latent state (speculative). The order 3 is a setting: it is the lowest order that can fall, rise and fall again, which are the turns the authors describe before the drop (C71), and it has no feature at t_d. Alternatives not taken: order 2 or 5; a spline, which needs knots; a curve not fitted to the reading, which would have no claim to its shape. Alternative not taken for the bins: all bins of run r for the own reading and the cubic, under which the four fits of a run would not share their bins.
 
@@ -140,11 +141,11 @@ G is free so that the level of the window is taken up by G and β rests on how e
 
 **What the candidates predict** (note, Sections 3.2, 3.8, 6.2). (b): zero before, negative after. (a-i), (g): negative in both, and equal within error. (f): no constraint; a change of sign counts for (f).
 
-**Rule B1.** Z is the middle value of −β̂_pre,r over the three runs; it exceeds c exactly when β̂_pre,r < −c in at least two runs. If Z > c_B1, (b) is removed as the origin of the registered exponent.
+**Rule B-1.** Z is the middle value of −β̂_pre,r over the three runs; it exceeds c exactly when β̂_pre,r < −c in at least two runs. If Z > c_B1, (b) is removed as the origin of the registered exponent.
 
-**Rule B2.** Z is the middle value of |d_r|. If Z > c_B2, a single exponent for the whole run is removed, and with it (a-i) and (g) in the form the note gives them.
+**Rule B-2.** Z is the middle value of |d_r|. If Z > c_B2, a single exponent for the whole run is removed, and with it (a-i) and (g) in the form the note gives them.
 
-**Statements.** B1 fires: "The exponent is negative on the bins before the drop in at least two runs. A respiratory source after the shift does not account for the registered exponent." B2 fires: "The exponents before and after the drop differ in at least two runs. One elasticity for the whole run, which (a-i) and (g) require, does not describe these files." Neither fires: no candidate is removed. The signs of the six exponents are reported; they decide nothing.
+**Statements.** B-1 fires: "The exponent is negative on the bins before the drop in at least two runs. A respiratory source after the shift does not account for the registered exponent." B-2 fires: "The exponents before and after the drop differ in at least two runs. One elasticity for the whole run, which (a-i) and (g) require, does not describe these files." Neither fires: no candidate is removed. The signs of the six exponents are reported; they decide nothing.
 
 **Limits known now.** The window after the drop has 9, 5 and 3 bins, with two free parameters. The base shape comes from run a alone, as in the primary ladder.
 
@@ -156,11 +157,11 @@ G is free so that the level of the window is taken up by G and β rests on how e
 
 **What the candidates predict** (note, Sections 3.9, 6.2). (g), or any direct action of the level: the same exponent as later. (a), (b): zero, if the reading moves there for reasons other than the cells. (f): no constraint. That the early course is not caused by the cells is the authors' supposition (C71; speculative).
 
-**Rule G1.** Z is the middle value of β̂_early,r. If Z > c_G1, a direct action of the level with the recorded exponent is removed. c_G1 may be negative.
+**Rule G-1.** Z is the middle value of β̂_early,r. If Z > c_G1, a direct action of the level with the recorded exponent is removed. c_G1 may be negative.
 
-**Rule G2.** Z is the middle value of −β̂_early,r. If Z > c_G2, (a) and (b) are removed as the sole origin of the registered exponent.
+**Rule G-2.** Z is the middle value of −β̂_early,r. If Z > c_G2, (a) and (b) are removed as the sole origin of the registered exponent.
 
-**Statements.** G1 fires: "On the first ten hours the exponent is not as negative as a direct action of the level with the recorded exponent requires, in at least two runs." G2 fires: "On the first ten hours the exponent is negative in at least two runs. If the reading moves there for reasons other than the cells, as the authors suppose, (a) and (b) do not account for it." Both may fire; then neither a direct action of the recorded size nor (a) and (b) alone describe the first ten hours.
+**Statements.** G-1 fires: "On the first ten hours the exponent is not as negative as a direct action of the level with the recorded exponent requires, in at least two runs." G-2 fires: "On the first ten hours the exponent is negative in at least two runs. If the reading moves there for reasons other than the cells, as the authors suppose, (a) and (b) do not account for it." Both may fire; then neither a direct action of the recorded size nor (a) and (b) alone describe the first ten hours.
 
 **Limits known now.** "P-G is weak by construction: the emission is low in the first ten hours and the transient and the floor are large there." (note, Section 6.2) The residuals of L1 in these bins are seen.
 
@@ -172,11 +173,11 @@ t_up is the steepest rise of the smoothed reading, not the first moment at which
 
 **What the candidates predict** (note, Sections 3.1, 3.9, 6.2). (a-ii), and (b) through Eq. 15: after t_d by about τ_O, within 0.25 h + τ_O. (d) as a drift: no feature at t_d. (f): no fixed order.
 
-**Rule C1.** Z is the middle value of |δ_r|. If Z > c_C, the reading has no rise tied to the drop in at least two runs, and (a-ii) is removed as the description of the reading at the shift, with (b) as far as it rests on Eq. 15.
+**Rule C-1.** Z is the middle value of |δ_r|. If Z > c_C, the reading has no rise tied to the drop in at least two runs, and (a-ii) is removed as the description of the reading at the shift, with (b) as far as it rests on Eq. 15.
 
-**Rule C2.** If |δ_r| ≤ c_C in all three runs, (d) as a drift alone is removed as the description of the slow course of the reading. C2 takes its cut from C1.
+**Rule C-2.** If |δ_r| ≤ c_C in all three runs, (d) as a drift alone is removed as the description of the slow course of the reading. C-2 takes its cut from C-1.
 
-**Statements.** C1 fires: "The steepest rise of the reading within 1 h of the drop is not tied to t_d in at least two runs. The reading at the shift is not described as an effect of uptake that stops with growth." C2 fires: "The steepest rise of the reading within 1 h of the drop lies within c_C of t_d in all three runs. A drift unrelated to the cells does not describe the slow course of the reading alone." The signed δ_r are reported; whether the rise comes before or after t_d decides nothing.
+**Statements.** C-1 fires: "The steepest rise of the reading within 1 h of the drop is not tied to t_d in at least two runs. The reading at the shift is not described as an effect of uptake that stops with growth." C-2 fires: "The steepest rise of the reading within 1 h of the drop lies within c_C of t_d in all three runs. A drift unrelated to the cells does not describe the slow course of the reading alone." The signed δ_r are reported; whether the rise comes before or after t_d decides nothing.
 
 **Limits known now.** The window is ±1 h, not the ±2 h of T4. It was chosen with the authors' description in mind (C71): on file time the reading rises until about 11 h, and a window from t_d − 2 h could take that rise for the one at the drop. The absolute value drops the note's "never before": t_d is the steepest fall of the counts, not its start, and the pH kink of T4 lies before t_d in both runs (line 14). Alternative not taken: the largest increase of the slope, which is the pattern of t_pH in T4. It marks the start of the rise, which under (a-ii) comes before t_d by part of the duration of the drop, and no rule here fixes that duration.
 
@@ -190,9 +191,9 @@ T_D,r = D_r − Ω⁺_r / (1 + Ω⁺_r)                                         
 
 **What the candidates predict.** With no growth coupling, a density that does not fall, and a local exponent of the level no lower than −1, which is what f_q < 1 gives in Eq. 2g of the note, a rise of the reading by the fraction Ω⁺ allows a fall of net emission of at most D ≤ Ω⁺/(1 + Ω⁺) (note, Section 3.7). So (g) as the cause of the drop needs T_D,r ≤ 0. The other candidates do not constrain it.
 
-**Rule D1.** Z is the smallest of the three T_D,r. If Z > c_D, (g) is removed as the cause of the drop.
+**Rule D-1.** Z is the smallest of the three T_D,r. If Z > c_D, (g) is removed as the cause of the drop.
 
-**Statement.** D1 fires: "In all three runs the drop of net emission exceeds what a quench by oxygen allows for the rise of the reading at the drop, with the probe zero as the spec assumes it. Quenching can only modulate a signal whose drop has another cause."
+**Statement.** D-1 fires: "In all three runs the drop of net emission exceeds what a quench by oxygen allows for the rise of the reading at the drop, with the probe zero as the spec assumes it. Quenching can only modulate a signal whose drop has another cause."
 
 **Limits known now.** "Ω assumes the probe zero is right; in run b (reading 13–57) an offset of a few units changes Ω materially." (spec Section 6.2, T3) The same holds for Ω⁺. The interval of Ω⁺ is 150 s shorter at each end than the two windows of D_r (A2.11). D_b and D_c are seen, and the outcome is expected: the note expects the bound "to fail by a wide margin".
 
@@ -219,24 +220,24 @@ No cut of Section 3 is chosen here by judgement. This section fixes the procedur
 - The **false-positive rate** of a rule in a null arm is the fraction of its replicates that fire. Limit: **0.05** in every null arm.
 - The **false-negative rate** of a rule in a designated alternative arm is the fraction of its replicates that do not fire. Limit: **0.20** in every designated alternative arm.
 
-**The cut.** For each rule but C2, c is the smallest value at which at most 15 of the 300 replicates fire in every null arm. Where every Z is computable, this is the largest, over the null arms, of the sixteenth-largest Z of the arm. C2 takes c_C.
+**The cut.** For each rule but C-2, c is the smallest value at which at most 15 of the 300 replicates fire in every null arm. Where every Z is computable, this is the largest, over the null arms, of the sixteenth-largest Z of the arm. C-2 takes c_C.
 
-**Demotion.** A rule is demoted to "reported, decides nothing" if at its cut the false-negative rate exceeds 0.20 in any designated alternative arm; or the false-positive rate exceeds 0.05 in any null arm, which can happen to C2 alone; or no admissible arm (Section 6.3) remains among its null arms, or among its designated alternative arms. A demoted rule is still computed in the run of Section 7 and its statistics are printed. It removes no candidate and yields no statement. No allowance is made for sampling error: at N = 300 the standard error of a rate of 0.05 is 0.013 and that of 0.20 is 0.023, and the rates are applied as observed.
+**Demotion.** A rule is demoted to "reported, decides nothing" if at its cut the false-negative rate exceeds 0.20 in any designated alternative arm; or the false-positive rate exceeds 0.05 in any null arm, which can happen to C-2 alone; or no admissible arm (Section 6.3) remains among its null arms, or among its designated alternative arms. A demoted rule is still computed in the run of Section 7 and its statistics are printed. It removes no candidate and yields no statement. No allowance is made for sampling error: at N = 300 the standard error of a rate of 0.05 is 0.013 and that of 0.20 is 0.023, and the rates are applied as observed.
 
 **Arms of each rule.** U, D and M are the kinds of slow course of Section 6.2; 0 and β are the two true values of the exponent; Q is the arm of Section 6.4.
 
 | Rule | Removes | Null arms | Designated alternative arms |
 |---|---|---|---|
-| A1 | (f) as sufficient | U0, D0, M0 | Dβ |
-| B1 | (b) as the origin | U0, D0, M0 | Uβ, Dβ, Mβ |
-| B2 | one exponent for the whole run | Uβ, Dβ, Mβ, D0 | U0 |
-| G1 | direct action at the recorded size | Uβ, Dβ, Mβ | U0, D0, M0 |
-| G2 | (a) and (b) as sole origin | U0, D0, M0 | Uβ, Dβ, Mβ |
-| C1 | (a-ii) at the shift | U0, Uβ, M0, Mβ | D0, Dβ |
-| C2 | (d) as a drift alone | D0, Dβ | U0, Uβ |
-| D1 | (g) as the cause of the drop | Q | U0, Uβ, D0, Dβ, M0, Mβ |
+| A-1 | (f) as sufficient | U0, D0, M0 | Dβ |
+| B-1 | (b) as the origin | U0, D0, M0 | Uβ, Dβ, Mβ |
+| B-2 | one exponent for the whole run | Uβ, Dβ, Mβ, D0 | U0 |
+| G-1 | direct action at the recorded size | Uβ, Dβ, Mβ | U0, D0, M0 |
+| G-2 | (a) and (b) as sole origin | U0, D0, M0 | Uβ, Dβ, Mβ |
+| C-1 | (a-ii) at the shift | U0, Uβ, M0, Mβ | D0, Dβ |
+| C-2 | (d) as a drift alone | D0, Dβ | U0, Uβ |
+| D-1 | (g) as the cause of the drop | Q | U0, Uβ, D0, Dβ, M0, Mβ |
 
-The rates of every rule are reported in every arm, also in arms that are neither null nor designated for it. In every arm the exponent has one true value for the whole run. U0 is the designated alternative of B2 because it is the generator's form of candidate (b): after the drop the emission follows respiration (Section 6.1) and the reading follows uptake, with no action of the level. D0 is a null arm of B2 because there the exponent is 0 throughout and the reading is unrelated to the cells. A1 has only Dβ as its designated alternative because, where the slow course is shared between runs, a donor's reading is nearly as good a regressor as the run's own, whatever acts on the emission (note, Section 3.9).
+The rates of every rule are reported in every arm, also in arms that are neither null nor designated for it. In every arm the exponent has one true value for the whole run. U0 is the designated alternative of B-2 because it is the generator's form of candidate (b): after the drop the emission follows respiration (Section 6.1) and the reading follows uptake, with no action of the level. D0 is a null arm of B-2 because there the exponent is 0 throughout and the reading is unrelated to the cells. A-1 has only Dβ as its designated alternative because, where the slow course is shared between runs, a donor's reading is nearly as good a regressor as the run's own, whatever acts on the emission (note, Section 3.9).
 
 **Order, and what is fixed when.**
 
@@ -284,7 +285,7 @@ All nine conditions must hold. A replicate in which the statistic is not computa
 
 ### 6.4 Arm Q, for P-D alone
 
-The cell source has no growth coupling and the quench is at its upper end: spec Eq. 2 with c_μ = 0 and β = −1, the reading of kind U, and everything else as in Section 6.1. Under it the bound of Section 3.5 is met with equality once the density is flat. It is the null arm of D1 and enters no other rule.
+The cell source has no growth coupling and the quench is at its upper end: spec Eq. 2 with c_μ = 0 and β = −1, the reading of kind U, and everything else as in Section 6.1. Under it the bound of Section 3.5 is met with equality once the density is flat. It is the null arm of D-1 and enters no other rule.
 
 ## 7. The run on the real files
 
@@ -311,8 +312,8 @@ Before any statistic of Section 3 is formed, the program forms the S2 calibratio
 
 - A rule that fires yields its statement of Section 3, and the candidate it names is dropped from the list of Section 1 in the form the rule names.
 - A rule that does not fire, is demoted or is not computable removes nothing. Its line in the record says which of the three it was.
-- If A1 does not fire, is demoted or is not computable, the record carries this sentence: "The oxygen exponent of the registered model is not interpretable in these files: nothing computed here separates it from the regression of a structured misfit on a slow course of the reading."
-- If A1 fires, that sentence is not written, and the statement of A1 stands in its place, with its own limits.
+- If A-1 does not fire, is demoted or is not computable, the record carries this sentence: "The oxygen exponent of the registered model is not interpretable in these files: nothing computed here separates it from the regression of a structured misfit on a slow course of the reading."
+- If A-1 fires, that sentence is not written, and the statement of A-1 stands in its place, with its own limits.
 - No outcome yields a statement that a candidate is the explanation, that oxygen acts on the emission, or that the real exponent is or is not zero.
 
 ## 8. What this specification does not claim
