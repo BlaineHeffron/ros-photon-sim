@@ -90,7 +90,7 @@ Nothing in this section says that the real exponent is or is not zero.
 
 ### 2.0 What is to be explained, and how the labels are used
 
-Three things in the record concern oxygen: the fitted exponent is negative in all three calibrations and at both ends of the band of F (items 1, 2); the term lowers the held-out score in the primary ladder and raises it past the threshold in the other two (item 3); and its size moves sixfold with the floor (item 14). The authors add a description of the mean pO₂ curve: it falls, rises from about 6–7 h, falls again from about 10 h and rises slightly at the drop (C71). None of this establishes that oxygen acts on the emission (Section 1.2), so "the oxygen behaviour" below means these facts and not an effect.
+Three things in the record concern oxygen: the fitted exponent is negative in all three calibrations and at both ends of the band of F (items 1, 2); the term lowers the held-out score in the primary ladder and raises it past the threshold in the other two (item 3); and its size moves sixfold with the floor (item 14). The authors add a description of the mean pO₂ curve: it falls, rises from about 6–7 h, falls again from about 10 h (C71) and rises slightly at the drop (C109, C28). None of this establishes that oxygen acts on the emission (Section 1.2), so "the oxygen behaviour" below means these facts and not an effect.
 
 Each candidate gets two labels. The first is for the general mechanism, with the tags of the passages that carry it and how much of each source was read. The second is for the mechanism **as the explanation in this culture**, and it is the one carried into Sections 3 and 7. Only (f), and the half of (a) that concerns the reading alone, reach "supported" for this culture, because nothing was measured in the bioreactor runs beyond counts, pH, temperature and an uncalibrated oxygen reading (C67, C70, C73). Each block ends with what cuts against the candidate. Searches and their yields are in [evidence/search-log.md](../evidence/search-log.md), sections V1 and V2.
 
@@ -154,7 +154,7 @@ Each candidate gets two labels. The first is for the general mechanism, with the
 | The authors of the dataset name "absorption or scattering in the sample" among the things that lower detected counts, in general terms; they measured no attenuation | established as their statement | C93 | full text |
 | In the Fenton dish, emission is lower at 10⁹ than at 10⁸ cells mL⁻¹; the authors believe turbidity and faster sedimentation keep oxygen and reagents from the lower layers | established as their belief; the cause is speculative | C76 | full text |
 
-**For this culture: speculative.** No optical path, geometry or density is given for the bioreactor (C67, C69, C73). Not found (C113): a measurement of how detected spontaneous emission scales with density in a stirred, aerated yeast culture, or an inner-filter measurement for yeast, in 183 screened records; the dependence of the turbidity of a *S. cerevisiae* suspension on wavelength over 300–650 nm, in 115; an absorbance spectrum of YPD or its components over that range, in 180. For the bioluminescence of dense *E. coli* cultures the effect is documented: the cells absorb and scatter their own light and the signal becomes nonlinear in density (C112; bacteria, one abstract and second-hand numbers).
+**For this culture: speculative.** No optical path, geometry or density is given for the bioreactor (C67, C69, C73). Not found (C113): a measurement of how detected spontaneous emission scales with density in a stirred, aerated yeast culture, or an inner-filter measurement for yeast, in 172 screened records; the dependence of the turbidity of a *S. cerevisiae* suspension on wavelength over 300–650 nm, in 115; an absorbance spectrum of YPD or its components over that range, in 170. For the bioluminescence of dense *E. coli* cultures the effect is documented: the cells absorb and scatter their own light and the signal becomes nonlinear in density (C112; bacteria, one abstract and second-hand numbers).
 
 **What cuts against it.** Scattering alone redirects photons and need not remove them; the loss depends on absorption and on a geometry that is not described. Density does not fall at the shift, so optics cannot make the drop. The authors' own account of the 10⁹ result is access of oxygen and reagents, not loss of light (C76). And attenuation has the wrong sign to produce a negative exponent (Section 3.3).
 
@@ -431,7 +431,7 @@ The local exponent is β_f − f_q, between −1 and 2. The smallest change to t
 
 *Identifiable?* Only β_f − f_q, at first order, and by Eq. 14 that difference is not separable from (a-i) either. The two parts separate only where the curvature of 1/(1 + f_q(o − 1)) shows, which needs excursions of o far larger than the pre-drop 0.4 in ln o of run a (spec Section 2.2), or an oxygen manipulation that reaches low levels, where formation limits, and high levels, where quenching does.
 
-*A bound it cannot escape (derived here).* With f_q < 1 and no growth coupling, a fractional rise Ω⁺ of the reading across the drop allows a fall of net emission of at most D ≤ Ω⁺/(1 + Ω⁺). The record has D = 0.87 and 0.84 (item 10) and the authors describe the rise of pO₂ at the drop as slight (C71). So (g) cannot be the cause of the drop, exactly as the spec's T3 argues for a positive exponent. It can only modulate a signal whose drop has another cause. Ω⁺ is not in the record: T3 computes the largest fall, not the largest rise.
+*A bound it cannot escape (derived here).* With f_q < 1 and no growth coupling, a fractional rise Ω⁺ of the reading across the drop allows a fall of net emission of at most D ≤ Ω⁺/(1 + Ω⁺). The record has D = 0.87 and 0.84 (item 10) and the authors describe the rise of pO₂ at the drop as slight (C109, C28). So (g) cannot be the cause of the drop, exactly as the spec's T3 argues for a positive exponent. It can only modulate a signal whose drop has another cause. Ω⁺ is not in the record: T3 computes the largest fall, not the largest rise.
 
 *A synthetic study would have to show* nothing beyond what (a-i) needs: the two are one model at the order the data reach.
 
@@ -502,7 +502,7 @@ The search covered Zenodo, DataCite, Figshare, Dryad, Mendeley Data, OSF and SHA
 | [Gallep2025data] | 10.25824/redu/ua0uke | CC BY-NC 4.0 | algae | delayed luminescence after excitation, not spontaneous emission | a dose series of a toxicant (AgNO₃, six levels in triplicate). Nothing on oxygen. Non-commercial licence: not to be redistributed here (C134). |
 | [Tessaro2018data] | 10.5061/dryad.nf1r0f6 | CC0 1.0 | *E. coli* and *Serratia marcescens* cultures | not determined from the record (one SPSS file) | hydrogen peroxide injections. Nothing on oxygen, density or dark counts. The interpretation in its title is not used here (C135). |
 
-**Not found in 1,996 screened records** (C136; the sum over the queries of search log V3-ds, not de-duplicated): an open dataset that pairs a photon time series with a measured dissolved-oxygen, oxygen-uptake or respiration series. In the same records: none with an antioxidant dose series; no other microbial batch culture with an oxygen manipulation; no deposit with a dark-count file stated as such.
+**Not found in 1,995 screened records** (C136; the sum over the queries of search log V3-ds, not de-duplicated except for Figshare and Dryad): an open dataset that pairs a photon time series with a measured dissolved-oxygen, oxygen-uptake or respiration series. In the same records: none with an antioxidant dose series; no other microbial batch culture with an oxygen manipulation; no deposit with a dark-count file stated as such.
 
 **Known and not open.** [Bereta2021], from the laboratory of the dataset, reports one simultaneous measurement of dissolved oxygen and emission in a growing yeast culture (its Fig. S2), with the data available on request only (C79). It is the one record found that would bear directly on candidate (a). No one has been contacted.
 
@@ -544,7 +544,7 @@ A second model is written by people who know the following, and the list is part
 - The post hoc probe statistics (Section 1.4): per run, the hour-scale fluctuation of the reading, the collinearity statistic and the linearised scatter of the exponent, with their placements among the synthetic arms. The authors of this note have read that report, and anyone who writes the next specification will have.
 - This note. Its candidates, and candidate (g) in particular, were written after the exponent had been seen.
 
-Not seen by any person or agent, as far as the spec and the records show: the probe curves themselves, beyond their ranges, their values at the drop, three raw correlations with the counts, Ω_b and Ω_c, the two pH kink times and three collinearity figures (spec Sections A, 4.2; lines 13–14); and the photon files at a resolution finer than 1 h, beyond the peaks, the drop times, the T5 slopes and the ascorbate statistics. The code has read all of these files, and on 2026-12-04 a program read the three probe files once more for the statistics of Section 1.4; by that report no value of the series was looked at. The search for unrecorded looks "cannot be shown to be exhaustive" (record README, part E; C172).
+Not seen by any person or agent, as far as the spec and the records show: the probe curves themselves, beyond their ranges, their values at the drop, three raw correlations with the counts, Ω_b and Ω_c, the two pH kink times and three collinearity figures (spec Sections A, 4.2; lines 13–14); and the photon files at a resolution finer than 1 h, beyond the peaks, the drop times, the T5 slopes and the ascorbate statistics. The code has read all of these files, and on 2026-12-04 a program read the three probe files once more for the statistics of Section 1.4; by that report no value of the series was looked at. The record's statement that its search "cannot be shown to be exhaustive" (record README, part E; C172) concerns readings of the specification taken by the code, not looks at the data.
 
 ### 6.2 What in the dataset could still be a prediction stated in advance
 
@@ -648,7 +648,18 @@ Section 8 of the spec replaces the arrested-cell share by (1 − c_μ)·[1 + c_p
 
 - It reports no fit, estimate or result. Every number about the data is copied from the record or the spec, or is marked as our arithmetic on such numbers.
 - It does not claim that oxygen acts on the emission of these cultures, with either sign, or that it does not.
-- It does not claim that any candidate of Section 2 is the explanation. Each is a hypothesis with a label, and the labels for this culture are speculative or unsupported throughout.
+- It does not claim that any candidate of Section 2 is the explanation. Each is a hypothesis with a label. The labels for this culture are those of Section 3.8: (f) is supported as the null, and (a) is supported for the reading but speculative for the emission; the others are speculative or unsupported.
 - It does not claim that the preferred design is correct or that it will fit. Section 7.2, point 4, names where it is expected to fail.
 - Candidate (g) and the range −1 ≤ β ≤ 2 were written after the exponent was seen. They are not supported by it.
 - It makes no claim about absolute photon yields, emitter identity or spectra, and none about signalling, coherence or diagnostic use.
+
+## Corrections after review of PR #21 (2026-12-04)
+
+Made after an outside review of the pull request that brought this note into the repository. Nothing else in the note was changed.
+
+- Line 93: the slight rise of pO₂ at the drop is cited to C109 and C28, which state it; C71 does not, and it stays for the rest of the authors' description.
+- Line 157: 183 and 180 screened records become 172 and 170. In search log V2-D, rows W5 to W8 appeared twice, and five rows gave more records screened than returned (C113).
+- Line 434: the slight rise at the drop is cited to C109 and C28, as on line 93.
+- Line 505: 1,996 screened records become 1,995; the Mendeley Data queries returned 24 records, not 25 (C136).
+- Line 547: the quotation from part E of the record's README concerns readings of the specification taken by the code, not looks at the data; the sentence now says so.
+- Line 651: the labels for this culture were said to be speculative or unsupported throughout, which contradicted Sections 2.0, 2.1, 2.6 and 3.8; the sentence now gives the labels of Section 3.8.

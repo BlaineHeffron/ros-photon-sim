@@ -344,6 +344,8 @@ Made to check abstract-only quotes against a copy the researcher did not make. G
 
 ### V2-D. Optics numbers (item D of the theorist: cells per OD600, turbidity spectrum, medium absorbance, inner filter)
 
+Correction after review of PR #21 (2026-12-04): rows W5-W8 appeared twice; the first copies, which said less, are removed. "Screened" is at most "returned"; the screened figures of Q6, Q11, Q20, Q24 and Q29 are set to their returned counts. The "Not found" counts become 170 (was 180) and 79 (was 90); 50 is unchanged.
+
 | ID | service | exact query | returned (hitCount) | screened | taken forward |
 |---|---|---|---|---|---|
 | Q2 | Europe PMC | yeast cell suspension turbidity wavelength dependence light scattering optical density spectrum | 124 | 15 (top of list) | no |
@@ -355,14 +357,14 @@ Made to check abstract-only quotes against a copy the researcher did not make. G
 | Q7 | Europe PMC | yeast optical density wavelength dependence Mie scattering absorbance 400-700 nm cell suspension Saccharomyces | 21 | 15 (top of list) | no |
 | Q9 | Europe PMC | yeast extract absorption spectrum photosensitizer riboflavin growth medium light exposure | 50 | 15 (top of list) | no |
 | Q5 | Europe PMC | general calibration of microbial growth in microplate readers OD cell number yeast | 48 | 15 (top of list) | Stevenson2016 |
-| Q6 | Europe PMC | Saccharomyces cerevisiae OD600 1 corresponds to cells/mL spectrophotometer path length calibration curve hemocytometer | 2 | 20 (top of list) | no |
-| Q11 | Europe PMC | "inner filter" luminescence bacterial culture density light scattering luminometer | 4 | 15 (top of list) | no |
+| Q6 | Europe PMC | Saccharomyces cerevisiae OD600 1 corresponds to cells/mL spectrophotometer path length calibration curve hemocytometer | 2 | 2 (all returned; logged as 20) | no |
+| Q11 | Europe PMC | "inner filter" luminescence bacterial culture density light scattering luminometer | 4 | 4 (all returned; logged as 15) | no |
 | Q13 | OpenAlex | inner filter effect bioluminescence high-density culture compensation | 296 | 10 (top of list) | Konstantinov1993; Zanzotto2006 (via link in web search W7) |
 | Q14 | OpenAlex | yeast spectrophotometer wavelength dependence turbidity Saccharomyces cerevisiae absorbance 400 to 700 nm light scattering cells | 38 | 10 (top of list) | Myers2013 |
 | Q15 | OpenAlex | YPD medium absorption spectrum background yeast extract peptone UV-visible | 301 | 10 (top of list) | no |
 | Q16 | OpenAlex | bacterial bioluminescence light attenuation cell suspension absorption scattering luminescence per cell correction optical density | 49 | 10 (top of list) | no |
 | Q12 | Crossref | Real-time compensation of the inner filter effect in high-density bioluminescent cultures | 686540 | 8 (top of list) | Konstantinov1993 (abstract) |
-| Q20 | Europe PMC | yeast culture medium photosensitizer riboflavin light absorption YPD blue light hydrogen peroxide | 5 | 15 (top of list) | no |
+| Q20 | Europe PMC | yeast culture medium photosensitizer riboflavin light absorption YPD blue light hydrogen peroxide | 5 | 5 (all returned; logged as 15) | no |
 | Q19 | Europe PMC | bioluminescence "optical density" correction attenuation of light by cells in suspension luminescence reporter yeast | 34 | 15 (top of list) | no |
 | Q18 | Europe PMC | Robertson visible light alters yeast metabolic rhythms by inhibiting respiration | 47 | 5 (top of list) | no (Robertson2013 PNAS not OA in PMC, not relevant) |
 | Q17 | Europe PMC | inner filter effect bioluminescent culture cell density luciferase signal attenuation yeast OR Escherichia OR Vibrio | 132 | 15 (top of list) | no |
@@ -370,17 +372,13 @@ Made to check abstract-only quotes against a copy the researcher did not make. G
 | Q22 | OpenAlex | yeast extract peptone medium optical absorption fluorescence spectra autofluorescence of culture media | 118 | 10 (top of list) | no |
 | Q21 | OpenAlex | absorbance spectrum of growth media LB YPD yeast extract UV-visible scan 300-700 nm medium background | 65 | 10 (top of list) | no |
 | Q23 | Europe PMC | "yeast extract" absorbance spectrum "YPD" medium "autofluorescence" fluorescence background microscopy OR plate reader | 18 | 15 (top of list) | no |
-| Q24 | Europe PMC | culture medium absorption spectra LB YPD "yeast extract" attenuates blue light photoinhibition optogenetics light penetration | 0 | 15 (top of list) | no (0 hits) |
-| W5 | WebSearch | yeast extract solution UV-visible absorption spectrum 300-600 nm absorbance peak 260 nm tail visible Maillard browning open access | n/a | 10 (top of list) | no |
-| W6 | WebSearch | YPD medium absorbance spectrum blank scan plate reader yeast growth medium absorbs light below 500 nm | n/a | 10 (top of list) | no |
-| W7 | WebSearch | inner filter effect luciferase yeast cell density luminescence signal decreases scattering OD normalization open access | n/a | 10 (top of list) | no |
-| W8 | WebSearch | ultraweak photon emission yeast culture cell density self-absorption optical density photon counting | n/a | 10 (top of list) | no |
+| Q24 | Europe PMC | culture medium absorption spectra LB YPD "yeast extract" attenuates blue light photoinhibition optogenetics light penetration | 0 | 0 (all returned; logged as 15) | no (0 hits) |
 | Q26 | Europe PMC | Spectral characterization of yeast cells with an epitaxy-based UV-Vis optical sensor | 4 | 3 (top of list) | Bercu2006 (abstract only) |
 | Q28 | OpenAlex | photo-oxidation of culture medium riboflavin tryptophan absorbance spectrum yeast extract light exposure medium | 145 | 10 (top of list) | no |
 | Q31 | OpenAlex | absorbance spectra of microbial growth media blank subtraction complex medium yeast peptone 350-550 nm | 14 | 10 (top of list) | no |
 | Q27 | Europe PMC | yeast extract Maillard browning absorbance 420 nm spectrum solution | 26 | 10 (top of list) | no |
 | Q30 | Europe PMC | absorption spectrum of complex growth medium tryptone yeast extract LB 300-700 nm absorbance | 110 | 10 (top of list) | no |
-| Q29 | Europe PMC | autofluorescence "YPD" medium excitation emission spectrum yeast extract riboflavin fluorescence background SC medium | 5 | 10 (top of list) | no |
+| Q29 | Europe PMC | autofluorescence "YPD" medium excitation emission spectrum yeast extract riboflavin fluorescence background SC medium | 5 | 5 (all returned; logged as 10) | no |
 | W1 | WebSearch | Saccharomyces cerevisiae OD600 cells per mL conversion factor 1 OD600 = 1-3 x 10^7 cells/mL open access | n/a (10 results) | 10 | BioNumbers BNID 100986 not fetched (secondary database); none taken |
 | W2 | WebSearch | yeast cell suspension absorbance spectrum wavelength dependence of turbidity scattering Saccharomyces cerevisiae 400-700 nm | n/a (10 results) | 10 | Fukuda2023 (PMC9883461); IOP "Turbidity of Saccharomyces cerevisiae" (CC-BY 3.0) found but publisher returned HTTP 403 to curl, not retrieved |
 | W3 | WebSearch | YPD medium absorbance spectrum UV-Vis yeast extract peptone absorbance 300-650 nm | n/a (10 results) | 10 | no; Logg2022 Bio-protocol (PMC8799682) tried, Europe PMC returned HTTP 500 and it was not read |
@@ -396,10 +394,10 @@ A search of the repository index (papers/index.csv, review/prior-work.md, read-o
 **Not found** (agent D; N is the sum of the screened column over the queries named, not de-duplicated across queries):
 
 
-- An absorbance spectrum (300-650 nm) of YPD, yeast extract or peptone solutions: not found in 180 screened records (Q3, Q8, Q9, Q20-Q25, Q27-Q31, W3, W5, W6). Only the qualitative statement in C7 (complex media absorb at 350-550 nm; Myers2013) and no numbers. Mammalian-medium photo-oxidation literature surfaced (Q28) but was not read and is a different medium.
+- An absorbance spectrum (300-650 nm) of YPD, yeast extract or peptone solutions: not found in 170 screened records (Q3, Q8, Q9, Q20-Q25, Q27-Q31, W3, W5, W6). Only the qualitative statement in C7 (complex media absorb at 350-550 nm; Myers2013) and no numbers. Mammalian-medium photo-oxidation literature surfaced (Q28) but was not read and is a different medium.
 - A measured wavelength dependence of OD (turbidity) of S. cerevisiae suspensions over 300-650 nm: not found in 50 screened records (Q2, Q7, Q14, W2). Closest: Bercu2006 abstract (cells in PBS, 250-500 nm, abstract only, C8) and E. coli spectra in Myers2013 (C4). The IOP Conf. Ser. paper "Turbidity of Saccharomyces cerevisiae: a proposed cell quantification method" (DOI 10.1088/1755-1315/456/1/012031, CC BY 3.0 per Crossref) uses red wavelengths per a search-engine summary only; the publisher returned HTTP 403 to curl and it was not retrieved or read.
 - Cells per mL per OD600 with the spectrophotometer path length stated: not found; Fukuda2023 names the instrument (Biowave CO8000) but the text read does not state the path length; Stevenson2016 gives the yeast calibration in a figure that was not extracted. BioNumbers BNID 100986 (about 3e7 cells/mL at OD600 = 1, citing a methods chapter) surfaced in W1 but was not fetched or read.
-- A yeast-specific measurement or model of luminescence versus cell density through scattering/absorption: not found in 90 screened records (Q10, Q11, Q17, Q19, W4, W7, W8). Only bacterial (E. coli lux) sources found (Konstantinov1993 abstract only; Zanzotto2006 second-hand numbers). The primary Konstantinov1993 numbers (OD scale, path length, fiber geometry) were not read.
+- A yeast-specific measurement or model of luminescence versus cell density through scattering/absorption: not found in 79 screened records (Q10, Q11, Q17, Q19, W4, W7, W8). Only bacterial (E. coli lux) sources found (Konstantinov1993 abstract only; Zanzotto2006 second-hand numbers). The primary Konstantinov1993 numbers (OD scale, path length, fiber geometry) were not read.
 - Bio-protocol Logg et al. 2022 (DOI 10.21769/bioprotoc.4292, yeast growth under visible light) was tried but Europe PMC returned HTTP 500 for its full text; not read.
 
 Zanzotto2006 was read from an author-hosted copy with no open licence; it is not redistributed.
@@ -464,6 +462,8 @@ Sources downloaded but not used are listed in the agent report (drafts/agent-b-r
 
 ### V3-ds. Open datasets with photon-emission time series and co-measurements (scope item 4)
 
+Correction after review of PR #21 (2026-12-04): the screened figure of MD1-9 is the sum of the returned counts, 24, not "25 unique"; the total of the first "Not found" item is 1,995, not 1,996, and its sums are labelled as unique or not de-duplicated.
+
 | ID | service | exact query | returned (hitCount) | screened | taken forward |
 |---|---|---|---|---|---|
 | Z1 | Zenodo | q=ultraweak photon emission (size=25) | 38252 | 0 (OR semantics, superseded by Z11) | no |
@@ -519,7 +519,7 @@ Sources downloaded but not used are listed in the agent report (drafts/agent-b-r
 | DR1-9 | Dryad | /api/v2/search?q=T, same nine T as FS | 0 / 0 / 9 / 9 / 0 / 2 / 0 / 0 / 0 (total) | 11 unique | nf1r0f6 (bacterial biophotons) |
 | OS1-6 | OSF | /v2/nodes/?filter[title]=T and filter[description]=T for T = ultraweak photon emission, ultra-weak photon emission, biophoton, autoluminescence, delayed luminescence, photon emission yeast | titles 0/1/4/0/0/0; descriptions 0/2/21/0/0/0 | titles/descriptions of all | none (OSF projects are hypothesis/theory write-ups: 9jwgs, 5wufe, 84vn9, d7jcr, d3en7; not read for data) |
 | SH1-6 | SHARE | /api/v2/search/creativeworks/_search?q="T", size=100 | 28 / 38 / 173 / 14 / 97 / 0 | up to 100 titles each (regex-filtered) | Dryad nf1r0f6 re-found; rest articles |
-| MD1-9 | Mendeley Data via DataCite | query=T AND prefix:10.17632 (same nine T) | 0 / 4 / 6 / 0 / 0 / 11 / 0 / 3 / 0 (meta.total) | 25 unique, titles | p9strsym2t (Mould2026data, known), 3f2ktvd2j2 |
+| MD1-9 | Mendeley Data via DataCite | query=T AND prefix:10.17632 (same nine T) | 0 / 4 / 6 / 0 / 0 / 11 / 0 / 3 / 0 (meta.total) | 24 (sum of returned over the nine queries; unique records not counted; logged as 25 unique), titles | p9strsym2t (Mould2026data, known), 3f2ktvd2j2 |
 | EP1 | Europe PMC | "ultraweak photon emission" AND (zenodo OR figshare OR dryad OR "data availability") | 30 | 30 | |
 | EP2 | Europe PMC | "ultra-weak photon emission" AND (zenodo OR figshare OR dryad OR "data availability") | 50 | 50 | |
 | EP3 | Europe PMC | (biophoton OR "biological autoluminescence") AND (zenodo OR figshare OR dryad OR osf.io) | 6 | 6 | |
@@ -530,7 +530,7 @@ Sources downloaded but not used are listed in the agent report (drafts/agent-b-r
 **Not found** (agent ds; N is the sum of the screened column over the queries named, not de-duplicated across queries):
 
 
-- Open dataset with photon time series together with a measured dissolved-oxygen, oxygen-uptake or respiration series: not found in 1,996 screened records (Zenodo Z3, Z11-Z38: 579; DataCite DC1-10: 607; Figshare FS1-9: 469; Dryad DR1-9: 11; SHARE SH1-6: 277, at most 100 per query; Mendeley Data MD1-9: 25; OSF OS1-6: 28). The only oxygen manipulation found is N2 versus air in Oros2018data (leaves).
+- Open dataset with photon time series together with a measured dissolved-oxygen, oxygen-uptake or respiration series: not found in 1,995 screened records (Zenodo Z3, Z11-Z38: 579; DataCite DC1-10: 607; Figshare FS1-9: 469 unique; Dryad DR1-9: 11 unique; SHARE SH1-6: 277, at most 100 per query; Mendeley Data MD1-9: 24; OSF OS1-6: 28; summed over queries and not de-duplicated, except Figshare and Dryad, which are unique counts). The only oxygen manipulation found is N2 versus air in Oros2018data (leaves).
 - Open dataset of photon emission with an antioxidant dose series: not found in the same records; the nearest are Gallep (AgNO3 dose series, toxicant, delayed luminescence) and Mould (doxorubicin). Vahalova2020data includes ascorbate per the task description, not confirmed from its metadata.
 - Open dataset with an explicit detector-only dark-count file: only a filename-level hint in Mould2026data ("empty dl 191224.csv"); not found elsewhere in the screened records (Z32 returned 0).
 - Open yeast or other microbial batch-culture UPE dataset with OD/cell counts and oxygen manipulation other than Vahalova2020data: not found (Z19, Z30, Z37 each 0 or 4 records, none relevant; DC6 26 records, none relevant). Tessaro2018 (E. coli/Serratia) is the only other microbial PMT dataset, with a methods-level cell density and an H2O2 addition.
