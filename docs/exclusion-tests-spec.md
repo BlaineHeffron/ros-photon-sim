@@ -1,6 +1,6 @@
 # Second specification: exclusion tests on the oxygen exponent
 
-Status: specification written 2026-12-04, after both real-data runs and after two post hoc studies. It is **exploratory**. Everything in it is done on files that have been seen (Section A). It registers five exclusion tests of the oxygen exponent of the registered model, the procedure that sets their thresholds, and the one run that follows. An exclusion test can remove a candidate explanation; it cannot confirm a model. The work may end with the statement that the registered exponent is not interpretable in these files (Section 7.3). No threshold is fixed yet (Section 5). No test of this document has been computed, and no code for it exists. [docs/model-spec.md](model-spec.md) stays as it is and its verdicts stand; T9 (iv) failed and is not scored again. The registered model, and every candidate named here, is a hypothesis, not evidence. This document makes no claim about signalling, coherence or diagnostic use, and no statement that the real exponent is or is not zero.
+Status: specification written 2026-12-04, after both real-data runs and after two post hoc studies. It is **exploratory**. Everything in it is done on files that have been seen (Section A). It registers five exclusion tests of the oxygen exponent of the registered model, the procedure that sets their thresholds, and the one run that follows. An exclusion test can remove a candidate explanation; it cannot confirm a model. The work may end with the statement that the registered exponent is not interpretable in these files (Section 7.3), or, with no run on the real files, with the statement that these files cannot decide the question by these tests (Section 7.1). No threshold is fixed yet (Section 5). No test of this document has been computed, and no code for it exists. [docs/model-spec.md](model-spec.md) stays as it is and its verdicts stand; T9 (iv) failed and is not scored again. The registered model, and every candidate named here, is a hypothesis, not evidence. This document makes no claim about signalling, coherence or diagnostic use, and no statement that the real exponent is or is not zero.
 
 How to read this document:
 
@@ -169,7 +169,7 @@ G is free so that the level of the window is taken up by G and β rests on how e
 
 **Statistic.** With R-11 applied to the reading (column 3), t_up,r is the time of the sample with the largest slope s_k, among the samples k of run r whose time lies in [t_d,r − 1 h, t_d,r + 1 h] (R-10) and for which samples k − 4 to k + 4 all exist. Of equal slopes the earliest counts. If no slope is positive the largest is still taken. δ_r = t_up,r − t_d,r, in hours. t_d is an edge of the 300 s grid and falls on a sample time, so δ_r is a whole number of 5-min steps up to the rounding of the probe times.
 
-t_up is the steepest rise of the smoothed reading, not the first moment at which it turns. If the reading follows uptake (Eq. 13 of the note) and uptake stops with growth, its steepest rise lies at the steepest fall of the counts, later by τ_O. τ_O is not known for this vessel (speculative; note, Section 3.0) and no value of it enters the statistic or the rule: the cut is set over arms that bracket it (Section 6.2).
+This definition replaces the wording of the note, which has "Time at which the reading turns upward" and predicts it "within 0.25 h + τ_O after t_d, never before". The replacement was needed for the statistic to be computable. "Turns upward" names no rule that picks one sample of a 5-min series: the slope can change sign several times in a window, or not at all. And the note's bound holds τ_O, which is not known. t_up is the steepest rise of the smoothed reading, not the first moment at which it turns. If the reading follows uptake (Eq. 13 of the note) and uptake stops with growth, its steepest rise lies at the steepest fall of the counts, later by τ_O. τ_O is not known for this vessel (speculative; note, Section 3.0) and no value of it enters the statistic or the rule: the cut is set over arms that bracket it (Section 6.2).
 
 **What the candidates predict** (note, Sections 3.1, 3.9, 6.2). (a-ii), and (b) through Eq. 15: after t_d by about τ_O, within 0.25 h + τ_O. (d) as a drift: no feature at t_d. (f): no fixed order.
 
@@ -207,7 +207,7 @@ P-F compares the rise of the reading at the shift with the deficit just before i
 
 Decided by the repository owner on 2026-12-04 and written in as decided:
 
-1. **No second look at the real probe files before the cuts are fixed.** The slow course of the reading is generated from the oxygen balance and bracketed (Section 6); it is not measured.
+1. **No second look at the real probe files before the cuts are fixed.** The slow course of the reading is generated from the oxygen balance and bracketed (Section 6); it is not measured. The default forbids a look at the probe files before the cuts are fixed. It does not forbid the use of the reading by a specified procedure in the run of Section 7, and the cubic of P-A is such a use: the program fits it inside that run, after the cuts are fixed, and prints none of its values. This reading of the default is the coordinator's (2026-12-04), for the owner to confirm.
 2. **The saturation reading, where a test needs it, is fixed by rule and not fitted.** The rule is the note's: p*_r is the largest reading of the run, which assumes that uptake is negligible at some time (unsupported). No test of this document uses p*_r. The default binds any amendment that adds one.
 3. **pH is not used in this specification.** No statistic reads column 2 of a probe file.
 
@@ -245,7 +245,7 @@ The rates of every rule are reported in every arm, also in arms that are neither
 3. The study is run. Its report gives every cut, every rate, every demotion, and the predictions beside the outcomes.
 4. The cuts and the demotions enter Section 10 of this document by a dated amendment. **Until that amendment is merged, no real file is read in a new way**: no program that computes a statistic of Section 3 is run on a file of the dataset, and no summary of a probe file is formed.
 5. The code is merged, with a recovery check on synthetic series. It is not run on a file of the dataset before step 6.
-6. The one run of Section 7.
+6. The one run of Section 7, if at least one rule is left to decide (Section 7.1).
 
 If the study shows that a definition of Section 3 cannot be computed as written, the definition is changed by an amendment under the rules of Section 10, before step 4, and the study is repeated for that test.
 
@@ -256,10 +256,10 @@ The generator of the repository (`record` in `src/main.rs`) is not used as it st
 ### 6.1 Photon series
 
 - Made as a file is recorded and read as a file is read (spec Section 4.3, A2.10): 1 s rows of the real lengths (85,043, 71,170 and 62,142 rows), Poisson counts, a systematic ε per 1 h bin with SD 0.05 and neighbour correlation e⁻¹, then the registered exclusions and binning.
-- **Base truth:** the L1 row of the primary ladder of the record (line 33) for the shape and the nuisances, and line 5 for F, T_e and t₀, as the beta-check study took them. These are fitted values of the same runs; the study is post hoc and says so.
+- **Base truth (post hoc):** the L1 row of the primary ladder of the record (line 33) for the shape and the nuisances, and line 5 for F, T_e and t₀, as the beta-check study took them. These are fitted values of the same runs whose outcome prompted this document. The choice is post hoc, and the study says so wherever it reports a rate.
 - **Exponent:** β = 0 in the arms marked 0, and β = −0.4576264673839577, the recorded value, in the arms marked β, acting through spec Eq. 2 on the synthetic reading of the same replicate.
 - **S2** is generated and calibrated again in every replicate, with a systematic of SD 0.0057, the recorded fractional RMS (line 5), as the beta-check study did (a choice of that study; unsupported).
-- **Floor.** The floor of the three cell runs of a replicate is the true floor of its S2 plus one draw b from a normal distribution with SD 21 cps, drawn again while the floor would be negative. 21 cps is the SD of the row of the band of F that the record took (A5.8; line 107). That the error of the floor has this distribution is unsupported. Without it the generator does not reproduce how β̂ moved with F (C167).
+- **Floor (post hoc).** The floor of the three cell runs of a replicate is the true floor of its S2 plus one draw b from a normal distribution with SD 21 cps, drawn again while the floor would be negative. 21 cps is the SD of the row of the band of F that the record took (A5.8; line 107). It is taken from the record after the record was read: post hoc. That the error of the floor has this distribution is unsupported. Without it the generator does not reproduce how β̂ moved with F (C167).
 - **Structured misfit.** The generating truth departs from the registered model in the three ways the note reads from the record (its Section 3.6): a sharpness per run (κ_r), a transient shape per run (T_e,r), and a level after the drop that is not flat (Eqs. 2b and 16 of the note, with a finite τ_ρ). All three are present in every arm, at sizes that the plan fixes. **Check:** in every arm, the median over the replicates of each of the three χ² of the L1 step of the primary ladder (calibration on run a, held out on runs b and c) lies within a factor 2 of its recorded value: 31.9972, 27.5163 and 103.6423 (line 33). An arm that fails is not used. The factor 2 is a setting. Arm Q (Section 6.4) is exempt from this check.
 
 ### 6.2 The reading
@@ -289,6 +289,8 @@ The cell source has no growth coupling and the quench is at its upper end: spec 
 ## 7. The run on the real files
 
 ### 7.1 What is run
+
+**Whether the run is made.** The run is made if at least one rule survives the study, that is, is not demoted (Section 5). The statistics of a demoted rule are still computed in it and are reported as "reported, decides nothing". If every rule is demoted, no run is made on the real files, and the dated amendment of Section 5, step 4, states that these files cannot decide the question by these tests. That outcome is a result and is recorded as one, in that amendment.
 
 One run of the five tests on the existing files, after the amendment of Section 5, step 4, from a build of main whose commit is recorded. It is made once. It is recorded and published as the two runs were (`results/README.md`): standard output, standard error, exit status and wall time verbatim, the commands, the build and machine record, and a README, with absolute local paths replaced by placeholders and nothing else changed.
 
@@ -348,7 +350,8 @@ With the recorded t_d, B_c holds every kept bin of run c, and the fits of P-A on
 | Replicates per arm | 300 | setting, unsupported | as arms 1 and 2 of the beta-check study |
 | "Near" | inside the central 90 % of the arm | setting, unsupported | Section 6.3; the 5 % to 95 % range of the probe-w report |
 | Size check of the misfit | factor 2 | setting, unsupported | Section 6.1 |
-| SD of the floor error in the generator | 21 cps | the value is registered (A5.8); its use as an error distribution is unsupported | Section 6.1 |
+| Base truth of the generator | the primary L1 row and the S2 line of the record | post hoc: fitted values of the same runs; a setting, not an estimate | Section 6.1 |
+| SD of the floor error in the generator | 21 cps | post hoc: the row of A5.8 that the record took; its use as an error distribution is unsupported | Section 6.1 |
 | "Away" value of the exponent | −0.4576264673839577 | the recorded value (C150); not an estimate of an effect | Section 6.1 |
 | Saturation reading | largest reading of the run | unsupported; used by no test | Section 4 |
 
