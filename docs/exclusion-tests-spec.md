@@ -290,7 +290,7 @@ There is one arm Q for each admissible setting of kind U. In each, the cell sour
 
 ### 7.1 What is run
 
-**Whether the run is made.** The run is made if at least one rule survives the study, that is, is not demoted (Section 5). The statistics of a demoted rule are still computed in it and are reported as "reported, decides nothing". If every rule is demoted, no run is made on the real files, and the dated amendment of Section 5, step 4, states that these files cannot decide the question by these tests. That outcome is a result and is recorded as one, in that amendment.
+**Whether the run is made.** The run is made if at least one rule survives the study, that is, is not demoted (Section 5). Every statistic of Section 3 is computed and printed in it, whether its rule survived, was demoted or is not computable; the statistics of a demoted rule are printed as "reported, decides nothing". Selective reporting would be worse than the loss of the blind tags that printing them spends. This is the coordinator's ruling of 2026-12-04, for the owner to confirm. If every rule is demoted, no run is made on the real files, and the dated amendment of Section 5, step 4, states that these files cannot decide the question by these tests. That outcome is a result and is recorded as one, in that amendment.
 
 One run of the five tests on the existing files, after the amendment of Section 5, step 4, from a build of main whose commit is recorded. It is made once. It is recorded and published as the two runs were (`results/README.md`): standard output, standard error, exit status and wall time verbatim, the commands, the build and machine record, and a README, with absolute local paths replaced by placeholders and nothing else changed.
 
@@ -308,13 +308,14 @@ With the recorded t_d, B_c holds every kept bin of run c, and the fits of P-A on
 - The band of F. At F− and at F+, with the base fits formed there (Section 7.1), P-A, P-B, P-G and P-D are each formed again in full by the rules of Section 3: every fit of P-A and every window fit with that F and its own starts, and D_r with that F. t_d, B_r, the windows, the cubic, Ω⁺_r and all of P-C do not depend on F and are not formed again. Each rule but C-1 and C-2 is evaluated there at its cut, and its line carries a flag where the outcome differs from that at F̂, "not computable" counting as an outcome of its own. A flag is not an outcome and changes none. The cuts are set at F̂: the study forms nothing at F− or F+.
 - The statements of Section 7.3, word for word.
 - A list of everything about the probe files that the program printed. It prints no reading, no sample time other than t_up,r, and no series.
+- An exposure section, as in part D of the earlier records. It states that every statistic of Section 3 was computed and printed in this record, whatever the outcome of its rule, and is seen from the date of the run, so that any later specification declares it.
 
 **No fitted value from this run is reported as a finding.** The exponents of P-A, P-B and P-G are statistics of tests. None is an estimate of an effect of oxygen, and none is quoted as one in the record, in a README or elsewhere.
 
 ### 7.3 Which outcome leads to which statement
 
-- A rule that fires yields its statement of Section 3, and the candidate it names is dropped from the list of Section 1 in the form the rule names.
-- A rule that does not fire, is demoted or is not computable removes nothing. Its line in the record says which of the three it was.
+- A rule that is not demoted and fires yields its statement of Section 3, and the candidate it names is dropped from the list of Section 1 in the form the rule names.
+- A rule that does not fire, is demoted or is not computable removes nothing. Its line in the record says which of the three it was. The statistic of a demoted rule decides nothing, even where it would have fired at its cut.
 - If A-1 does not fire, is demoted or is not computable, the record carries this sentence: "The oxygen exponent of the registered model is not interpretable in these files: nothing computed here separates it from the regression of a structured misfit on a slow course of the reading."
 - If A-1 fires, that sentence is not written, and the statement of A-1 stands in its place, with its own limits.
 - No outcome yields a statement that a candidate is the explanation, that oxygen acts on the emission, or that the real exponent is or is not zero.
