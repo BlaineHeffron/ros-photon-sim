@@ -1,0 +1,29 @@
+$ git status --short   (empty)
+$ git rev-parse HEAD
+a9d34e340456fe724c4db0f3ead227133f07ad32
+$ cargo build --release   (exit 0)
+   Compiling zerocopy v0.8.66
+   Compiling libm v0.2.16
+   Compiling autocfg v1.5.1
+   Compiling rand_core v0.9.5
+   Compiling ros-photon-sim v0.1.0 (<worktree>)
+   Compiling num-traits v0.2.19
+   Compiling ppv-lite86 v0.2.21
+   Compiling rand_chacha v0.9.0
+   Compiling rand v0.9.5
+   Compiling rand_distr v0.5.1
+    Finished `release` profile [optimized] target(s) in 4.26s
+$ sha256sum target/release/ros-photon-sim
+439f61d7fc6d5121c965e2d493cc55cb746c0021b5a739138a79cf2433f8c29e  target/release/ros-photon-sim
+$ rustc --version
+rustc 1.98.0 (88d9e12ae 2026-08-18)
+$ cargo --version
+cargo 1.98.0 (797e8a9bc 2026-08-05)
+$ lscpu | grep 'Model name'
+Model name:                              13th Gen Intel(R) Core(TM) i7-13700KF
+$ nproc
+24
+$ nproc --all
+24
+$ date -Is
+2026-12-02T20:34:19-05:00

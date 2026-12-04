@@ -7,7 +7,7 @@ measurement data.
 ## Status
 
 The emission model core of [docs/model-spec.md](docs/model-spec.md) (Section 9,
-items 1, 2, 3, 4 and 6), as amended through Amendment 3, is in `src/`: file
+items 1, 2, 3, 4 and 6), as amended through Amendment 6, is in `src/`: file
 readers, exclusions and binning (`src/data.rs`), Eqs. 1-4 and 6, the model
 averaged over the surviving seconds of each bin (Eq. 10), the weighted
 chi-square of Section 4.3, a simplex minimiser, and recovery checks on
@@ -16,7 +16,11 @@ Section 5.5 permits, checked exactly at every returned point; fits of series
 read from a file are exact throughout. The driver (item 5, `src/driver.rs`) runs
 the S2 calibration, the ladder and its secondary analyses, and every registered
 test (T1-T13), and writes the results with a provenance record. It has been run
-on synthetic datasets only; it has not been run on real data.
+on synthetic datasets, and on the real dataset in two recorded runs, on
+2026-12-02 and 2026-12-03; each record also reports one repeat of its run, made
+as a byte-identity check. The records of the two runs are under
+[results/](results/); [results/README.md](results/README.md) gives their
+standing.
 
 ## Build and run the checks
 

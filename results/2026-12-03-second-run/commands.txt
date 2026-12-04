@@ -1,0 +1,25 @@
+# Commands exactly as run, from the worktree root
+# <worktree>, by bash, on 2026-12-03 (local time, EST).
+
+# Step 1: preconditions
+git status --short          # empty
+git rev-parse HEAD          # dc04f51a20ed9fffd57748ec3640d1221e2eec6a
+gh run list --branch main --limit 10 --json headSha,conclusion,status,name,workflowName
+gh run watch 47244241556 --exit-status --interval 30   # CI on main at dc04f51 was in progress; waited
+gh run view 47244241556 --json conclusion,status,headSha   # success, dc04f51a20ed9fffd57748ec3640d1221e2eec6a
+
+# Step 1: build and machine record
+cargo build --release 2>&1          # output in build.log
+sha256sum target/release/ros-photon-sim
+rustc --version
+cargo --version
+grep -m1 'model name' /proc/cpuinfo
+nproc
+nproc --all
+
+# Step 2: structural check, compared with the table in the body of PR #4 (gh pr view 4 --json body,title)
+mkdir -p results/2026-12-03-second-run
+./target/release/ros-photon-sim check <dataset> > results/2026-12-03-second-run/check.stdout 2> results/2026-12-03-second-run/check.stderr; echo $? > results/2026-12-03-second-run/check.exit
+
+# Step 3: the run, once
+start=$(date +%s.%N); ./target/release/ros-photon-sim run <dataset> > results/2026-12-03-second-run/run.stdout 2> results/2026-12-03-second-run/run.stderr; echo $? > results/2026-12-03-second-run/run.exit; end=$(date +%s.%N); echo "$start $end" | awk '{printf "%.3f s\n", $2-$1}' > results/2026-12-03-second-run/run.walltime
