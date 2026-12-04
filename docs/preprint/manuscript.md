@@ -16,7 +16,7 @@ The accepted sources of ultraweak light from cells are triplet excited carbonyls
 
 Vahalová, Červinková and Cifra recorded the emission of *Saccharomyces cerevisiae* in a bioreactor with probes, and published the raw files under CC BY 4.0 [Vahalova2021; Vahalova2020data]. They report that the emission rises with cell number, drops sharply at about 12 h while oxygen is still present, falls steeply after 1 mM ascorbate and transiently after 0.1 mM, and rises when Fenton reagent is added. They propose, without testing it, that emission is proportional to metabolically active biomass times a per-biomass rate of reactive-oxygen generation, with activity indicated by the growth rate [Vahalova2021].
 
-We asked which ingredients of a small effective law, with the fast chemistry eliminated, transfer to held-out runs under a rule fixed in advance. As this work's own choice, the law, the scoring rule and the tests with their thresholds were pre-specified: written in a public specification in the repository, docs/model-spec.md, before any fit, with what had already been seen listed and every later change kept as a dated amendment. There was no external registry; where the specification and the run records say "registered", they mean this. The first run used the specification through Amendment 3 (build a9d34e3), the second through Amendment 6 (dc04f51). It is the source of every statement of method below; the run records (results/) are the source of every result number.
+We asked which ingredients of an effective law, with the fast chemistry eliminated, transfer to held-out runs under a rule fixed in advance. As this work's own choice, the law, the scoring rule and the tests with their thresholds were pre-specified: written in a public specification in the repository, docs/model-spec.md, before any fit, with what had already been seen listed and every later change kept as a dated amendment. There was no external registry; where the specification and the run records say "registered", they mean this. The first run used the specification through Amendment 3 (build a9d34e3), the second through Amendment 6 (dc04f51). The specification is the source of every statement of method below; the run records (results/) are the source of every result number.
 
 The simulator is a hypothesis, not evidence. A pass does not establish the model, and a fail does not establish an alternative.
 
@@ -77,7 +77,7 @@ S2 gives F = 76.9 cps, T_e = 9.64 h and t₀ = 0 (on its bound), χ² = 0.2077 o
 | T1 | Medium transient is not a single exponential | χ²/dof (i) = 1.34; (ii) = 0.0994 | fail | seen |
 | T2 | Same transient shape at eightfold amplitude | R_c/R_S2 = 1.18 | pass | blind |
 | T3 | Density and first-order oxygen cannot produce the drop | D_b = 0.872, Ω_b = 0.105; D_c = 0.845, Ω_c = 0.0662 | inconclusive | figure-level |
-| T4 | pH slope increases fastest at the drop (spec T4: "Growth arrest marks the drop", an assumption of the spec) | \|t_pH − t_d\| = 0.208 h (b), 0.125 h (c) | pass | figure-level / blind per run |
+| T4 | pH slope increases fastest at the drop (spec T4 reads this as "Growth arrest marks the drop", with no source given) | \|t_pH − t_d\| = 0.208 h (b), 0.125 h (c) | pass | figure-level / blind per run |
 | T5 | Cell-number scaling of spontaneous emission | Λ = 0.120, 0.155, 0.524 (a, b, c) | fail (expected) | figure-level |
 | T6 | Cell-number scaling of Fenton emission | q = 0.595 | inconclusive | blind as to q |
 | T7 | Power-law decay after Fenton reagent | median p = 0.821 | pass | seen for the first 30 s of file a; blind otherwise |
@@ -98,7 +98,7 @@ Of the sixteen verdicts, ten are pass, three fail, two inconclusive and one not 
 - **T1** fails by clause (i). A5.11: "A fail of T1 by clause (i) at a scatter of 1 % or below carries no information about the kernel" (the output gives a fractional RMS, 0.0057, not a scatter level).
 - **T3** is inconclusive: Ω_b = 0.105 is not below 0.1; Ω assumes the probe zero is right.
 - **T4** rests on the "unsupported assumption" (A1.3) that the probe and photon clocks share a zero: "An offset would enter test T4 one for one"; **T10** holds "if 1 mM ascorbate removes the source and not the store" and "gives a bound, not an estimate" (Sections 6.2, 7).
-- **T5** fails as expected and cannot tell falling per-cell emission from growth slowing before arrest or a final cell number far below that of the unpaired growth run (note T5).
+- **T5** fails as expected and cannot tell falling per-cell emission from growth slowing before arrest or a final cell number far below that of a separate, unpaired growth run (note T5).
 - **T7**: p ≤ 1.3 in ten of twelve files (p_d = 1.75, p_e = 1.40 exceed it); "A power law here does not establish a barrier distribution" (spec, Section 3.4). Files g, h, k, l report unmarked t_s from 6.4204×10⁻⁷ to 7.9458×10⁻⁶ s.
 - **T8** is not computable: in file d, ȳ(200–400 s) − B = −212 is not positive (A1.21).
 - **T12** passes, against the stated expectation; its time axis may be spliced (Section 6.2).
@@ -160,7 +160,7 @@ The measured K lies below the synthetic 10 % point at every level in every run; 
 
 Beyond the specification's readings, within the records.
 
-**What agrees with the original authors' findings** [Vahalova2021]: a sharp drop in each run (t_d = 12.92, 13.25 and 13.33 h of file time, about 1 h later than the published axis; spec, "How to read"); a steep fall after 1 mM ascorbate, net emission 0.5–1 h later being 0.0387 of its level before (T10); and Fenton net counts rising from 0 to 10⁷ to 10⁸ cells mL⁻¹ (T6). T11 is this work's test, not their finding.
+**What agrees with the original authors' findings** [Vahalova2021], re-measured on their own files, so not independent confirmations: a sharp drop in each run (t_d = 12.92, 13.25 and 13.33 h of file time, about 1 h later than the published axis; spec, "How to read"); a steep fall after 1 mM ascorbate, net emission 0.5–1 h later at 0.0387 of its level before (T10); and Fenton net counts rising from 0 to 10⁷ to 10⁸ cells mL⁻¹ (T6). T11 is this work's test, not their finding.
 
 **What this work adds.** Letting per-cell emission follow the latent growth rate lowers the held-out χ² sum from 2687.4680 to 131.1586. L0 can only "rise and plateau" (spec, Section 4.1), so this fall first of all records a drop that a monotonic density curve cannot make. ĉ_μ is 0.977 at F̂, 0.954 at F− and 1 (on bound) at F+, and c_μ "trades against any error in F" (spec, Section 7). This is consistent with the authors' untested proposal, without establishing it (Limitations). The oxygen term does not transfer in the primary ladder, and its exponent has the sign the illustrative scheme excludes. The sign of β̂ is an open point, not a finding.
 
@@ -191,7 +191,7 @@ The dataset is [Vahalova2020data], doi:10.5281/zenodo.4382342 (files of version 
 
 ## 9. Use of AI agents
 
-The specification and its amendments, the code, the analyses, the two post hoc steps and this manuscript were written and reviewed by AI agents. They worked in pairs, one writing and one reviewing, in the roles the specification's amendments name (writer, reviewer, coordinator, owner). The agents were Claude models from Anthropic: every non-merge commit in the repository names its model in a Co-Authored-By trailer (Claude Opus 5.5 or Claude Fable 5.2). The author states that pull requests were also reviewed independently by a Gemini model from Google; those reviews were made outside GitHub and are not part of the public record. The author directed the work, made the decisions that the amendments record as the owner's, approved each merge and both real-data runs, and takes responsibility for the content. The author did not write the specification, code or text, and did not check every number personally; the numbers were checked by reviewing agents against the records. No AI system is an author.
+The specification and its amendments, the code, the analyses, the two post hoc steps and this manuscript were written and reviewed by AI agents. They worked in pairs, one writing and one reviewing, in the roles the specification's amendments name (writer, reviewer, coordinator). The agents were Claude models from Anthropic: every non-merge commit in the repository names its model in a Co-Authored-By trailer (Claude Opus 5.5 or Claude Fable 5.2). The author states that pull requests were also reviewed independently by a Gemini model from Google; those reviews were made outside GitHub and are not part of the public record. The author directed the work, made the decisions that the amendments record as the owner's, approved each merge and both real-data runs, and takes responsibility for the content. The author did not write the specification, code or text, and did not check every number personally; the numbers were checked by reviewing agents against the records. No AI system is an author.
 
 ## Figures
 

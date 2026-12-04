@@ -16,10 +16,13 @@ table { border-collapse: collapse; font-size: 8.5pt; margin: 0.6em 0; }
 th, td { border: 1px solid #999; padding: 2px 4px; vertical-align: top; }
 pre { font-size: 8.5pt; background: #f4f4f4; padding: 6px; white-space: pre-wrap; }
 img { max-width: 100%; }
+.hat { position: relative; display: inline-block; }
+.hat::after { content: "\\02C6"; position: absolute; left: 0.1em; top: -0.3em; }
 """
 
 TITLE = SRC.read_text(encoding="utf-8").splitlines()[0].lstrip("# ")
 html = MarkdownIt("commonmark").enable("table").render(SRC.read_text(encoding="utf-8"))
+html = html.replace("β\u0302", '<span class="hat">β</span>')  # the fonts fuse a combining hat into β
 HTML.write_text(f"<!doctype html><html><head><meta charset='utf-8'><title>{TITLE}</title><style>{CSS}</style></head><body>{html}</body></html>", encoding="utf-8")
 try:
     subprocess.run(["chromium", "--headless", "--no-pdf-header-footer", f"--print-to-pdf={HERE / 'manuscript.pdf'}", HTML.as_uri()], check=True)
