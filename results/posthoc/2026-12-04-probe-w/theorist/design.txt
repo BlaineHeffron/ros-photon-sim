@@ -1,0 +1,64 @@
+constant of W: 1.2303911496863134
+## W on the generator, 20000 probes per level (1 at w = 0): median, mean, 5 %, 95 %
+W run a w=0: median 0.0026 mean 0.0026 q05 0.0026 q95 0.0026
+W run a w=0.015: median 0.0185 mean 0.0189 q05 0.0111 q95 0.0280
+W run a w=0.03: median 0.0344 mean 0.0350 q05 0.0205 q95 0.0516
+W run a w=0.06: median 0.0635 mean 0.0649 q05 0.0380 q95 0.0962
+W run a w=0.1: median 0.1030 mean 0.1055 q05 0.0618 q95 0.1580
+W run a w=0.2: median 0.2054 mean 0.2114 q05 0.1218 q95 0.3220
+W run b w=0: median 0.0096 mean 0.0096 q05 0.0096 q95 0.0096
+W run b w=0.015: median 0.0236 mean 0.0241 q05 0.0145 q95 0.0355
+W run b w=0.03: median 0.0425 mean 0.0436 q05 0.0249 q95 0.0657
+W run b w=0.06: median 0.0764 mean 0.0783 q05 0.0438 q95 0.1183
+W run b w=0.1: median 0.1176 mean 0.1204 q05 0.0672 q95 0.1836
+W run b w=0.2: median 0.2158 mean 0.2228 q05 0.1210 q95 0.3485
+W run c w=0: median 0.0057 mean 0.0057 q05 0.0057 q95 0.0057
+W run c w=0.015: median 0.0219 mean 0.0224 q05 0.0124 q95 0.0341
+W run c w=0.03: median 0.0380 mean 0.0390 q05 0.0213 q95 0.0599
+W run c w=0.06: median 0.0676 mean 0.0694 q05 0.0371 q95 0.1079
+W run c w=0.1: median 0.1062 mean 0.1096 q05 0.0577 q95 0.1729
+W run c w=0.2: median 0.2080 mean 0.2158 q05 0.1104 q95 0.3470
+## sigma_lin and K on the generator, 2000 probes per level (1 at w = 0)
+run a w=0: sigma_lin RMS 1.811 median 1.811 q05 1.811 q95 1.811 | K median 0.343 q10 0.343 q90 0.343
+run a w=0.015: sigma_lin RMS 1.342 median 1.242 q05 0.887 q95 1.913 | K median 0.335 q10 0.282 q90 0.386
+run a w=0.03: sigma_lin RMS 0.815 median 0.760 q05 0.534 q95 1.155 | K median 0.316 q10 0.212 q90 0.409
+run a w=0.06: sigma_lin RMS 0.434 median 0.402 q05 0.284 q95 0.615 | K median 0.262 q10 0.067 q90 0.428
+run a w=0.1: sigma_lin RMS 0.261 median 0.247 q05 0.169 q95 0.368 | K median 0.203 q10 -0.050 q90 0.420
+run a w=0.2: sigma_lin RMS 0.129 median 0.121 q05 0.078 q95 0.182 | K median 0.111 q10 -0.206 q90 0.369
+run b w=0: sigma_lin RMS 0.585 median 0.585 q05 0.585 q95 0.585 | K median 0.257 q10 0.257 q90 0.257
+run b w=0.015: sigma_lin RMS 0.565 median 0.553 q05 0.462 q95 0.689 | K median 0.257 q10 0.229 q90 0.284
+run b w=0.03: sigma_lin RMS 0.509 median 0.482 q05 0.365 q95 0.694 | K median 0.252 q10 0.198 q90 0.303
+run b w=0.06: sigma_lin RMS 0.368 median 0.340 q05 0.241 q95 0.519 | K median 0.248 q10 0.126 q90 0.349
+run b w=0.1: sigma_lin RMS 0.244 median 0.224 q05 0.156 q95 0.353 | K median 0.241 q10 0.034 q90 0.388
+run b w=0.2: sigma_lin RMS 0.127 median 0.117 q05 0.078 q95 0.186 | K median 0.194 q10 -0.151 q90 0.434
+run c w=0: sigma_lin RMS 1.619 median 1.619 q05 1.619 q95 1.619 | K median 0.125 q10 0.125 q90 0.125
+run c w=0.015: sigma_lin RMS 1.398 median 1.319 q05 0.967 q95 1.914 | K median 0.124 q10 0.056 q90 0.189
+run c w=0.03: sigma_lin RMS 0.986 median 0.892 q05 0.626 q95 1.441 | K median 0.126 q10 -0.020 q90 0.246
+run c w=0.06: sigma_lin RMS 0.559 median 0.507 q05 0.337 q95 0.844 | K median 0.122 q10 -0.161 q90 0.334
+run c w=0.1: sigma_lin RMS 0.343 median 0.309 q05 0.200 q95 0.523 | K median 0.107 q10 -0.327 q90 0.410
+run c w=0.2: sigma_lin RMS 0.173 median 0.153 q05 0.093 q95 0.269 | K median 0.096 q10 -0.438 q90 0.502
+## mock shapes (invented), with white noise per 5 min sample of relative SD nz
+run a dipThenFall nz 0.002: W 0.0079 sigma_lin 0.253 K -0.517
+run a dipThenFall nz 0.01: W 0.0110 sigma_lin 0.253 K -0.519
+run a fallOnly nz 0.002: W 0.0035 sigma_lin 0.264 K -0.534
+run a fallOnly nz 0.01: W 0.0071 sigma_lin 0.263 K -0.536
+run a fallThenFlat nz 0.002: W 0.0055 sigma_lin 0.279 K -0.642
+run a fallThenFlat nz 0.01: W 0.0100 sigma_lin 0.279 K -0.644
+run a lowAfter nz 0.002: W 0.0053 sigma_lin 0.231 K -0.712
+run a lowAfter nz 0.01: W 0.0105 sigma_lin 0.232 K -0.713
+run b dipThenFall nz 0.002: W 0.0087 sigma_lin 0.341 K -0.622
+run b dipThenFall nz 0.01: W 0.0126 sigma_lin 0.341 K -0.626
+run b fallOnly nz 0.002: W 0.0028 sigma_lin 0.348 K -0.598
+run b fallOnly nz 0.01: W 0.0086 sigma_lin 0.347 K -0.602
+run b fallThenFlat nz 0.002: W 0.0078 sigma_lin 0.278 K -0.645
+run b fallThenFlat nz 0.01: W 0.0104 sigma_lin 0.278 K -0.647
+run b lowAfter nz 0.002: W 0.0100 sigma_lin 0.243 K -0.735
+run b lowAfter nz 0.01: W 0.0136 sigma_lin 0.243 K -0.737
+run c dipThenFall nz 0.002: W 0.0067 sigma_lin 0.780 K -0.705
+run c dipThenFall nz 0.01: W 0.0126 sigma_lin 0.769 K -0.709
+run c fallOnly nz 0.002: W 0.0024 sigma_lin 0.807 K -0.625
+run c fallOnly nz 0.01: W 0.0087 sigma_lin 0.797 K -0.629
+run c fallThenFlat nz 0.002: W 0.0067 sigma_lin 0.611 K -0.658
+run c fallThenFlat nz 0.01: W 0.0126 sigma_lin 0.604 K -0.661
+run c lowAfter nz 0.002: W 0.0087 sigma_lin 0.817 K -0.785
+run c lowAfter nz 0.01: W 0.0117 sigma_lin 0.804 K -0.786

@@ -1,0 +1,9 @@
+arm 4 replicates 0-11: 40.0 s
+arm 4 replicates 12-23: 41.2 s
+arm 4 replicates 24-35: 39.5 s
+arm 4 replicates 36-47: 38.9 s
+arm 4 replicates 48-59: 41.9 s
+arm 4 replicates 60-71: 41.5 s
+arm 4 replicates 72-83: 39.4 s
+arm 4 replicates 84-95: 42.6 s
+arm 4 replicates 96-99: 17.7 s
