@@ -16,7 +16,7 @@ The accepted sources of ultraweak light from cells are triplet excited carbonyls
 
 Vahalová, Červinková and Cifra recorded the emission of *Saccharomyces cerevisiae* in a bioreactor with pH, oxygen and temperature probes, and published the raw files under CC BY 4.0 [Vahalova2021; Vahalova2020data]. They report that the emission rises with cell number, drops sharply at about 12 h while oxygen is still present, falls steeply after 1 mM ascorbate and transiently after 0.1 mM, and rises when Fenton reagent is added. They propose, without testing it, that emission is proportional to metabolically active biomass times a per-biomass rate of reactive-oxygen generation, with activity indicated by the growth rate [Vahalova2021].
 
-We asked whether a small effective law, with the fast chemistry eliminated, describes these files, and which of its ingredients transfer to held-out runs under a rule fixed in advance. Because the answer is easily shaped by the person fitting, we wrote the law, the ladder, the scoring rule and the tests with their thresholds into a specification before any model was fitted to the dataset, listed what had already been seen, and kept every later change as a dated amendment. That specification, docs/model-spec.md in the repository, is the registration: the first run's build (a9d34e3) carries it through Amendment 3, the second's (dc04f51) through Amendment 6, as their provenance lines state. It is the source of every statement of method below; the run records (results/) are the source of every result number.
+We asked which ingredients of a small effective law, with the fast chemistry eliminated, transfer to held-out runs under a rule fixed in advance. Because the answer is easily shaped by the person fitting, we wrote the law, the ladder, the scoring rule and the tests with their thresholds into a specification before any model was fitted to the dataset, listed what had already been seen, and kept every later change as a dated amendment. That specification, docs/model-spec.md in the repository, is the registration: the first run's build (a9d34e3) carries it through Amendment 3, the second's (dc04f51) through Amendment 6, as their provenance lines state. It is the source of every statement of method below; the run records (results/) are the source of every result number.
 
 The simulator is a hypothesis, not evidence. A pass does not establish the model, and a fail does not establish an alternative.
 
@@ -24,7 +24,7 @@ The simulator is a hypothesis, not evidence. A pass does not establish the model
 
 ### 2.1 Data
 
-The analysis uses version 10.5281/zenodo.4382343 of the dataset, tied to a SHA-256 checksum per file; the driver read 22 files and reported each checksum as matching (second-run record, Part A). They comprise bioreactor runs a, b and c, two ascorbate runs (0.1 and 1 mM), a medium file (S2), a flask file with glucose re-supply (S3) and twelve Fenton files at 0 to 10⁹ cells mL⁻¹ (spec, Section 1.1). The detector is a photon-counting module covering 300–650 nm (spec, Section 1.2; ledger C50). Cell density was not measured during any photon run; the only bioreactor growth data are from a separate, unpaired run (spec, Section 1.1; ledger C67). The probe columns are not labelled by the authors, and oxygen is in arbitrary units whose scale differs between runs (spec, Section 1.1; ledger C67). Outside the registered driver, on 2026-12-04, a post hoc program (Section 4.2) opened the probe files of runs a, b and c once through the repository's reader; only the time and pO₂ columns entered any output, and only checksums, row counts and three statistics per run with their placements were looked at. No pO₂ or bin value was printed, no photon file was opened, and `run` and `check` were not run.
+The analysis uses version 10.5281/zenodo.4382343 of the dataset, tied to a SHA-256 checksum per file; the driver read 22 files and reported each checksum as matching (second-run record, Part A). They comprise bioreactor runs a, b and c, two ascorbate runs (0.1 and 1 mM), a medium file (S2), a flask file with glucose re-supply (S3) and twelve Fenton files at 0 to 10⁹ cells mL⁻¹ (spec, Section 1.1). The detector is a photon-counting module covering 300–650 nm (spec, Section 1.2; ledger C50). Cell density was not measured during any photon run; the only bioreactor growth data are from a separate, unpaired run (spec, Section 1.1; ledger C67). The probe columns are not labelled by the authors, and oxygen is in arbitrary units whose scale differs between runs (spec, Section 1.1; ledger C67). Outside the registered driver, on 2026-12-04, a post hoc program (Section 4.2) opened the probe files of runs a, b and c once through the repository's reader; only the time and pO₂ columns entered any output, and only checksums, row counts and three statistics per run with their placements were looked at. No pO₂ or bin value was printed, no photon file was opened, and that program ran neither `run` nor `check`.
 
 ### 2.2 The effective law
 
@@ -34,7 +34,7 @@ The expected count rate of run r is (spec, Section 2.3, Eqs. 1–4)
     σ_r(t) = G_r · u_r(t) · [ (1 − c_μ) + c_μ·φ_r(t) ] · o_r(t)^β
     du_r/dt = μ₀ · u_r · φ_r,   φ_r = (1 + κ)(1 − u_r) / (1 + κ − u_r),   u_r(t_½,r) = 1/2
 
-F is a floor (dark rate plus steady medium emission). A_r·ℓ(t) is the decaying transient of the medium after light exposure, ℓ(t) = ln[1 + T_e/(t + t₀)] / ln[1 + T_e/(t_ref + t₀)], t_ref = 0.5 h (spec, Eq. 6). u_r is a latent relative density growing at rate μ₀ and stopping with sharpness κ; φ_r is its relative growth rate. c_μ is the growth-coupled share of per-cell emission: at 0 emission follows cell number, at 1 the growth rate. o_r is the oxygen reading relative to its mean over 1–2 h, with exponent β. G_r, A_r and t_½,r are per-run nuisances.
+F is a floor (dark rate plus steady medium emission). A_r·ℓ(t) is the decaying transient of the medium after light exposure, with shape parameters T_e and t₀ (spec, Eq. 6). u_r is a latent relative density growing at rate μ₀ and stopping with sharpness κ; φ_r is its relative growth rate. c_μ is the growth-coupled share of per-cell emission: at 0 emission follows cell number, at 1 the growth rate. o_r is the oxygen reading relative to its mean over 1–2 h, with exponent β. G_r, A_r and t_½,r are per-run nuisances.
 
 The fast chemistry is eliminated by a quasi-steady-state reduction whose validity is assumed, not derived [Feliu2019]. An illustrative scheme gives a mechanistic range 0 ≤ β ≤ 2; that range, c_μ and β are labelled speculative (spec, Sections 2.1 and 2.3). The first omitted term of each small parameter gives a band U, following [Furnstahl2015], reported for the best accepted rung of the primary ladder on its fits to runs a, b and c (A3.9); the natural size of an omitted coefficient is assumed, and U decides no test (spec, Section 2.4).
 
@@ -42,9 +42,9 @@ The fast chemistry is eliminated by a quasi-steady-state reduction whose validit
 
 The rungs are nested (spec, Section 4.1): L0, density only (μ₀, κ); L1 adds c_μ; L2 adds β on top of L1. Growth coupling is tested first because, with no oxygen effect in the truth, an oxygen term on top of L0 was accepted in 16 of 16 synthetic replicates, on top of L1 in 0 of 16.
 
-F, T_e and t₀ are fitted on S2 and then fixed. Shape parameters are fitted on run a, whose oxygen reading is least collinear with growth among runs with a normal probe scale; on runs b and c only the nuisances are fitted (spec, Section 4.2). Data are averaged in 1 h bins from 1 h, the model is averaged over the same surviving seconds, and a bin's variance is C_i/Δ_i + (s·C_i)² with Δ_i its live seconds and s = 0.05 fixed in advance (spec, Sections 4.3 and 5.5).
+F, T_e and t₀ are fitted on S2 and then fixed. Shape parameters are fitted on run a, which the specification chose as least collinear with growth among runs with a normal probe scale (its figures: Section 4.2 here); on runs b and c only the nuisances are fitted (spec, Section 4.2). Data are averaged in 1 h bins from 1 h, the model is averaged over the same surviving seconds, and a bin's variance is C_i/Δ_i + (s·C_i)² with Δ_i its live seconds and s = 0.05 fixed in advance (spec, Sections 4.3 and 5.5).
 
-The rule (spec, Section 4.3): "A rung earns its place if χ²_b + χ²_c falls by at least 9 relative to the best rung already accepted, and falls in each of the two runs." It "cannot give a significance level". Ladders calibrated on runs b and c are secondary, "reported but not decisive". Counts are Poisson (spec, Section 5.1). Fixed in advance (Section 5.4): blocks of 10 or more zero-count seconds and the 60 s after each, single seconds more than 8 Poisson standard deviations above the local 300 s median, and the first 0.5 h of every bioreactor file are removed; a window is used only if 80 % of its seconds survive. No exclusion applies to the Fenton files.
+The rule (spec, Section 4.3): "A rung earns its place if χ²_b + χ²_c falls by at least 9 relative to the best rung already accepted, and falls in each of the two runs." It "cannot give a significance level". Ladders calibrated on runs b and c are secondary, "reported but not decisive". Counts are Poisson (spec, Section 5.1). Fixed in advance (Section 5.4): zero-count blocks of 10 s or more and the 60 s after each, single seconds more than 8 Poisson SD above the local 300 s median, and the first 0.5 h of every bioreactor file are removed, and a window needs 80 % of its seconds; the Fenton files are exempt.
 
 ### 2.4 The registered tests
 
@@ -68,7 +68,7 @@ The second run governs. Under A4.10 and A5.12 (results/README.md), the first run
 
 ### 3.2 Calibration on the medium file
 
-S2 gives F = 76.9 cps, T_e = 9.64 h and t₀ = 0 (on its bound), with χ² = 0.2077 on 16 bins of 1 h and a fractional RMS of the residuals of 0.0057, so s stays at 0.05. R = 0.0057 lies in the row 0.01 of the band of F, with SD 21 cps: F− = 34.9 cps and F+ = 119 cps. The SD is a look-up from synthetic series ("This table is fixed", A5.8), not a measured uncertainty of F on these data: "It describes the scatter of F̂ under this generator, not under a misfit" (Amendment 5, Limits).
+S2 gives F = 76.9 cps, T_e = 9.64 h and t₀ = 0 (on its bound), with χ² = 0.2077 on 16 bins of 1 h and a fractional RMS of the residuals of 0.0057, so s stays at 0.05. R = 0.0057 lies in row 0.01 of the band of F (SD 21 cps): F− = 34.9 cps, F+ = 119 cps. The SD is a look-up from synthetic series ("This table is fixed", A5.8), not a measured uncertainty of F on these data: "It describes the scatter of F̂ under this generator, not under a misfit" (Amendment 5, Limits).
 
 ### 3.3 Registered outcomes
 
@@ -97,7 +97,7 @@ Of the sixteen verdicts, ten are pass, three fail, two inconclusive and one not 
 
 - **T1** fails by clause (i). A5.11: "A fail of T1 by clause (i) at a scatter of 1 % or below carries no information about the kernel" (the output gives a fractional RMS, 0.0057, not a scatter level).
 - **T3** is inconclusive: Ω_b = 0.105 is not below 0.1; Ω assumes the probe zero is right.
-- **T4** assumes the probe and photon clocks share a zero ("An offset would enter test T4 one for one", A1.3); **T10** holds "if 1 mM ascorbate removes the source and not the store" and "gives a bound, not an estimate" (Sections 6.2, 7).
+- **T4** rests on the "unsupported assumption" (A1.3) that the probe and photon clocks share a zero: "An offset would enter test T4 one for one"; **T10** holds "if 1 mM ascorbate removes the source and not the store" and "gives a bound, not an estimate" (Sections 6.2, 7).
 - **T5** fails as expected and cannot tell falling per-cell emission from growth slowing before arrest or a final cell number far below that of the unpaired growth run (note T5).
 - **T7**: p ≤ 1.3 in ten of twelve files (p_d = 1.75, p_e = 1.40 exceed it); "A power law here does not establish a barrier distribution" (Section 3.4). Files g, h, k, l report unmarked t_s from 6.4204×10⁻⁷ to 7.9458×10⁻⁶ s.
 - **T8** is not computable: in file d, ȳ(200–400 s) − B = −212 is not positive (A1.21).
@@ -106,9 +106,9 @@ Of the sixteen verdicts, ten are pass, three fail, two inconclusive and one not 
 
 ### 3.4 Rung decisions
 
-In the primary ladder (Fig. 2), L1 lowers the held-out χ² sum from 2687.4680 to 131.1586, and lowers it in each run (b: 1696.4917 to 27.5163; c: 990.9764 to 103.6423), so it earns its place. The fitted shape on run a is μ₀ = 0.2996 h⁻¹, κ = 0.0687 and c_μ = 0.9771. L2 raises the sum to 136.3735 (b: 41.2619; c: 95.1116) and does not. In both secondary ladders, which are not decisive, L1 and L2 both earn their place; calibrated on run c, c_μ sits on its bound of 1. At F− and F+ the primary decisions are the same.
+In the primary ladder (Fig. 2), L1 lowers the held-out χ² sum from 2687.4680 to 131.1586, and lowers it in each run (b: 1696.4917 to 27.5163; c: 990.9764 to 103.6423), so it earns its place. L2 raises the sum to 136.3735 (b: 41.2619; c: 95.1116) and does not. In both secondary ladders, which are not decisive, L1 and L2 both earn their place; calibrated on run c, c_μ sits on its bound of 1. At F− and F+ the primary decisions are the same.
 
-The misfit is visible in Fig. 1. Runs b and c bring 18 and 16 bins to scoring. Several residuals exceed U: run c, 1.5 h bin, 117.0600 cps against U = 1.2642 cps; run c, 16.5 h, −63.3662 against 39.4582; run a, 11.5 h, −128.3461 against 88.9209.
+Runs b and c bring 18 and 16 bins to scoring, and several residuals exceed U (Fig. 1): run c, 1.5 h bin, 117.0600 cps against U = 1.2642 cps; run c, 16.5 h, −63.3662 against 39.4582; run a, 11.5 h, −128.3461 against 88.9209.
 
 ### 3.5 The oxygen exponent
 
@@ -120,11 +120,11 @@ T9 (iv) reads β̂ from the L2 calibration fit on run a: β̂ = −0.4576, outsi
 
 ### 4.1 Synthetic check of the exponent (2026-12-03 to 04)
 
-The question: under the repository's own generator, how often does the registered pipeline give an exponent as far from zero as the recorded one (OBS, −0.4576264673839577) when the true exponent is zero? The check called the driver's code at build dc04f51. Synthetic runs had a systematic of SD 0.05 per 1 h bin and an hourly probe fluctuation w (S2: SD 0.0057, a study choice). Truths were the fitted primary L1 row with β = 0 and the fitted L2 row with β = OBS, at w SD 0.1 (arms 1 and 2, 300 replicates each, three ladders), and at w SD 0.03 and 0 (arms 6 to 9, 100 each, primary ladder only). That β was set to the full recorded value by "Change 1", appended to the plan at 22:12:58, after the run started at 22:11:52. Of 35 predictions written before any replicate, 34 fell in their planned range; the one outside (P33, arm 1) was β̂ negative at F̂, F− and F+ together, in 25 of 100 against a planned 30–55 %. At w SD 0.1 and β = 0, β̂ from run a had median 0.0128 and SD 0.2635. The whole observed pattern of rung decisions and β̂ signs occurred in 0 of 300 replicates under β = 0 (≤ 1.0 %, one-sided 95 %) and 22 of 300 under β = OBS; "That is a statement about these two generators, not about which truth holds. A ratio of frequencies is not a probability."
+The question: how often does the registered pipeline, under the repository's generator, give an exponent as far from zero as the recorded one (OBS, −0.4576264673839577) when the true exponent is zero? The check called the driver's code at build dc04f51. Synthetic runs had a systematic of SD 0.05 per 1 h bin and an hourly probe fluctuation w (S2: SD 0.0057, a study choice). Truths were the fitted primary L1 row with β = 0 and the fitted L2 row with β = OBS, at w SD 0.1 (arms 1 and 2, 300 replicates each, three ladders), and at w SD 0.03 and 0 (arms 6 to 9, 100 each, primary ladder only); three further arms (3 to 5) are not used here. That β was set to the full recorded value by "Change 1", appended to the plan at 22:12:58, after the run started at 22:11:52. Of 35 predictions written before any replicate, 34 fell in their planned range; the one outside (P33, arm 1) was β̂ negative at F̂, F− and F+ together, in 25 of 100 against a planned 30–55 %. At w SD 0.1 and β = 0, β̂ from run a had median 0.0128 and SD 0.2635. The whole observed pattern of rung decisions and β̂ signs occurred in 0 of 300 replicates under β = 0 (≤ 1.0 %, one-sided 95 %) and 22 of 300 under β = OBS; "That is a statement about these two generators, not about which truth holds. A ratio of frequencies is not a probability."
 
 ### 4.2 Measurement of the real probe's independent variation (2026-12-04)
 
-The scatter of β̂ in the check is set mostly by w. To place the real probe, a program outside the registered driver opened the three probe files once (Section 2.1) and computed three statistics defined in advance. Ŵ_r is the hour-scale fluctuation: a robust scale of the second differences of hourly means of ln pO₂, which under the generator estimates w. σ_lin,r is the linearised SD that β̂ of the L2 fit would have on run r at β = 0, with the generator's noise and this probe as the oxygen series; it is not an error bar for −0.4576. K_r is the check's collinearity statistic.
+The scatter of β̂ in the check is set mostly by w. To place the real probe, a program outside the registered driver opened the three probe files once (Section 2.1) and computed three statistics defined in advance. Ŵ_r is the hour-scale fluctuation: the median absolute second difference of the hourly means of ln pO₂, divided by a fixed constant, which under the generator estimates w. σ_lin,r is the linearised SD that β̂ of the L2 fit would have on run r at β = 0, with the generator's noise and this probe as the oxygen series; it is not an error bar for −0.4576. K_r is the check's collinearity statistic.
 
 | Run | Ŵ | σ_lin | K | Placement by Ŵ | Placement by σ_lin |
 |---|---|---|---|---|---|
@@ -132,7 +132,7 @@ The scatter of β̂ in the check is set mostly by w. To place the real probe, a 
 | b | 0.0346 | 0.264 | −0.361 | w = 0.03 (arms 6, 8) | [0.0551, 0.154] |
 | c | 0.0289 | 0.355 | −0.606 | w = 0.03 (arms 6, 8) | [0.0578, 0.164] |
 
-Table 2. Measured probe statistics and their placement among the synthetic levels w (probe report, Sections 3 and 4). The intervals describe the estimator's scatter under the generator, not a confidence interval for the real probe.
+Table 2. Measured probe statistics, rounded to three significant figures, and their placement among the synthetic levels w (probe report, Sections 3 and 4). The intervals describe the estimator's scatter under the generator, not a confidence interval for the real probe.
 
 The two placements disagree in all three runs. In the report's terms, the generator's probe "does not describe the real probe"; the scatter of β̂ attached to the arms placed by Ŵ does not carry over; and the arm placed by σ_lin matches the real probe "only in the linearised scatter of β̂_a". No single arm describes the real probe, so how far from zero is far stays open. Both bracketing sets, with no preference between the truths:
 
@@ -145,7 +145,7 @@ The two placements disagree in all three runs. In the report's terms, the genera
 | 1 (0.1, 0) | 17/300 | 34/300 | 2/300 |
 | 2 (0.1, OBS) | 141/300 | 142/300 | 108/300 |
 
-Table 3. Frequencies from the synthetic check for the arms bracketing the real probe by Ŵ (6 to 9) and by σ_lin (1, 2).
+Table 3. Frequencies from the synthetic check for the arms that bracket run a by Ŵ (6 to 9) and the arm placed by σ_lin (w = 0.1; arms 1, 2). The probe report: "neither table is the generator's statement for a probe like the real one"; the frequencies of arms 1 to 3 other than the scatter of β̂ (rungs earned, the whole pattern of Section 4.1, the band of F) "were made with a probe of a different kind and are not known for a probe like the real one".
 
 The measured K lies below the synthetic 10 % point at every level in every run; the specification's collinearity of 0.5, 0.9 and 0, for which it records no definition, is not reproduced under the check's.
 
@@ -160,9 +160,9 @@ The measured K lies below the synthetic 10 % point at every level in every run; 
 
 This section goes beyond the specification's readings, within the records.
 
-**What agrees with the original authors' findings** [Vahalova2021]: a sharp drop in each run (t_d = 12.92, 13.25 and 13.33 h of file time, about 1 h later than the published axis; spec, "How to read"); a steep fall after 1 mM ascorbate, net emission 0.5–1 h later being 0.0387 of its level before (T10); and Fenton net counts rising from 0 to 10⁷ to 10⁸ cells mL⁻¹ (T6). These are the authors' findings measured again on their files, not independent confirmations. T11 is this work's test, not their finding.
+**What agrees with the original authors' findings** [Vahalova2021]: a sharp drop in each run (t_d = 12.92, 13.25 and 13.33 h of file time, about 1 h later than the published axis; spec, "How to read"); a steep fall after 1 mM ascorbate, net emission 0.5–1 h later being 0.0387 of its level before (T10); and Fenton net counts rising from 0 to 10⁷ to 10⁸ cells mL⁻¹ (T6). These are re-measurements on the authors' files, not independent confirmations. T11 is this work's test, not their finding.
 
-**What this work adds.** Registered tests of one effective law, all outcomes reported. Letting per-cell emission follow the latent growth rate lowers the held-out χ² sum from 2687.4680 to 131.1586. L0 can only "rise and plateau" (spec, Section 4.1), so this fall first of all records a drop that a monotonic density curve cannot make. ĉ_μ is 0.977 at F̂, 0.954 at F− and 1 (on bound) at F+, and c_μ "trades against any error in F" (spec, Section 7). The result is consistent with the authors' untested proposal that emission follows activity indicated by growth rate; it does not establish it (Limitations). The oxygen term does not transfer in the primary ladder, and its exponent has the sign the illustrative scheme excludes. β is constrained only if about 1 or more (spec, Section 7); Section 4 cannot say which truth holds, nor which arm of the check applies to the real probe. The sign of β̂ is an open point, not a finding.
+**What this work adds.** Registered tests of one effective law, all outcomes reported. Letting per-cell emission follow the latent growth rate lowers the held-out χ² sum from 2687.4680 to 131.1586. L0 can only "rise and plateau" (spec, Section 4.1), so this fall first of all records a drop that a monotonic density curve cannot make. ĉ_μ is 0.977 at F̂, 0.954 at F− and 1 (on bound) at F+, and c_μ "trades against any error in F" (spec, Section 7). This is consistent with the authors' untested proposal that emission follows growth-rate-indicated activity, without establishing it (Limitations). The oxygen term does not transfer in the primary ladder, and its exponent has the sign the illustrative scheme excludes. β is constrained only if about 1 or more (spec, Section 7); Section 4 cannot say which truth holds, nor which arm of the check applies to the real probe. The sign of β̂ is an open point, not a finding.
 
 The dataset cannot test proton-motive force or ATP demand (spec, Section 8).
 
@@ -173,22 +173,22 @@ The dataset cannot test proton-motive force or ATP demand (spec, Section 8).
 - **The oxygen probe is not an independent input.** Its zero is assumed, its gain differs between runs, and oxygen is consumed by the cells (spec, Section 7); the dataset has no oxygen manipulation, and the synthetic check's probe does not describe the real one (Section 4.2).
 - **No dark file; a wide band of F.** Dark rate and medium emission cannot be separated (spec, Section 5.2). The band runs from 34.9 to 119 cps, and β̂ moves from −0.1389 to −0.8863 across it.
 - **Tests that were not blind.** T1, T7 and T13 were tagged seen, and T3, T4, T5, T10, T11 and T9 (i), (ii) wholly or partly figure-level. Amendments 4 to 6 came after the first run's output existed, 4 and 5 written or reviewed by authors or reviewers who had read it; any statistic they changed may be weighed accordingly (Section 2.5).
-- **Misfit on held-out runs.** The best accepted model leaves residuals outside its own band U (Section 3.4, Fig. 1); the rule compares rungs and does not show any rung adequate. The synthetic studies behind the amendments had the model exactly true (spec, Section 11).
+- **Misfit on held-out runs.** The best accepted model leaves residuals outside its own band U (Section 3.4, Fig. 1); the rule compares rungs and does not show any rung adequate. The synthetic studies behind the amendments had the model exactly true (spec, Section 11); their code is not published.
 - **Growth coupling is not specific to reactive-oxygen chemistry.** c_μ measures how far emission follows the latent growth rate rather than density; nothing ties it to a radical pathway (spec, Section 10), and a change of emitter mix or spectral overlap at the metabolic switch also enters 1 − c_μ (Section 5.3).
-- **Searches.** Convergence marks are a standard, not a proof of a global minimum (Amendment 4).
+- **Searches.** Convergence marks are not a proof of a global minimum (Amendment 4).
 
 ## 7. What data would decide the open points
 
 - A dark recording of the same detector and vessel.
 - Cell density measured in the photon runs.
-- Graded oxygen at fixed growth state with a calibrated probe zero, and probe readings that characterise its own variation, to measure β; no source read reports emission against graded oxygen partial pressure in cells [Prasad2011; Oros2018; Vahalova2021; Bereta2021] (ledger C09).
+- Graded oxygen at fixed growth state with a calibrated probe zero, so that oxygen varies independently of growth by design, to measure β; no source read reports emission against graded oxygen partial pressure in cells [Prasad2011; Oros2018; Vahalova2021; Bereta2021] (ledger C09).
 - More runs, from more than one laboratory.
 - Several ascorbate doses with replicates (spec, Section 6.2, dose scaling).
 - Glucose re-supply with a marked addition time, and spectrally resolved detection.
 
 ## 8. Data and code availability
 
-The dataset is [Vahalova2020data], doi:10.5281/zenodo.4382342 (files of version 10.5281/zenodo.4382343), CC BY 4.0. The specification, driver, claim ledger and both run records (results/, published at commit d2d5cff) are in the repository [repository URL to be added by the owner]. Figures 1–3 are drawn by docs/preprint/make_figures.py from the second run's record. The code and outputs of both post hoc steps of Section 4 are not yet public.
+The dataset is [Vahalova2020data], doi:10.5281/zenodo.4382342 (files of version 10.5281/zenodo.4382343), CC BY 4.0. The specification, driver, ledger and run records (results/, commit d2d5cff) are in the repository [URL to be added by the owner]. Figures 1–3 are drawn by docs/preprint/make_figures.py from the second run's record. The code and outputs of both post hoc steps of Section 4 are not yet public.
 
 ## 9. Use of AI agents
 
