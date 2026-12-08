@@ -188,7 +188,7 @@ mkdir -p $O/rerun
 for a in $($B study arms $O test); do $B study run $a 0 10 > $O/rerun/run-$a.tsv 2> /dev/null; head -n 11 $O/run-$a.tsv | cmp - $O/rerun/run-$a.tsv && echo "$a identical" >> $O/rerun/compare.txt || echo "$a DIFFER" >> $O/rerun/compare.txt; done
 ```
 
-`study arms <dir> settings|base|test` prints names, one per line: `settings` the 13 settings of plan §3 in order; `base` the arms 0 and β of the settings that admit.md shows probe-admissible; `test` those of them that check.md shows admissible, then Q of each probe-admissible U setting. It reads only admit.md and check.md and prints nothing else. `study run <arm> [from to]` makes replicates from (default 0) to to (default 300), in parallel batches of 12; the lines come out in replicate order, so the output does not depend on the batch size. Arm names: U1-0, U1-b, …, D4-b, and Q1 … Q7, for the probe-admissible U settings (Q·s takes the number of its U setting). The loop of the test pass is started only if check.md leaves every kind an admissible arm (plan §1, step 4). The start and end of every pass, the binary's SHA-256 and the commit are written to $O/RUNLOG.md, appended by the commands that take $O. The output files are committed with the report.
+`study arms <dir> settings|base|test` prints names, one per line: `settings` the 13 settings of plan §3 in order; `base` the arms 0 and β of the settings that admit.md shows probe-admissible; `test` those of them that check.md shows admissible, then Q of each probe-admissible U setting. It reads only admit.md and check.md and prints only the names to standard output. `study run <arm> [from to]` makes replicates from (default 0) to to (default 300), in parallel batches of 12; the lines come out in replicate order, so the output does not depend on the batch size. Arm names: U1-0, U1-b, …, D4-b, and Q1 … Q7, for the probe-admissible U settings (Q·s takes the number of its U setting). The loop of the test pass is started only if check.md leaves every kind an admissible arm (plan §1, step 4). `study arms`, `admit`, `check` and `tab` each append one line to $O/RUNLOG.md: the time, the command, the binary's SHA-256 and the commit. These lines mark the start and the end of the probe, base and test passes; the rerun, part of the tabulation, has a line at its start only. The output files are committed with the report.
 
 **Cost.** By beta-check, one exact primary ladder took about 43 CPU-s (its smoke replicate: 42.8 CPU-s, run log). A replicate here makes 18 calibration fits for P-A on 15 or 16 bins, the base fits, and nine fits in two coordinates. With the approximate search the estimate is 40 to 120 CPU-s per replicate, so about 9,000 replicates take about 4 to 13 h on 24 cores. No outcome stops the run early; only a program fault does. Under the approximate search a window fit whose χ² lies above that of its base point is void, is repeated exactly from the same starts and is recorded (A4.3, A4.4); only such a breach in an exact fit is the fault that stops the run (Section 3.2).
 
@@ -208,7 +208,7 @@ Each rule of Section 3 is an event on per-run statistics, three-valued by `least
 
 ## 7. Tabulation
 
-All of it by `study tab`, from the run-*.tsv and base-*.tsv files and admit.md and check.md, in this order. Every count is out of N = 300.
+All of it by `study tab`, from the run-*.tsv and base-*.tsv files, admit.md and check.md, and the run-*.stderr files (for the wall times only), in this order. Every count is out of N = 300.
 
 1. **Admissibility**: per setting the nine counts of E5 on each side; per arm the three medians of the check and the number of replicates they rest on; the admissible arms.
 2. **Fireability** (Section 5): per rule and admissible null arm, the replicates whose per-run statistics are computable in all three runs (A-1: all three A_r; C-2, D-1: all three) or in at least two (B-1, G-1, G-2, C-1). A rule with fewer than 16 in any admissible null arm is demoted with no cut. Also per designated arm, for the report.
@@ -355,3 +355,16 @@ No other passage was found that cannot be computed as written. Whether a definit
 12. Plan §5:
     - The loop of the test pass is started only if check.md leaves every kind an admissible arm (plan §1, step 4).
     - The RUNLOG lines are appended by the commands that take $O.
+
+**Change 2 (2026-12-08).** Made after round 2 of the outside review of this plan's pull request and before any replicate, probe pass or pilot. The study code existed then in local commits and had run only its unit tests on hand-made numbers. Nothing computed changes: no edit touches the generator, a statistic, a seed, or plan §9. The edits:
+
+1. Plan §5 names the commands that write RUNLOG.md:
+   - `study arms`, `admit`, `check` and `tab` each append one line.
+   - These lines mark the start and the end of the probe, base and test passes.
+   - The rerun, part of the tabulation, has a line at its start only.
+   - `study arms` reads only admit.md and check.md and prints only the names to standard output.
+2. Plan §7 lists the run-*.stderr files among the inputs of `study tab`, for the wall times only.
+3. A record; plan §9 is left as written. In plan §9.3, the reasons for C-1 and C-2 say that C-1 fails to fire under D "in about 0.04 to 0.10 of the replicates".
+   - That range is the range of D1 (0.04) and D3 (0.10) in the tables of plan §9.3 and §9.4.
+   - D2 (0.02) and D4 (0.16) lie outside it.
+   - The tables govern.
