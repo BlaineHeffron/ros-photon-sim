@@ -1339,6 +1339,34 @@ fn tab(dir: &str) -> Result<String, String> {
         let s = c.map(sum).into_iter().collect::<Result<Vec<_>, _>>()?;
         out += &format!("| {} | {} | {q} | {wall:.1} |\n", names[a], s.join(" | "));
     }
+    out += "\n### K_r and σ_lin,r together, per probe-admissible U and M setting and run (plan Change 5)\n\nFrom the probe files: the replicates with K_r at or below (≤) or at or above (≥) its measured value, crossed with σ_lin,r likewise, each side counted as E5 counts it. A description; it decides nothing.\n\n| Setting | Run | K ≤, σ_lin ≤ | K ≤, σ_lin ≥ | K ≥, σ_lin ≤ | K ≥, σ_lin ≥ |\n|---|---|---|---|---|---|\n";
+    for n in admitted(&format!("{dir}/admit.md"))?
+        .iter()
+        .filter(|n| n.starts_with(['U', 'M']))
+    {
+        let t = Table::read(&format!("{dir}/probe-{n}.tsv"))?;
+        for (r, rn) in RUNS.iter().enumerate() {
+            let side =
+                |v: &Stat, m: f64| [is(v, |v| v <= m), is(v, |v| v >= m)].map(|b| b == Some(true));
+            let mut c = [0; 4];
+            for (k, s) in t
+                .col(&format!("K_{rn}"))?
+                .iter()
+                .zip(&t.col(&format!("sigma_lin_{rn}"))?)
+            {
+                let (a, b) = (side(k, MEASURED[1][r]), side(s, MEASURED[2][r]));
+                for (i, x) in a.iter().enumerate() {
+                    for (j, y) in b.iter().enumerate() {
+                        c[2 * i + j] += (*x && *y) as usize;
+                    }
+                }
+            }
+            out += &format!(
+                "| {n} | {rn} | {} | {} | {} | {} |\n",
+                c[0], c[1], c[2], c[3]
+            );
+        }
+    }
     out += "\n### Points of every statistic and every Z, per arm\n\nThe 5, 25, 50, 75 and 95 % points are the values of rank ⌈p n⌉ among the n computable values. The medians of A_r(X) per placebo are the 50 % points of the columns A_X_r.\n";
     let skip = ["arm", "rep", "probe_seed_a", "photon_seed", "S2_converged"];
     for (a, t) in tables.iter().enumerate() {
