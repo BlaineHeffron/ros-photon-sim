@@ -228,7 +228,8 @@ pub(crate) fn s_a(a: [&Stat; 3]) -> Stat {
 /// with no bound and G >= 0, from (0.5, Ĝ_r), (0, Ĝ_r), (−0.5, Ĝ_r), everything else frozen
 /// at the base shape and nuisances and at x. Returns β̂, Ĝ and chi2, each not computable if
 /// the window has fewer than 3 bins or the fit is not converged (A4.7), and the fit; an
-/// error if its chi2 lies above that of the base point on the window (A4.3), a fault.
+/// error if the chi2 of an exact fit lies above that of the base point on the window (A4.3),
+/// a fault.
 pub(crate) fn window(
     d: &Series,
     keep: impl Fn(f64) -> bool,
@@ -242,17 +243,30 @@ pub(crate) fn window(
         return Ok(([e.clone(), e.clone(), e], None));
     }
     let starts = [0.5, 0.0, -0.5].map(|b| vec![b, n.g]);
-    let f = fit(&d, x, &starts, &[3, 5], |v| {
-        (
-            Shape {
-                beta: v[0],
-                ..shape
-            },
-            Nuisance { g: v[1], ..n },
-        )
-    });
+    let at = |v: &[f64]| {
+        let s = Shape {
+            beta: v[0],
+            ..shape
+        };
+        (s, Nuisance { g: v[1], ..n })
+    };
+    let mut f = fit(&d, x, &starts, &[3, 5], at);
     let base = Shape { beta: 0.0, ..shape };
     let base = chi2(&d, bins(&d, &base, &n, x, false).as_deref(), x.s);
+    // a breach under the approximate search voids the fit, which is repeated exactly from
+    // the same starts and recorded (A4.3, A4.4); a breach in an exact fit is a fault
+    if d.approx && !f.void && f.chi2 > base {
+        let exact = Series {
+            approx: false,
+            ..d.clone()
+        };
+        f = Fit {
+            void: true,
+            nest: Some((f.chi2, base)),
+            checks: f.checks,
+            ..fit(&exact, x, &starts, &[3, 5], at)
+        };
+    }
     if f.chi2 > base {
         return Err(format!(
             "a window fit has chi2 {} above the {base} of the base point (A4.3)",

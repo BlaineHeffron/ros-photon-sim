@@ -37,10 +37,6 @@ const BETA: f64 = -0.4576264673839577;
 /// Saturation reading p* (setting; no statistic depends on it).
 const P_STAR: f64 = 100.0;
 
-/// What β acts on (plan §2.2 and §10 item 2, confirmed by the owner): the sampled reading,
-/// sample noise included. The one place to change: false takes the reading before its noise.
-const BETA_ON_NOISY: bool = true;
-
 /// The cell term of P1 (plan §2.2) at a row with (u, φ), ρ and ln o, in arm variant v
 /// ('0', 'b' or 'Q'). Arms Q (plan §2.2 and §10 item 1, confirmed by the owner): spec Eq. 2
 /// with c_μ = 0 and β = −1, ρ in the reading only; this match is the one place to change.
@@ -238,8 +234,8 @@ fn early(t: f64, a: f64, t_m: f64) -> f64 {
 }
 
 /// The reading of run r (plan §2.3, P2 to P5) in setting set (s its index), replicate j,
-/// from the probe stream of plan §2.4, with its sample noise if noisy.
-fn reading(set: &Setting, s: usize, r: usize, j: usize, lat: &Latent, noisy: bool) -> Probe {
+/// from the probe stream of plan §2.4.
+fn reading(set: &Setting, s: usize, r: usize, j: usize, lat: &Latent) -> Probe {
     let seed = 70_000_000 + 1_000_000 * (s as u64 + 1) + 100_000 * r as u64 + j as u64;
     let rng = &mut StdRng::seed_from_u64(seed);
     let v: f64 = rng.random_range(0.5..1.5);
@@ -272,8 +268,7 @@ fn reading(set: &Setting, s: usize, r: usize, j: usize, lat: &Latent, noisy: boo
         };
         let i = tk.floor() as usize;
         let wt = w[i] + (tk - i as f64) * (w[i + 1] - w[i]);
-        let nk = if noisy { n[k] } else { 0.0 };
-        P_STAR * (slow + early(tk, set.a_e * v, t_m) + wt + nk).exp()
+        P_STAR * (slow + early(tk, set.a_e * v, t_m) + wt + n[k]).exp()
     });
     Probe {
         po2: po2.collect(),
@@ -308,8 +303,8 @@ fn replicate(
     lat: &[Latent; 3],
 ) -> Result<Vec<(String, String)>, String> {
     let (set, s) = (&SETTINGS[a.s], a.s as u64 + 1);
-    let probes: [Probe; 3] = std::array::from_fn(|r| reading(set, a.s, r, j, &lat[r], true));
-    let seed = 80_000_000 + 1_000_000 * s + j as u64;
+    let probes: [Probe; 3] = std::array::from_fn(|r| reading(set, a.s, r, j, &lat[r]));
+    let seed = 200_000_000 + 1_000_000 * s + j as u64;
     let rng = &mut StdRng::seed_from_u64(seed);
     let x2 = Fixed {
         f: F,
@@ -329,8 +324,8 @@ fn replicate(
         }
     };
     let recs = [0, 1, 2].map(|r| {
-        let quiet = (!BETA_ON_NOISY).then(|| reading(set, a.s, r, j, &lat[r], false));
-        let p = quiet.as_ref().unwrap_or(&probes[r]);
+        // β acts on the sampled reading, sample noise included (plan §10 item 2)
+        let p = &probes[r];
         let t: Vec<f64> = (0..LEN[r]).map(|k| mid(k).max(p.t[0])).collect();
         let o = data::oxygen(&p.t, &p.po2, &t).expect("a synthetic probe");
         let xr = Fixed {
@@ -650,21 +645,25 @@ fn sigma_lin(d: &Series, r: usize) -> f64 {
 }
 
 /// (Ŵ, K, σ_lin) of run r from a probe, or why they are not computable.
-fn probe_stats(r: usize, p: &Probe) -> Result<[f64; 3], String> {
+fn probe_stats(r: usize, p: &Probe) -> [Stat; 3] {
+    let fin = |v: f64| match v.is_finite() {
+        true => Ok(v),
+        false => Err(format!("{v} is not finite")),
+    };
     let out: Vec<bool> = (0..LEN[r]).map(|j| j < 1800).collect();
-    let d = data::grid(&vec![0.0; LEN[r]], &out, 3600, Some((&p.t, &p.po2)))?;
-    if d.t != (1..=H[r]).map(|i| i as f64 + 0.5).collect::<Vec<_>>() {
-        return Err(format!("the kept bins are not 1..{}", H[r]));
-    }
-    let v = [
-        w_hat(&p.po2, H[r]),
-        collinearity(&d, &T0, &nu0(r)),
-        sigma_lin(&d, r),
-    ];
-    v.iter()
-        .all(|v| v.is_finite())
-        .then_some(v)
-        .ok_or("a statistic is not finite".into())
+    let d = data::grid(&vec![0.0; LEN[r]], &out, 3600, Some((&p.t, &p.po2)));
+    let d = d.and_then(
+        |d| match d.t == (1..=H[r]).map(|i| i as f64 + 0.5).collect::<Vec<_>>() {
+            true => Ok(d),
+            false => Err(format!("the kept bins are not 1..{}", H[r])),
+        },
+    );
+    let k = d.as_ref().map_err(String::clone);
+    [
+        fin(w_hat(&p.po2, H[r])),
+        k.clone().and_then(|d| fin(collinearity(d, &T0, &nu0(r)))),
+        k.and_then(|d| fin(sigma_lin(d, r))),
+    ]
 }
 
 /// One replicate of the probe pass (plan §1 step 2): Ŵ, K and σ_lin of each run.
@@ -674,9 +673,9 @@ fn probe_line(s: usize, j: usize, lat: &[Latent; 3]) -> Vec<(String, String)> {
         ("rep".into(), j.to_string()),
     ];
     for (r, n) in RUNS.iter().enumerate() {
-        let st = probe_stats(r, &reading(&SETTINGS[s], s, r, j, &lat[r], true));
-        for (i, k) in PROBE_STATS.iter().enumerate() {
-            c.push((format!("{k}_{n}"), text(&st.clone().map(|v| v[i]))));
+        let st = probe_stats(r, &reading(&SETTINGS[s], s, r, j, &lat[r]));
+        for (k, v) in PROBE_STATS.iter().zip(&st) {
+            c.push((format!("{k}_{n}"), text(v)));
         }
     }
     c
@@ -737,10 +736,12 @@ impl Table {
             .lines()
             .map(|l| l.split('\t').map(String::from).collect::<Vec<_>>());
         let head = l.next().ok_or(format!("{path}: empty"))?;
-        Ok(Table {
-            head,
-            rows: l.collect(),
-        })
+        let rows: Vec<Vec<String>> = l.collect();
+        // every count is out of N = 300 (plan §7): a pass that stopped part-way is refused
+        match rows.len() {
+            300 => Ok(Table { head, rows }),
+            n => Err(format!("{path}: {n} replicates, not 300")),
+        }
     }
 
     fn raw(&self, name: &str) -> Result<Vec<&str>, String> {
@@ -847,8 +848,8 @@ fn check(dir: &str) -> Result<String, String> {
     );
     for a in arms(dir, "base")? {
         let t = Table::read(&format!("{dir}/base-{a}.tsv"))?;
-        let c = RUNS.map(|r| t.col(&format!("chi2_L1_{r}")));
-        let [ca, cb, cc] = c.map(|c| c.unwrap_or_default());
+        let [ca, cb, cc] = RUNS.map(|r| t.col(&format!("chi2_L1_{r}")));
+        let (ca, cb, cc) = (ca?, cb?, cc?);
         let ok: Vec<[f64; 3]> = (0..t.rows.len())
             .filter_map(|k| {
                 Some([
@@ -1254,7 +1255,7 @@ mod tests {
     #[test]
     fn u_reading_against_the_closed_form_of_p3() {
         // q = 0.5 at t = 0 and 0.2 after: P relaxes from 1 − 0.5 Γ to 1 − 0.2 Γ with τ_O;
-        // no early course, no hourly fluctuation, the noise left out, so p = p* P at the samples
+        // no early course, no hourly fluctuation, no sample noise, so p = p* P at the samples
         let n = 300 * K[0];
         let lat = Latent {
             g: vec![(1.0, 0.2); n],
@@ -1264,9 +1265,10 @@ mod tests {
         let set = Setting {
             a_e: 0.0,
             w_h: 0.0,
+            sig_n: 0.0,
             ..SETTINGS[0]
         };
-        let p = reading(&set, 0, 0, 0, &lat, false);
+        let p = reading(&set, 0, 0, 0, &lat);
         let (g, tau) = (set.gamma[0], set.tau_o);
         for (t, p) in p.t.iter().zip(&p.po2) {
             let want = 1.0 - 0.2 * g + (0.2 - 0.5) * g * (-t / tau).exp();
