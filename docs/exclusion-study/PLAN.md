@@ -11,7 +11,7 @@ What the writer of this plan read: the document in full; of the note ([docs/mode
 ## 1. What the study does, in order
 
 1. **Code** (after GO STUDY): the study code of plan §8 is written and committed, with its unit tests; `cargo test` passes. No replicate is made before that commit.
-2. **Probe pass.** For each of the 13 settings of plan §3, 300 replicates of the three synthetic probes, and Ŵ, K and σ_lin of each (Appendix B). From these alone, probe-admissibility (Section 6.3). No photon series is made.
+2. **Probe pass.** For each of the 40 settings of plan §3 (the 13 of its table and the 27 of the grid of Change 3), 300 replicates of the three synthetic probes, and Ŵ, K and σ_lin of each (Appendix B). From these alone, probe-admissibility (Section 6.3). No photon series is made.
 3. **Base pass.** In each arm of a probe-admissible setting other than Q: the S2 calibration and the base fits only (L0 and L1 calibrated on run a, held out on b and c), and from them the check of Section 6.1. No statistic of Section 3 is formed in this pass.
 4. **Stop point.** If a kind (U, D or M) is left with no admissible arm after steps 2 and 3, the study stops before step 5 and the writer posts the admissibility table to the coordinator. A setting is then added only by a dated change to this plan, with its reason, made before any statistic of Section 3 is formed in it (Section 6.3). Otherwise the study goes on without a stop.
 5. **Test pass.** In every admissible arm and in the arms Q of the probe-admissible U settings: every statistic of Section 3, per replicate, as the code of step 5 will form it on the real files (plan §8).
@@ -71,7 +71,7 @@ with p* = 100 in every arm. No statistic of Section 3 or Appendix B depends on p
 τ_O·dP/dt = 1 − Γ_r·q_r(t) − P ,   q_r(t) = u_r(t)·[ φ_r(t) + χ·ρ_r(t) ] ,   P(0) = 1 − Γ_r·q_r(0)        (P3)
 ```
 
-integrated on the 1 s grid by the exact update for q constant over the second, P ← P·e^(−Δ/τ_O) + [1 − Γ_r·q_r(t_j)]·(1 − e^(−Δ/τ_O)), and read at the sample times: P_r(t_k) is the value after 300·k updates from P(0) = 1 − Γ_r·u_r(0)·φ_r(0) (ρ(0) = 0). P is held at 0.02 or above, a guard that no listed setting reaches (max Γ_r·χ·ρ is 0.75 × 0.73 = 0.55 in run b).
+integrated on the 1 s grid by the exact update for q constant over the second, P ← P·e^(−Δ/τ_O) + [1 − Γ_r·q_r(t_j)]·(1 − e^(−Δ/τ_O)), and read at the sample times: P_r(t_k) is the value after 300·k updates from P(0) = 1 − Γ_r·u_r(0)·φ_r(0) (ρ(0) = 0). P is held at 0.02 or above, a guard that no listed setting reaches (max Γ_r·χ·ρ is 0.316 × 2.5 × 0.90 = 0.71 in run a of the settings of Change 3, and 0.75 × 0.73 = 0.55 in run b of the others).
 
 **Kind D**: L_r = δ_r, a drift drawn per run and replicate, independent of the latent state:
 
@@ -91,7 +91,7 @@ E_r(t) = −a_r·(1 + cos(π (t − t_m,r)/3.5 h))/2  for t_m,r < t ≤ t_m,r + 
 E_r(t) = 0                                        after                                            (P5)
 ```
 
-a fall to a minimum and a rise back, ended 3.5 h after the minimum. Per run and replicate a_r = a_E·v with v ~ U[0.5, 1.5], and t_m,r ~ U[6.5 h, 8.5 h]. The minimum near 7.5 h of file time and the end near 11 h place the authors' turns (rise from about 6 to 7 h, fall again from about 10 h, on the figure's axis, which lies about 1 h earlier: C71; spec "How to read") on file time. Shape, jitter and a_E: settings, unsupported.
+a fall to a minimum and a rise back, ended 3.5 h after the minimum. Per run and replicate a_r = a_E·v with v ~ U[1 − h, 1 + h], h = 0.5 (0.75 or 0.9 in the U settings of Change 3, 0.5 or 0.75 in its M settings), and t_m,r ~ U[6.5 h, 8.5 h]. The minimum near 7.5 h of file time and the end near 11 h place the authors' turns (rise from about 6 to 7 h, fall again from about 10 h, on the figure's axis, which lies about 1 h earlier: C71; spec "How to read") on file time. Shape, jitter and a_E: settings, unsupported.
 
 **Hour-scale fluctuation** W_r(t): values w_0, w_1, … at whole hours, `ar1` with SD w_H and lag-1 correlation e⁻¹, linearly interpolated between whole hours. Setting, unsupported; its size is set near the Ŵ that probe-w measured (0.020 to 0.035; C171): post hoc.
 
@@ -101,7 +101,7 @@ a fall to a minimum and a rise back, ended 3.5 h after the minimum. Per run and 
 
 A probe stream per run and one photon stream per replicate, each a `StdRng::seed_from_u64` of the merged code.
 
-- **Probe stream** of setting s (s = 1 … 13 in the order of plan §3), run r, replicate j: seed 70,000,000 + 1,000,000·s + 100,000·r + j. Draws in this order: v and t_m,r of the early course (two uniforms); the 50 pairs (ω_m, θ_m) of P4; the whole-hour values of W (`ar1`, ⌈L_r/3600⌉ + 1 values); the K_r sample noises. All are drawn in every kind, used or not, so that the streams do not depend on the kind.
+- **Probe stream** of setting s (s = 1 … 40: the 13 in the order of plan §3, then the settings of Change 3 with their s), run r, replicate j: seed 70,000,000 + 1,000,000·s + 100,000·r + j. Draws in this order: v and t_m,r of the early course (two uniforms); the 50 pairs (ω_m, θ_m) of P4; the whole-hour values of W (`ar1`, ⌈L_r/3600⌉ + 1 values); the K_r sample noises. All are drawn in every kind, used or not, so that the streams do not depend on the kind.
 - **Photon stream** of setting s, replicate j: seed 200,000,000 + 1,000,000·s + j (Change 1: with 80,000,000 the probe stream of settings 11 to 13, run a, shared its seed with the photon stream of settings 1 to 3). Draws in this order: S2 (ε, then the counts), b (with its redraws), then for runs a, b, c in turn ε and the counts.
 
 The arms s-0, s-β and Q-s share both seeds. Their probes are identical (q_r and the reading do not depend on β or c_μ); their counts are not, because the Poisson sampler draws by the rate. The base truth's L1 step and every arm's probe-admissibility therefore rest on the same probes in s-0, s-β and Q-s. Replicates are j = 0 … 299.
@@ -130,22 +130,22 @@ Labels and sources of the constants:
 
 | Constant | Values | Label | Source or reason |
 |---|---|---|---|
-| Γ_r | (0.11, 0.30, 0.36); half in U5 | post hoc; unsupported as a value | 1 − (reading at the steepest drop)/(largest reading of the run): 1 − 91.8/103, 1 − 39.8/57, 1 − 64.7/101, from the figures of spec Section A (seen); Γ_r itself speculative (note, Section 3.1) |
+| Γ_r | (0.11, 0.30, 0.36); half in U5; Γ_a 0.20 and 0.316 in the grid of Change 3 | post hoc; unsupported as a value; the grid values post hoc twice over: 0.20 meets the seen figure at the steepest drop and 0.316 the lowest reading of run a, as the generator makes them, and 0.11 meets neither (Changes 3 and 4) | 1 − (reading at the steepest drop)/(largest reading of the run): 1 − 91.8/103, 1 − 39.8/57, 1 − 64.7/101, from the figures of spec Section A (seen); Γ_r itself speculative (note, Section 3.1) |
 | χ | 2.5; 5 in U5 | post hoc; unsupported as a value | of the order that takes the reading of runs b and c towards the lowest readings of spec Section A (13 and 34) within the run; capped by Γ_b·χ < 1; χ speculative (note, Section 3.1) |
 | τ_O | 0.05 h; 0.25 h in U4 | speculative for this vessel (note, Section 3.0); values settings, unsupported | 1/k_La of 0.7 to 3.3 min in other vessels (note, our arithmetic on C138); 15 min as the slow end |
 | τ_ρ | 5 h; 10 h in U7 | speculative; values settings, unsupported; 5 h post hoc | plan §2.1; it enters the emission tail and, through χ·ρ, the reading after the drop |
 | p* | 100 | setting, unsupported; no statistic depends on it | plan §2.3 |
-| a_E, v, t_m | 0.3 (0.15 in U6); U[0.5, 1.5]; U[6.5, 8.5] h | settings, unsupported | the turns of C71 on file time; a_E of the order of ln(103/67) = 0.43, the range of run a before the drop (spec Section A; seen) |
+| a_E, v, t_m | 0.3 (0.15 in U6; 0.35, 0.40, 0.45 in the U grid of Change 3); U[1 − h, 1 + h], h 0.5 (0.75, 0.9 in the U grid; 0.5, 0.75 in M3 to M8); U[6.5, 8.5] h | settings, unsupported; a_E and h of Change 3 post hoc twice over, chosen so that E5 can hold; the depth a_E·v exceeds the seen 0.43 in 35 to 53 % of replicates of the U grid | the turns of C71 on file time; a_E of the order of ln(103/67) = 0.43, the range of run a before the drop (spec Section A; seen) |
 | w_H | 0.03; 0.015 in U6 | setting, unsupported; post hoc | near the measured Ŵ (C171) |
 | σ_n | 0, 0.01, 0.03 | settings, unsupported | bracketed from 0 (Section 6.2) |
-| s_D, ℓ_D | 0.25, 0.1 in D4; 4 h, 8 h in D2 | settings, unsupported; 0.25 post hoc | a drift alone that makes a slow course of the size of the real one: a curve of SD 0.25 spans about 1 in ln p over a run, against ln(103/30) = 1.2, ln(57/13) = 1.5, ln(101/34) = 1.1 (spec Section A; seen). 0.1 is the smaller end, which probe-admissibility accepts or rejects |
+| s_D, ℓ_D | 0.25, 0.1 in D4, 0.375 and 0.5 in M5 to M8 of Change 3 (post hoc twice over); 4 h, 8 h in D2 | settings, unsupported; 0.25 post hoc | a drift alone that makes a slow course of the size of the real one: a curve of SD 0.25 spans about 1 in ln p over a run, against ln(103/30) = 1.2, ln(57/13) = 1.5, ln(101/34) = 1.1 (spec Section A; seen). 0.1 is the smaller end, which probe-admissibility accepts or rejects |
 | 50 components of P4 | 50 | setting, unsupported | enough for the covariance of P4 to be close to its limit |
 | Guard of P3 | P ≥ 0.02 | setting, unsupported | never reached by a listed setting |
 | M proportions | ½, ½ | setting, unsupported | – |
 | κ factors | 1, 1.5, 0.4 | setting, unsupported; post hoc | Section 6.1 asks for a sharpness per run; run c approaches the drop unlike a and b (T5 slopes, line 15) |
 | T_e factors | 1, 1, 0.2 | setting, unsupported; post hoc | Section 6.1 asks for a transient shape per run |
 
-**Arms.** For each setting s of kind X: the arm X·s-0 (β = 0) and the arm X·s-β (β = −0.4576264673839577). For each probe-admissible U setting, the arm Q·s (plan §2.2). That is 26 arms and up to 7 arms Q. Each has N = 300 replicates (Section 5; setting, unsupported, as beta-check's arms 1 and 2).
+**Arms.** For each setting s of kind X: the arm X·s-0 (β = 0) and the arm X·s-β (β = −0.4576264673839577). For each probe-admissible U setting, the arm Q·s (plan §2.2). That is 80 arms and up to 28 arms Q (Change 4). Each has N = 300 replicates (Section 5; setting, unsupported, as beta-check's arms 1 and 2).
 
 **Probe-admissibility** (Section 6.3): per setting, from the probe pass, for each statistic T ∈ {Ŵ, K, σ_lin} and run r: at least 15 of 300 with T_r ≤ m_T,r and at least 15 with T_r ≥ m_T,r, all nine at once, with m of Appendix B. A replicate whose statistic is not computable counts on neither side. A setting's probe-admissibility is that of its arms 0, β and Q (they share the probes).
 
@@ -188,7 +188,7 @@ mkdir -p $O/rerun
 for a in $($B study arms $O test); do $B study run $a 0 10 > $O/rerun/run-$a.tsv 2> /dev/null; head -n 11 $O/run-$a.tsv | cmp - $O/rerun/run-$a.tsv && echo "$a identical" >> $O/rerun/compare.txt || echo "$a DIFFER" >> $O/rerun/compare.txt; done
 ```
 
-`study arms <dir> settings|base|test` prints names, one per line: `settings` the 13 settings of plan §3 in order; `base` the arms 0 and β of the settings that admit.md shows probe-admissible; `test` those of them that check.md shows admissible, then Q of each probe-admissible U setting. It reads only admit.md and check.md and prints only the names to standard output. `study run <arm> [from to]` makes replicates from (default 0) to to (default 300), in parallel batches of 12; the lines come out in replicate order, so the output does not depend on the batch size. Arm names: U1-0, U1-b, …, D4-b, and Q1 … Q7, for the probe-admissible U settings (Q·s takes the number of its U setting). The loop of the test pass is started only if check.md leaves every kind an admissible arm (plan §1, step 4). `study arms`, `admit`, `check` and `tab` each append one line to $O/RUNLOG.md: the time, the command, the binary's SHA-256 and the commit. These lines mark the start and the end of the probe, base and test passes; the rerun, part of the tabulation, has a line at its start only. The output files are committed with the report.
+`study arms <dir> settings|base|test` prints names, one per line: `settings` the 40 settings of plan §3 and Change 3 in the order of s; `base` the arms 0 and β of the settings that admit.md shows probe-admissible; `test` those of them that check.md shows admissible, then Q of each probe-admissible U setting. It reads only admit.md and check.md and prints only the names to standard output. `study run <arm> [from to]` makes replicates from (default 0) to to (default 300), in parallel batches of 12; the lines come out in replicate order, so the output does not depend on the batch size. Arm names: U1-0, U1-b, …, D4-b, and Q1 … Q28, for the probe-admissible U settings (Q·s takes the number of its U setting). The loop of the test pass is started only if check.md leaves every kind an admissible arm (plan §1, step 4). `study arms`, `admit`, `check` and `tab` each append one line to $O/RUNLOG.md: the time, the command, the binary's SHA-256 and the commit. These lines mark the start and the end of the probe, base and test passes; the rerun, part of the tabulation, has a line at its start only. The output files are committed with the report.
 
 **Cost.** By beta-check, one exact primary ladder took about 43 CPU-s (its smoke replicate: 42.8 CPU-s, run log). A replicate here makes 18 calibration fits for P-A on 15 or 16 bins, the base fits, and nine fits in two coordinates. With the approximate search the estimate is 40 to 120 CPU-s per replicate, so about 9,000 replicates take about 4 to 13 h on 24 cores. No outcome stops the run early; only a program fault does. Under the approximate search a window fit whose χ² lies above that of its base point is void, is repeated exactly from the same starts and is recorded (A4.3, A4.4); only such a breach in an exact fit is the fault that stops the run (Section 3.2).
 
@@ -509,4 +509,171 @@ $B study admit $S > $S/admit.md
   - At Γ_a 0.11 the β arms are a coin flip.
 - **Rules, if only M settings are admissible:** A-1 and C-1 survive; C-2 and D-1 are demoted for lack of arms.
 - **Labels.** These predictions of rules are post hoc to admit.md, check.md and the base files of the stop. Change 4 gives them arm by arm, in the form of plan §9.4. Plan §9.3 stays beside them as written.
+
+**Change 4 (2026-12-08): the final list of the search of Change 3.** This change is made after the two steps of the search and before any photon series, base fit or test statistic in any setting of the search. Plan §9 and the 13 rows of the settings table of plan §3 are left as written. The probe files, admit.md and RUNLOG.md of the search are in [search/](search/) beside this plan. RUNLOG.md names the two binaries and their commits.
+
+*The search.*
+- **Step 1** probed the 13 old settings and the 24 grid settings from the code of the grid. The 13 old probe files and their rows of admit.md equal those of the stop byte for byte.
+- **The counterparts.** By the rule of Change 3 they are at U9 (s = 15; Γ_a 0.11, a_E 0.35, h 0.9), the first probe-admissible U grid point in order of s; U8 (s = 14) fails K_a.
+- **Step 2** probed all 40 settings from the code with the counterparts. The 37 probe files of step 1 and their rows of admit.md came out byte for byte.
+
+*Every probed setting of the search, passed or not* (admit.md; ≤ m, ≥ m out of 300; 15 are needed on each side):
+
+| Setting | W_a: ≤ m, ≥ m | W_b: ≤ m, ≥ m | W_c: ≤ m, ≥ m | K_a: ≤ m, ≥ m | K_b: ≤ m, ≥ m | K_c: ≤ m, ≥ m | sigma_lin_a: ≤ m, ≥ m | sigma_lin_b: ≤ m, ≥ m | sigma_lin_c: ≤ m, ≥ m | Probe-admissible |
+|---|---|---|---|---|---|---|---|---|---|---|
+| U8 | 156, 144 | 225, 75 | 95, 205 | 5, 295 | 160, 140 | 44, 256 | 26, 274 | 130, 170 | 112, 188 | no |
+| U9 | 159, 141 | 229, 71 | 93, 207 | 23, 277 | 179, 121 | 57, 243 | 36, 264 | 123, 177 | 111, 189 | yes |
+| U10 | 138, 162 | 205, 95 | 87, 213 | 4, 296 | 135, 165 | 35, 265 | 60, 240 | 149, 151 | 139, 161 | no |
+| U11 | 156, 144 | 202, 98 | 83, 217 | 16, 284 | 147, 153 | 53, 247 | 68, 232 | 137, 163 | 161, 139 | yes |
+| U12 | 123, 177 | 186, 114 | 61, 239 | 3, 297 | 130, 170 | 24, 276 | 94, 206 | 162, 138 | 164, 136 | no |
+| U13 | 134, 166 | 183, 117 | 81, 219 | 15, 285 | 118, 182 | 41, 259 | 99, 201 | 163, 137 | 146, 154 | yes |
+| U14 | 134, 166 | 208, 92 | 91, 209 | 36, 264 | 162, 138 | 37, 263 | 24, 276 | 121, 179 | 127, 173 | yes |
+| U15 | 135, 165 | 212, 88 | 99, 201 | 57, 243 | 176, 124 | 51, 249 | 30, 270 | 109, 191 | 117, 183 | yes |
+| U16 | 127, 173 | 197, 103 | 79, 221 | 27, 273 | 140, 160 | 24, 276 | 50, 250 | 142, 158 | 116, 184 | yes |
+| U17 | 123, 177 | 198, 102 | 84, 216 | 48, 252 | 159, 141 | 41, 259 | 69, 231 | 130, 170 | 149, 151 | yes |
+| U18 | 106, 194 | 182, 118 | 56, 244 | 24, 276 | 117, 183 | 14, 286 | 95, 205 | 164, 136 | 177, 123 | no |
+| U19 | 117, 183 | 187, 113 | 86, 214 | 32, 268 | 127, 173 | 50, 250 | 96, 204 | 158, 142 | 142, 158 | yes |
+| U20 | 103, 197 | 233, 67 | 93, 207 | 112, 188 | 172, 128 | 32, 268 | 56, 244 | 111, 189 | 116, 184 | yes |
+| U21 | 117, 183 | 228, 72 | 107, 193 | 112, 188 | 176, 124 | 52, 248 | 80, 220 | 114, 186 | 115, 185 | yes |
+| U22 | 100, 200 | 206, 94 | 76, 224 | 92, 208 | 145, 155 | 26, 274 | 105, 195 | 145, 155 | 147, 153 | yes |
+| U23 | 111, 189 | 204, 96 | 85, 215 | 104, 196 | 150, 150 | 42, 258 | 96, 204 | 139, 161 | 150, 150 | yes |
+| U24 | 93, 207 | 187, 113 | 58, 242 | 71, 229 | 112, 188 | 15, 285 | 133, 167 | 178, 122 | 153, 147 | yes |
+| U25 | 86, 214 | 183, 117 | 78, 222 | 76, 224 | 124, 176 | 40, 260 | 159, 141 | 167, 133 | 170, 130 | yes |
+| M3 | 101, 199 | 270, 30 | 128, 172 | 67, 233 | 96, 204 | 47, 253 | 2, 298 | 64, 236 | 52, 248 | no |
+| M4 | 129, 171 | 274, 26 | 130, 170 | 76, 224 | 105, 195 | 51, 249 | 14, 286 | 76, 224 | 74, 226 | no |
+| M5 | 98, 202 | 260, 40 | 92, 208 | 83, 217 | 100, 200 | 71, 229 | 23, 277 | 76, 224 | 60, 240 | yes |
+| M6 | 85, 215 | 264, 36 | 121, 179 | 80, 220 | 103, 197 | 77, 223 | 32, 268 | 78, 222 | 78, 222 | yes |
+| M7 | 59, 241 | 231, 69 | 89, 211 | 91, 209 | 123, 177 | 74, 226 | 45, 255 | 103, 197 | 92, 208 | yes |
+| M8 | 84, 216 | 244, 56 | 103, 197 | 97, 203 | 110, 190 | 72, 228 | 63, 237 | 96, 204 | 100, 200 | yes |
+| U26 | 172, 128 | 223, 77 | 102, 198 | 26, 274 | 159, 141 | 55, 245 | 33, 267 | 124, 176 | 124, 176 | yes |
+| U27 | 81, 219 | 189, 111 | 80, 220 | 20, 280 | 165, 135 | 70, 230 | 50, 250 | 125, 175 | 115, 185 | yes |
+| U28 | 156, 144 | 251, 49 | 72, 228 | 29, 271 | 167, 133 | 63, 237 | 34, 266 | 111, 189 | 119, 181 | yes |
+
+*The final list.* It is every probe-admissible setting of the search, with no selection, each keeping its s and name:
+- **U:** U9 (s 15), U11 (17), U13 (19), U14 (20), U15 (21), U16 (22), U17 (23), U19 (25), U20 (26), U21 (27), U22 (28), U23 (29), U24 (30), U25 (31), U26 (38), U27 (39), U28 (40).
+- **M:** M5 (34), M6 (35), M7 (36), M8 (37).
+- **Not probe-admissible:** U8 (K_a, 5 of 300 at or below m), U10 (K_a 4), U12 (K_a 3), U18 (K_c 14), M3 (σ_lin_a 2) and M4 (σ_lin_a 14). They stay rows of the code and of admit.md; `study arms … base` passes over them.
+- **Settings in all:** 40, with 23 probe-admissible: D1, D3, 17 U and 4 M. That gives 80 arms, of which 46 go to the base pass, and up to 28 arms Q, of which 17 are probe-admissible (Q9 … Q28 for the U settings above).
+
+**Against the predictions of Change 3**, for the 18 U grid points:
+| Change 3 verdict | Settings | Outcome |
+|---|---|---|
+| yes (13) | U9, U14, U15, U16, U17, U18, U19, U20, U21, U22, U23, U24, U25 | 12 admissible; U18 not (K_c 14, predicted 26) |
+| coin flip (2) | U11, U13 | both admissible |
+| no (3) | U8, U10, U12 | none admissible |
+
+The M settings had M3 no, M4 a coin flip and M5 to M8 yes; the outcome is M3 and M4 not admissible, M5 to M8 admissible. The counterparts were predicted as U9 and all three are admissible.
+
+*Corrections to the wording of Change 3*, recorded before the first probe of a candidate (they touch no grid point, seed, rule, command or prediction):
+1. U6 also fails σ_lin in run a (0, 300).
+2. Γ_a 0.11 has the seen figure at the steepest drop as its source. As the generator makes it, the reading there is 0.94 against the seen 0.89, and 0.75 at the end against 0.29. It is 0.20 that meets the figure at the drop.
+3. "Raising Γ_c would move K_c by a few thousandths (U1 against U5)" rests on a confounded pair (Γ and χ change together) and is an extrapolation from it.
+4. The counts 13, 26 and 7 and "v ~ U[0.5, 1.5]" in plan §1, §2.3, §2.4, §3 and §5 were governed by Change 3 until this change. This change edits them in place: §1 step 2, the guard sentence and the draw of v in §2.3, the stream of §2.4, the rows Γ_r, a_E, v, t_m and s_D, ℓ_D of the label table and the count of arms in §3, and the `study arms` paragraph of §5.
+
+*What the report says of kind U and kind M, whatever the tests give* (Change 3):
+- These settings were fitted to the three probe statistics of the real probes.
+- E5 is nine separate conditions. A wide draw of v passes it because some replicates are deep in run a and others shallow in run c; the measured values of run a and run c pull the early course in opposite directions under one set of constants.
+- For every admissible U and M setting, the report gives, as a description, the replicates at or beyond the measured value in both K_r and σ_lin,r of the same run.
+
+*Predictions, arm by arm, written before the base pass.* They are post hoc to admit.md, check.md and the base files of the stop and to the search; low confidence throughout. Plan §9 as written stays beside them in the report.
+
+**Check of Section 6.1.**
+- Every 0 arm of the list passes, with medians about 25, 35 and 79 (L1 has no o; seen in D1-0 and D3-0).
+- The β arms of U settings at Γ_a 0.20 and 0.316 fail it on run b: the factor o^β lifts the end of run a by 1.31 and 1.75, and the wider early course adds variance of ln o in every run. Low confidence.
+- The β arms at Γ_a 0.11 (U9, U11, U13, U26, U27, U28) are a coin flip, also on run b.
+- The β arms of M5 to M8 fail on run b.
+
+**Fireability**, as plan §9.2 in every admissible null arm: A-1 about 270; B-1, G-1 and G-2 about 297; C-1 and C-2 300; D-1 about 298. No rule is demoted for fireability.
+
+**Cuts and the arms that set them**, at 15 of 300 firing (0.05):
+- A-1: c_A 5, set by U25-0 (largest Γ_a and early course, shared by the own reading).
+- B-1: c_B 0.5, by U9-0 (smallest deficit, as U5-0 was).
+- G-1: c_G1 0.2, by D1-β; by a U·β arm of Γ_a 0.11 if one passes the check.
+- G-2: c_G2 0.6, by U9-0.
+- C-1: c_C 4 steps, by M8-0. A drift of D1's size in M7 and M8 gives a rise away from t_d; at 3 steps about 0.15 of M8-0 would fire.
+- D-1: c_D 0.01, by Q26 (σ_n 0, as Q2).
+
+**Fraction of the 300 replicates that fire at those cuts.** Every row is conditional on the arm being admissible (probe-admissible, and for arms other than Q passing the check of Section 6.1). n = null arm, d = designated arm. The rows of D1 and D3 replace those of plan §9.4 only for C-1 and C-2, which move with the cut of 4 steps.
+
+| Arm | A-1 | B-1 | G-1 | G-2 | C-1 | C-2 | D-1 |
+|---|---|---|---|---|---|---|---|
+| U9-0 | 0.03 n | 0.05 n | 0.40 d | 0.05 n | 0.00 n | 0.99 d | 1.00 d |
+| U9-β | 0.40 | 0.50 d | 0.04 n | 0.24 d | 0.00 n | 0.99 d | 1.00 d |
+| U11-0 | 0.03 n | 0.04 n | 0.40 d | 0.03 n | 0.00 n | 0.99 d | 1.00 d |
+| U11-β | 0.45 | 0.51 d | 0.04 n | 0.27 d | 0.00 n | 0.99 d | 1.00 d |
+| U13-0 | 0.03 n | 0.04 n | 0.40 d | 0.03 n | 0.00 n | 0.99 d | 1.00 d |
+| U13-β | 0.50 | 0.52 d | 0.04 n | 0.30 d | 0.00 n | 0.99 d | 1.00 d |
+| U14-0 | 0.03 n | 0.04 n | 0.40 d | 0.03 n | 0.00 n | 0.99 d | 1.00 d |
+| U14-β | 0.40 | 0.51 d | 0.04 n | 0.24 d | 0.00 n | 0.99 d | 1.00 d |
+| U15-0 | 0.03 n | 0.04 n | 0.40 d | 0.03 n | 0.00 n | 0.99 d | 1.00 d |
+| U15-β | 0.40 | 0.51 d | 0.04 n | 0.24 d | 0.00 n | 0.99 d | 1.00 d |
+| U16-0 | 0.03 n | 0.04 n | 0.40 d | 0.03 n | 0.00 n | 0.99 d | 1.00 d |
+| U16-β | 0.45 | 0.52 d | 0.04 n | 0.27 d | 0.00 n | 0.99 d | 1.00 d |
+| U17-0 | 0.03 n | 0.04 n | 0.40 d | 0.03 n | 0.00 n | 0.99 d | 1.00 d |
+| U17-β | 0.45 | 0.52 d | 0.04 n | 0.27 d | 0.00 n | 0.99 d | 1.00 d |
+| U19-0 | 0.03 n | 0.04 n | 0.40 d | 0.03 n | 0.00 n | 0.99 d | 1.00 d |
+| U19-β | 0.50 | 0.53 d | 0.04 n | 0.30 d | 0.00 n | 0.99 d | 1.00 d |
+| U20-0 | 0.03 n | 0.04 n | 0.40 d | 0.03 n | 0.00 n | 0.99 d | 1.00 d |
+| U20-β | 0.40 | 0.52 d | 0.04 n | 0.24 d | 0.00 n | 0.99 d | 1.00 d |
+| U21-0 | 0.03 n | 0.04 n | 0.40 d | 0.03 n | 0.00 n | 0.99 d | 1.00 d |
+| U21-β | 0.40 | 0.52 d | 0.04 n | 0.24 d | 0.00 n | 0.99 d | 1.00 d |
+| U22-0 | 0.03 n | 0.04 n | 0.40 d | 0.03 n | 0.00 n | 0.99 d | 1.00 d |
+| U22-β | 0.45 | 0.53 d | 0.04 n | 0.27 d | 0.00 n | 0.99 d | 1.00 d |
+| U23-0 | 0.03 n | 0.04 n | 0.40 d | 0.03 n | 0.00 n | 0.99 d | 1.00 d |
+| U23-β | 0.45 | 0.53 d | 0.04 n | 0.27 d | 0.00 n | 0.99 d | 1.00 d |
+| U24-0 | 0.03 n | 0.04 n | 0.40 d | 0.03 n | 0.00 n | 0.99 d | 1.00 d |
+| U24-β | 0.50 | 0.54 d | 0.04 n | 0.30 d | 0.00 n | 0.99 d | 1.00 d |
+| U25-0 | 0.05 n | 0.04 n | 0.40 d | 0.03 n | 0.00 n | 0.99 d | 1.00 d |
+| U25-β | 0.50 | 0.54 d | 0.04 n | 0.30 d | 0.00 n | 0.99 d | 1.00 d |
+| U26-0 | 0.03 n | 0.04 n | 0.40 d | 0.03 n | 0.00 n | 1.00 d | 1.00 d |
+| U26-β | 0.40 | 0.50 d | 0.04 n | 0.24 d | 0.00 n | 1.00 d | 1.00 d |
+| U27-0 | 0.03 n | 0.04 n | 0.40 d | 0.03 n | 0.01 n | 0.97 d | 1.00 d |
+| U27-β | 0.40 | 0.50 d | 0.04 n | 0.24 d | 0.01 n | 0.97 d | 1.00 d |
+| U28-0 | 0.03 n | 0.04 n | 0.40 d | 0.03 n | 0.01 n | 0.88 d | 1.00 d |
+| U28-β | 0.40 | 0.50 d | 0.04 n | 0.24 d | 0.00 n | 0.95 d | 1.00 d |
+| M5-0 | 0.03 n | 0.04 n | 0.40 d | 0.03 n | 0.02 n | 0.85 | 1.00 d |
+| M5-β | 0.70 | 0.50 d | 0.04 n | 0.22 d | 0.02 n | 0.85 | 1.00 d |
+| M6-0 | 0.03 n | 0.04 n | 0.40 d | 0.03 n | 0.02 n | 0.85 | 1.00 d |
+| M6-β | 0.70 | 0.50 d | 0.04 n | 0.22 d | 0.02 n | 0.85 | 1.00 d |
+| M7-0 | 0.03 n | 0.04 n | 0.40 d | 0.03 n | 0.04 n | 0.75 | 1.00 d |
+| M7-β | 0.80 | 0.50 d | 0.04 n | 0.22 d | 0.04 n | 0.75 | 1.00 d |
+| M8-0 | 0.03 n | 0.04 n | 0.40 d | 0.03 n | 0.05 n | 0.75 | 1.00 d |
+| M8-β | 0.80 | 0.50 d | 0.04 n | 0.22 d | 0.05 n | 0.75 | 1.00 d |
+| Q9 | 0.50 | 0.70 | 0.02 | 0.40 | 0.00 | 0.99 | 0.04 n |
+| Q11 | 0.50 | 0.70 | 0.02 | 0.40 | 0.00 | 0.99 | 0.04 n |
+| Q13 | 0.50 | 0.70 | 0.02 | 0.40 | 0.00 | 0.99 | 0.04 n |
+| Q14 | 0.50 | 0.70 | 0.02 | 0.40 | 0.00 | 0.99 | 0.04 n |
+| Q15 | 0.50 | 0.70 | 0.02 | 0.40 | 0.00 | 0.99 | 0.04 n |
+| Q16 | 0.50 | 0.70 | 0.02 | 0.40 | 0.00 | 0.99 | 0.04 n |
+| Q17 | 0.50 | 0.70 | 0.02 | 0.40 | 0.00 | 0.99 | 0.04 n |
+| Q19 | 0.50 | 0.70 | 0.02 | 0.40 | 0.00 | 0.99 | 0.04 n |
+| Q20 | 0.50 | 0.70 | 0.02 | 0.40 | 0.00 | 0.99 | 0.04 n |
+| Q21 | 0.50 | 0.70 | 0.02 | 0.40 | 0.00 | 0.99 | 0.04 n |
+| Q22 | 0.50 | 0.70 | 0.02 | 0.40 | 0.00 | 0.99 | 0.04 n |
+| Q23 | 0.50 | 0.70 | 0.02 | 0.40 | 0.00 | 0.99 | 0.04 n |
+| Q24 | 0.50 | 0.70 | 0.02 | 0.40 | 0.00 | 0.99 | 0.04 n |
+| Q25 | 0.50 | 0.70 | 0.02 | 0.40 | 0.00 | 0.99 | 0.04 n |
+| Q26 | 0.50 | 0.70 | 0.02 | 0.40 | 0.00 | 1.00 | 0.05 n |
+| Q27 | 0.50 | 0.70 | 0.02 | 0.40 | 0.00 | 0.96 | 0.02 n |
+| Q28 | 0.50 | 0.70 | 0.02 | 0.40 | 0.00 | 0.97 | 0.04 n |
+| D1-0 | 0.02 n | 0.03 n | 0.40 d | 0.03 n | 0.93 d | 0.01 n | 1.00 d |
+| D1-β | 0.95 d | 0.40 d | 0.03 n | 0.20 d | 0.93 d | 0.01 n | 1.00 d |
+| D3-0 | 0.02 n | 0.03 n | 0.40 d | 0.03 n | 0.85 d | 0.02 n | 1.00 d |
+| D3-β | 0.92 d | 0.40 d | 0.03 n | 0.20 d | 0.85 d | 0.02 n | 1.00 d |
+
+**Why they move from plan §9.4.**
+- **A-1 in U·β** rises with a_E: the early course is drawn per run and replicate, so it is variance the donors do not share.
+- **G-2 in U·β** rises with a_E: bins 1 to 9 hold the early course.
+- **B-1** rises a little with Γ_a. Before the drop, run a's ln o spans 0.085, 0.16 and 0.27 at Γ_a 0.11, 0.20 and 0.316, against 0.25 in run b and 0.34 in run c; the common floor error b is not reduced.
+- **C-1 and C-2** follow the cut of 4 steps set by M8-0. C-2 in U28-0 (τ_O 0.25 h) fires in about 0.88 at 4 steps, against 0.75 at 3.
+- **Null rates of A-1, B-1 and G-2 in the 0 arms** move by 0.01 at most, apart from the arm that sets each cut.
+
+**Predicted demotions.**
+- **Demoted: B-1, G-1 and G-2.** B-1's designated arms fire in at most 0.54; G-1's 0 arms fire in 0.40; G-2's designated arms in at most 0.30.
+- **Surviving: A-1, C-1, C-2 and D-1.**
+  - A-1's designated arms D1-β and D3-β fire in 0.95 and 0.92, now that D2 and D4 are not admissible.
+  - C-1's D arms fire in 0.93 and 0.85 at 4 steps.
+  - C-2's least U arm, U28-0, fires in 0.88.
+  - D-1's designated arms fire in 1.00.
+- Plan §9.3 predicted A-1, B-1, G-1, G-2 and C-2 demoted. The difference for A-1 comes from D2 and D4 failing E5, and for C-2 from the cut of 4 steps.
 
