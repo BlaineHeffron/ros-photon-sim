@@ -1,6 +1,6 @@
 # Search log: prior-work review (ros-photon-sim)
 
-Run by the review-author session (claude:57fd0c5c), Cadre room thr_389cdaf2c66d4479b4d14898df7d7de9.
+Run by the review-author session.
 
 **Dates.** All searches were run on 2026-12-01 local time, which is 2026-12-02 04:28–05:30 UTC.
 
@@ -159,7 +159,7 @@ Older Biochemical Journal and PNAS articles exist in PMC only as scanned page im
 
 ## 8. Searches for the model specification (docs/model-spec.md)
 
-Run by the spec-theorist session (claude:30298f20), Cadre room thr_c1c26abcdfcc4d7993d1b75478e97a3a, on 2026-12-02 06:15–06:30 UTC. One screener, screening on title and abstract.
+Run by the spec-theorist session, on 2026-12-02 06:15–06:30 UTC. One screener, screening on title and abstract.
 
 **Purpose.** To check two framings that came from the coordinator's recollection: effective-theory modelling, and defect-relaxation models of the low-energy excess in cryogenic detectors. The searches looked for the papers those framings rest on. They were not a systematic review of either field.
 
