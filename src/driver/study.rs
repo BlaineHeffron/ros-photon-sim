@@ -49,12 +49,13 @@ fn cell(v: char, g: f64, (u, phi): (f64, f64), rho: f64, lo: f64) -> f64 {
     }
 }
 
-/// A setting of plan §3: its name (the first letter its kind), a_E, w_H, σ_n, τ_O (h), Γ_r,
-/// χ, s_D, ℓ_D (h) and τ_ρ (h). All settings, unsupported, with the labels of plan §3.
+/// A setting of plan §3: its name (the first letter its kind), a_E, h (the half-width of v of
+/// P5, plan Change 3), w_H, σ_n, τ_O (h), Γ_r, χ, s_D, ℓ_D (h) and τ_ρ (h). All settings, unsupported, with the labels of plan §3.
 #[derive(Clone, Copy)]
 struct Setting {
     name: &'static str,
     a_e: f64,
+    h: f64,
     w_h: f64,
     sig_n: f64,
     tau_o: f64,
@@ -67,6 +68,7 @@ struct Setting {
 const COMMON: Setting = Setting {
     name: "",
     a_e: 0.3,
+    h: 0.5,
     w_h: 0.03,
     sig_n: 0.01,
     tau_o: 0.05,
@@ -76,8 +78,9 @@ const COMMON: Setting = Setting {
     l_d: 4.0,
     tau_rho: 5.0,
 };
-/// The 13 settings in the order of plan §3; s = index + 1 in the seeds.
-const SETTINGS: [Setting; 13] = [
+/// The 13 settings in the order of plan §3, then the grid of plan Change 3 (s = 14 to 37);
+/// s = index + 1 in the seeds.
+const SETTINGS: [Setting; 37] = [
     Setting {
         name: "U1",
         ..COMMON
@@ -140,6 +143,174 @@ const SETTINGS: [Setting; 13] = [
     Setting {
         name: "D4",
         s_d: 0.1,
+        ..COMMON
+    },
+    Setting {
+        name: "U8",
+        a_e: 0.35,
+        h: 0.75,
+        gamma: [0.11, 0.30, 0.36],
+        ..COMMON
+    },
+    Setting {
+        name: "U9",
+        a_e: 0.35,
+        h: 0.9,
+        gamma: [0.11, 0.30, 0.36],
+        ..COMMON
+    },
+    Setting {
+        name: "U10",
+        a_e: 0.40,
+        h: 0.75,
+        gamma: [0.11, 0.30, 0.36],
+        ..COMMON
+    },
+    Setting {
+        name: "U11",
+        a_e: 0.40,
+        h: 0.9,
+        gamma: [0.11, 0.30, 0.36],
+        ..COMMON
+    },
+    Setting {
+        name: "U12",
+        a_e: 0.45,
+        h: 0.75,
+        gamma: [0.11, 0.30, 0.36],
+        ..COMMON
+    },
+    Setting {
+        name: "U13",
+        a_e: 0.45,
+        h: 0.9,
+        gamma: [0.11, 0.30, 0.36],
+        ..COMMON
+    },
+    Setting {
+        name: "U14",
+        a_e: 0.35,
+        h: 0.75,
+        gamma: [0.2, 0.30, 0.36],
+        ..COMMON
+    },
+    Setting {
+        name: "U15",
+        a_e: 0.35,
+        h: 0.9,
+        gamma: [0.2, 0.30, 0.36],
+        ..COMMON
+    },
+    Setting {
+        name: "U16",
+        a_e: 0.40,
+        h: 0.75,
+        gamma: [0.2, 0.30, 0.36],
+        ..COMMON
+    },
+    Setting {
+        name: "U17",
+        a_e: 0.40,
+        h: 0.9,
+        gamma: [0.2, 0.30, 0.36],
+        ..COMMON
+    },
+    Setting {
+        name: "U18",
+        a_e: 0.45,
+        h: 0.75,
+        gamma: [0.2, 0.30, 0.36],
+        ..COMMON
+    },
+    Setting {
+        name: "U19",
+        a_e: 0.45,
+        h: 0.9,
+        gamma: [0.2, 0.30, 0.36],
+        ..COMMON
+    },
+    Setting {
+        name: "U20",
+        a_e: 0.35,
+        h: 0.75,
+        gamma: [0.316, 0.30, 0.36],
+        ..COMMON
+    },
+    Setting {
+        name: "U21",
+        a_e: 0.35,
+        h: 0.9,
+        gamma: [0.316, 0.30, 0.36],
+        ..COMMON
+    },
+    Setting {
+        name: "U22",
+        a_e: 0.40,
+        h: 0.75,
+        gamma: [0.316, 0.30, 0.36],
+        ..COMMON
+    },
+    Setting {
+        name: "U23",
+        a_e: 0.40,
+        h: 0.9,
+        gamma: [0.316, 0.30, 0.36],
+        ..COMMON
+    },
+    Setting {
+        name: "U24",
+        a_e: 0.45,
+        h: 0.75,
+        gamma: [0.316, 0.30, 0.36],
+        ..COMMON
+    },
+    Setting {
+        name: "U25",
+        a_e: 0.45,
+        h: 0.9,
+        gamma: [0.316, 0.30, 0.36],
+        ..COMMON
+    },
+    Setting {
+        name: "M3",
+        s_d: 0.25,
+        h: 0.5,
+        gamma: [0.316, 0.30, 0.36],
+        ..COMMON
+    },
+    Setting {
+        name: "M4",
+        s_d: 0.25,
+        h: 0.75,
+        gamma: [0.316, 0.30, 0.36],
+        ..COMMON
+    },
+    Setting {
+        name: "M5",
+        s_d: 0.375,
+        h: 0.5,
+        gamma: [0.316, 0.30, 0.36],
+        ..COMMON
+    },
+    Setting {
+        name: "M6",
+        s_d: 0.375,
+        h: 0.75,
+        gamma: [0.316, 0.30, 0.36],
+        ..COMMON
+    },
+    Setting {
+        name: "M7",
+        s_d: 0.5,
+        h: 0.5,
+        gamma: [0.316, 0.30, 0.36],
+        ..COMMON
+    },
+    Setting {
+        name: "M8",
+        s_d: 0.5,
+        h: 0.75,
+        gamma: [0.316, 0.30, 0.36],
         ..COMMON
     },
 ];
@@ -238,7 +409,7 @@ fn early(t: f64, a: f64, t_m: f64) -> f64 {
 fn reading(set: &Setting, s: usize, r: usize, j: usize, lat: &Latent) -> Probe {
     let seed = 70_000_000 + 1_000_000 * (s as u64 + 1) + 100_000 * r as u64 + j as u64;
     let rng = &mut StdRng::seed_from_u64(seed);
-    let v: f64 = rng.random_range(0.5..1.5);
+    let v: f64 = rng.random_range(1.0 - set.h..1.0 + set.h);
     let t_m: f64 = rng.random_range(6.5..8.5);
     let omega = Normal::new(0.0, 1.0 / set.l_d).unwrap();
     let waves: Vec<(f64, f64)> = (0..50)
