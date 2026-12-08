@@ -368,3 +368,145 @@ No other passage was found that cannot be computed as written. Whether a definit
    - That range is the range of D1 (0.04) and D3 (0.10) in the tables of plan §9.3 and §9.4.
    - D2 (0.02) and D4 (0.16) lie outside it.
    - The tables govern.
+
+**Change 3 (2026-12-08): the stop of plan §1 step 4, and a bounded probe-only search.** This change is made after the probe pass of the 13 settings, their admissibility, and the base pass and check of the four admissible arms. It is made before any probe of a new setting and before any statistic of Section 3 is formed in any arm. The study code is in local commits; it has run its unit tests and the steps of plan §5 up to `study check`. Plan §9 and the 13 rows of the settings table of plan §3 are left as written. The owner chose this course over going on with D1 and D3 alone. No D setting is added.
+
+*The stop.* The block of plan §5 ran once, from the commit of this plan's Change 2. It stopped before the test loop at the stop point of plan §1 step 4: kind U and kind M had no probe-admissible setting. Probe-admissibility (admit.md; each cell gives the replicates at or below and at or above the measured value, out of 300; 15 are needed on each side):
+
+| Setting | W_a: ≤ m, ≥ m | W_b: ≤ m, ≥ m | W_c: ≤ m, ≥ m | K_a: ≤ m, ≥ m | K_b: ≤ m, ≥ m | K_c: ≤ m, ≥ m | sigma_lin_a: ≤ m, ≥ m | sigma_lin_b: ≤ m, ≥ m | sigma_lin_c: ≤ m, ≥ m | Probe-admissible |
+|---|---|---|---|---|---|---|---|---|---|---|
+| U1 | 154, 146 | 254, 46 | 114, 186 | 2, 298 | 227, 73 | 26, 274 | 0, 300 | 48, 252 | 31, 269 | no |
+| U2 | 182, 118 | 251, 49 | 136, 164 | 0, 300 | 229, 71 | 19, 281 | 0, 300 | 48, 252 | 40, 260 | no |
+| U3 | 101, 199 | 204, 96 | 69, 231 | 1, 299 | 234, 66 | 18, 282 | 0, 300 | 47, 253 | 46, 254 | no |
+| U4 | 154, 146 | 265, 35 | 87, 213 | 1, 299 | 219, 81 | 35, 265 | 0, 300 | 47, 253 | 40, 260 | no |
+| U5 | 178, 122 | 279, 21 | 160, 140 | 0, 300 | 203, 97 | 6, 294 | 0, 300 | 64, 236 | 26, 274 | no |
+| U6 | 299, 1 | 299, 1 | 294, 6 | 29, 271 | 300, 0 | 169, 131 | 0, 300 | 0, 300 | 0, 300 | no |
+| D1 | 91, 209 | 263, 37 | 165, 135 | 21, 279 | 45, 255 | 49, 251 | 43, 257 | 97, 203 | 87, 213 | yes |
+| D2 | 183, 117 | 298, 2 | 256, 44 | 38, 262 | 56, 244 | 37, 263 | 5, 295 | 43, 257 | 36, 264 | no |
+| D3 | 48, 252 | 228, 72 | 131, 169 | 32, 268 | 63, 237 | 41, 259 | 40, 260 | 96, 204 | 88, 212 | yes |
+| M1 | 143, 157 | 272, 28 | 115, 185 | 28, 272 | 98, 202 | 52, 248 | 7, 293 | 52, 248 | 46, 254 | no |
+| M2 | 78, 222 | 232, 68 | 92, 208 | 26, 274 | 99, 201 | 53, 247 | 6, 294 | 62, 238 | 46, 254 | no |
+| U7 | 160, 140 | 245, 55 | 107, 193 | 0, 300 | 53, 247 | 0, 300 | 0, 300 | 19, 281 | 38, 262 | no |
+| D4 | 145, 155 | 295, 5 | 242, 58 | 3, 297 | 14, 286 | 7, 293 | 5, 295 | 54, 246 | 36, 264 | no |
+
+The check of Section 6.1 in the four admissible arms (check.md):
+
+| Arm | Replicates | median chi2_a (calibration) | median chi2_b (held out) | median chi2_c (held out) | Admissible |
+|---|---|---|---|---|---|
+| D1-0 | 300 | 24.82390042012615 | 35.128329905852524 | 78.76333016573491 | yes |
+| D1-b | 300 | 28.188171040897956 | 53.931016651664144 | 82.36538422878198 | yes |
+| D3-0 | 300 | 25.263205275224117 | 35.600391035847416 | 78.53599621591431 | yes |
+| D3-b | 300 | 31.22272031311391 | 51.50739018248272 | 85.80652960639699 | yes |
+
+*Diagnosis.* It uses the 13 probe files and our arithmetic on Eq. 3, Eq. 16 and P3; no draw was made for it.
+
+- **What fails.** U1 to U4 fail K_a and σ_lin_a and nothing else. M1 and M2 fail σ_lin_a alone. U5 and U7 also fail K_c. U6 fails Ŵ in runs a, b and c, K_b, and σ_lin in runs b and c.
+- **The deficit after the drop.** At Γ_a = 0.11 the deterministic reading of run a falls after the drop only to 0.75 of its start, against the seen lowest 30/103 = 0.29 (spec Section A). Max u·φ is 0.636 and ρ at the last sample 0.896.
+  - The run-a value of Γ_a meets the seen figure at the steepest drop (0.89) at 0.20, the lowest reading at 0.316, and neither at 0.38.
+  - With one χ (Section 6.2 gives χ no run index), no Γ_a meets both.
+  - Established, as arithmetic on the plan's equations.
+- **The depth of the early course.** Inside U1 and U6, matched quantile for quantile, σ_lin and K follow the depth d = a_E·v of the early course alone, in all three runs; Ŵ scales with w_H alone.
+  - Quantile p of U1 equals quantile 2p − 1.5 of U6 for σ_lin, to 0.03 or better from 0.80 to 0.95 (mirrored for K; K_a within 0.05).
+  - Supported: an inference from two files, which assumes each statistic is monotone in d. It is not a pair that differs in one constant.
+- **What the measured values ask of d.** On that reading:
+  - σ_lin_a ≤ 0.194 needs d ≳ 0.57 in run a (σ_lin_a·d ≈ 0.11 in U1, extrapolated beyond U1's largest d of 0.45).
+  - K_c ≤ −0.606 needs d ≲ 0.17 in run c.
+  - K_a ≤ −0.471 needs d ≲ 0.09 at Γ_a 0.11 (from U6).
+  - With v ~ U[0.5, 1.5] no single a_E serves runs a and c at once; a wider draw of v can. Speculative.
+- **What does not help, by the files.** σ_n (U1, U2, U3), τ_O (U1, U4) and τ_ρ (U1, U7) do not move K_a or σ_lin_a. w_H moves Ŵ, not σ_lin or K. Raising Γ_c would move K_c by a few thousandths (U1 against U5). Supported, as file pairs; the reading of w_H rests on the inference above.
+
+*Search space.* Each constant that varies has its place in spec Section 6.2. Only Γ carries a run index. Every value below is a setting, unsupported, chosen post hoc twice over: after the record was read, and after the probe pass of the 13 settings was seen. The half-width h is chosen so that the nine conditions of E5 can hold.
+
+| Constant | Values | Place in spec Section 6.2 | Seen figure, or reason |
+|---|---|---|---|
+| Γ_a (U and M) | 0.11, 0.20, 0.316 | "the constants of Eq. 15 (Γ_r, …)" | 0.11: the plan's own value; meets the seen figure at the steepest drop. 0.20: meets that figure. 0.316: meets the lowest reading of run a (30 of 103), misses the drop (0.82 against 0.89) |
+| a_E (U) | 0.35, 0.40, 0.45 | "the size of the early course" | above the plan's 0.30; 0.43 is ln(103/67), the seen range of run a before the drop |
+| h, the half-width of v ~ U[1 − h, 1 + h] | 0.75, 0.9 (U); 0.5, 0.75 (M) | the same; plan §2.3 already labels the draw a setting | v stays above 0, so every arm keeps an early course |
+| s_D (M) | 0.25, 0.375, 0.5 | "the size … of the drift" | at the ½ weight, 0.5 gives the drift of D1 |
+| σ_n, τ_O (the counterparts only) | 0, 0.03; 0.25 h | "the noise of a single 5-min sample"; "the constants of Eq. 15 (… τ_O …)" | the bracket from 0 that P-C and P-D need |
+
+**Fixed in every candidate:** Γ_b 0.30, Γ_c 0.36, χ 2.5, τ_ρ 5 h, w_H 0.03, ℓ_D 4 h, p* 100, the M proportions ½, ½, and the κ and T_e factors. σ_n is 0.01 and τ_O 0.05 h except in the counterparts.
+
+**Against the seen range.** The depth exceeds the 0.43 span of run a before the drop (spec Section A) in 35 to 53 % of replicates of the U grid, before the deficit of P3 is added. At a_E 0.43 with h 0.9 this would be 50 %.
+
+**The grid.** The names and s are fixed now and never renumbered or removed. Seeds follow plan §2.4: probe stream 84,000,000 to 110,200,299, photon stream 214,000,000 to 240,000,299. The arms Q take the number of their U setting.
+- **U, s = 14 to 31,** nested Γ_a, a_E, h: see the predictions table.
+- **M, s = 32 to 37:** the U part has Γ_a 0.316 and a_E 0.30. M3 is s_D 0.25 with h 0.5, M4 s_D 0.25 with h 0.75, M5 s_D 0.375 with h 0.5, M6 s_D 0.375 with h 0.75, M7 s_D 0.5 with h 0.5, M8 s_D 0.5 with h 0.75.
+- **Counterparts, s = 38 to 40:** U26 (σ_n 0), U27 (σ_n 0.03) and U28 (τ_O 0.25 h). Each takes every other constant of the first probe-admissible U grid point in order of s, by step 1 of the search. If no U grid point is admissible they are not made, and s = 38 to 40 stay unused.
+
+**Code.** The search needs one field of a setting, h, used in the one line that draws v. That line becomes U[1 − h, 1 + h], with the same number of random words. The 13 old settings keep h = 0.5, so their probe files come out byte for byte. Beyond that the search adds only rows to the table of settings. No statistic and no equation of the generator changes.
+
+*The rule for the final list.*
+- Every setting of the grid is probed once with 300 replicates, and its nine counts are reported, passed or not.
+- The final list is every probe-admissible setting of the grid, with no selection among them. Every setting keeps its s and name, and the list has gaps in s.
+- There is no second grid. A further list would be a new dated change, made only by the owner.
+- In no candidate is a photon series, base fit or test statistic made before Change 4 (the final list, the table of every probed setting, and the probe files of the search beside this plan) is committed and pushed. After that the block of plan §5 runs again from the top. Every probe file of the search, and the 17 files and the old rows of admit.md and check.md of the stop, must come out byte for byte; a difference stops the run.
+
+*Commands of the search,* from the code commit of this change, with the search's files in their own directory:
+
+```
+cargo build --release
+B=./target/release/ros-photon-sim
+S=docs/exclusion-study/search
+mkdir -p $S
+for s in $($B study arms $S settings); do $B study probe $s > $S/probe-$s.tsv; done
+$B study admit $S > $S/admit.md
+```
+
+- **Step 1** is these commands with the 13 old settings and the 24 grid settings in the table. The 13 old probe files and the 13 old rows of admit.md must equal those of the stop, or the search stops.
+- **Step 2,** only if a U grid point is admissible in step 1:
+  1. A code commit adds the three counterpart rows by the rule above, and nothing else; the checker checks it against the admit.md of step 1.
+  2. The same commands are rerun from that commit.
+  3. The 37 probe files of step 1, and their rows of admit.md, must come out byte for byte.
+- **Logs.** `study arms` and `study admit` append their lines to $S/RUNLOG.md, with each binary's SHA-256 and commit.
+- **Not run before Change 4:** `study arms … base`, `base`, `check`, `run` and `tab`.
+
+*If a kind still has no admissible setting.* That is a result, written into Change 4 (spec Section 6.3). The study goes on with what is admissible, and Section 5 demotes every rule left without a null arm or without a designated arm.
+- **No U setting:** C-2 has no designated arm and D-1 no null arm, and both are demoted. C-1 keeps null arms only through M.
+- **No M setting:** nothing is lost that U does not supply.
+- **Neither:** C-1, C-2 and D-1 are all demoted, as in going on with D1 and D3 alone.
+
+*What the report says of kind U and kind M, whatever E5 gives.*
+- The U and M settings were fitted to the three probe statistics of the real probes.
+- E5 is nine separate conditions, each on one statistic in one run. A wide draw of v passes it because some replicates are deep in run a and others shallow in run c.
+- Under one set of constants, the measured values of run a and run c pull the early course in opposite directions, so the three real probes are not typical of one replicate.
+- For every admissible U and M setting, the report gives the replicates at or beyond the measured value in both K_r and σ_lin,r of the same run, as a description and not a criterion.
+
+*Predictions for the grid, written before its first probe.*
+- **Basis.** The depth reading above, with d uniform on [a_E(1 − h), a_E(1 + h)].
+- **Columns.** The expected count out of 300 for σ_lin_a ≤ m (d ≥ 0.57) and K_c ≤ m (d ≤ 0.17). For K_a ≤ m the column uses d ≤ 0.09 at Γ_a 0.11, d ≤ 0.17 at 0.20 and d ≤ 0.30 at 0.316; the last two are a guess from run b of U1 to U4 (Γ_b 0.30), with no file pair. The last count column is the share of replicates beyond the seen span.
+- **Verdict.** "yes" if every binding count is 24 or more, "coin flip" if one lies between 12 and 24, "no" below 12.
+- **Not binding.** Ŵ, K_b, σ_lin_b and σ_lin_c are not binding. "Ŵ does not move with d" is shown only for d up to 0.45 and is extrapolated beyond.
+- **Confidence.** Low throughout. The predictions hang together on one inference, so they tend to pass or fail as a block.
+
+| s | Name | Γ_a | a_E | h | σ_lin_a ≤ m | K_c ≤ m | K_a ≤ m | d > 0.43 | Probe-admissible |
+|---|---|---|---|---|---|---|---|---|---|
+| 14 | U8 | 0.11 | 0.35 | 0.75 | 24 | 47 | 1 | 35% | no |
+| 15 | U9 | 0.11 | 0.35 | 0.9 | 45 | 64 | 26 | 37% | yes |
+| 16 | U10 | 0.11 | 0.40 | 0.75 | 65 | 35 | 0 | 45% | no |
+| 17 | U11 | 0.11 | 0.40 | 0.9 | 79 | 54 | 21 | 46% | coin flip |
+| 18 | U12 | 0.11 | 0.45 | 0.75 | 97 | 26 | 0 | 53% | no |
+| 19 | U13 | 0.11 | 0.45 | 0.9 | 106 | 46 | 17 | 52% | coin flip |
+| 20 | U14 | 0.2 | 0.35 | 0.75 | 24 | 47 | 47 | 35% | yes |
+| 21 | U15 | 0.2 | 0.35 | 0.9 | 45 | 64 | 64 | 37% | yes |
+| 22 | U16 | 0.2 | 0.40 | 0.75 | 65 | 35 | 35 | 45% | yes |
+| 23 | U17 | 0.2 | 0.40 | 0.9 | 79 | 54 | 54 | 46% | yes |
+| 24 | U18 | 0.2 | 0.45 | 0.75 | 97 | 26 | 26 | 53% | yes |
+| 25 | U19 | 0.2 | 0.45 | 0.9 | 106 | 46 | 46 | 52% | yes |
+| 26 | U20 | 0.316 | 0.35 | 0.75 | 24 | 47 | 121 | 35% | yes |
+| 27 | U21 | 0.316 | 0.35 | 0.9 | 45 | 64 | 126 | 37% | yes |
+| 28 | U22 | 0.316 | 0.40 | 0.75 | 65 | 35 | 100 | 45% | yes |
+| 29 | U23 | 0.316 | 0.40 | 0.9 | 79 | 54 | 108 | 46% | yes |
+| 30 | U24 | 0.316 | 0.45 | 0.75 | 97 | 26 | 83 | 53% | yes |
+| 31 | U25 | 0.316 | 0.45 | 0.9 | 106 | 46 | 94 | 52% | yes |
+
+- **The M settings:** M3 no (σ_lin_a near 10, as M1 at 7); M4 coin flip; M5, M6, M7 and M8 yes. In M, σ_lin_a rests on the drift part (D1, s_D 0.25 alone, 43 of 300), and the wider draw adds a little.
+- **The counterparts** are predicted as the grid point they copy.
+- **Probabilities.** At least one U grid point admissible: about 0.7. At least one M setting: about 0.9.
+- **Rules, if U settings are admissible.** The predicted case of the review is unchanged in form:
+  - A-1, C-1, C-2 and D-1 survive; B-1, G-1 and G-2 are demoted.
+  - The U·β and M·β arms at Γ_a ≥ 0.20 fail the check of Section 6.1 on run b: the factor o^β lifts the end of run a by 1.75 at Γ_a 0.316 and 1.31 at 0.20.
+  - At Γ_a 0.11 the β arms are a coin flip.
+- **Rules, if only M settings are admissible:** A-1 and C-1 survive; C-2 and D-1 are demoted for lack of arms.
+- **Labels.** These predictions of rules are post hoc to admit.md, check.md and the base files of the stop. Change 4 gives them arm by arm, in the form of plan §9.4. Plan §9.3 stays beside them as written.
+
