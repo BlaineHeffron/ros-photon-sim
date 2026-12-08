@@ -352,6 +352,7 @@ fn bins_with(
     {
         return None;
     }
+    debug_assert!(!(approx && g.is_some()));
     let approx = approx && d.approx; // never on a series read from a file (A2.16)
     let eq = Eq3::new(s, n.t_half);
     let mut w = COLD;
@@ -1981,6 +1982,46 @@ mod tests {
         }
     }
 
+    /// `growth` as it was before its terms in the shape alone were hoisted.
+    fn growth_old(t: f64, s: &Shape, t_half: f64, w: &mut (f64, f64, f64)) -> (f64, f64) {
+        let b = 1.0 / (1.0 + s.kappa);
+        let a = s.kappa * b;
+        let r = -LN_2 * b + s.mu0 * (t - t_half);
+        if r >= 745.0 * a || r <= -745.0 {
+            *w = COLD;
+            return if r > -745.0 { (1.0, 0.0) } else { (0.0, 1.0) };
+        }
+        if a == 0.0 {
+            return (r.exp(), 1.0);
+        }
+        let cold = || match r < 0.0 {
+            true => r,
+            false => {
+                let lc = (0.5 * b).ln() - a.ln(); // ln c; c itself can overflow
+                let lower = if lc > 1.0 { lc - lc.ln() } else { 0.0 };
+                (r / a).max(lower)
+            }
+        };
+        let warm = w.0 + (r - w.1) / (a + b * w.2);
+        for z0 in [warm, f64::NAN] {
+            let mut z = if z0.is_finite() { z0 } else { cold() };
+            for _ in 0..100 {
+                let e = (-z.abs()).exp();
+                let (u, v) = if z >= 0.0 { (1.0, e) } else { (e, 1.0) };
+                let (u, v) = (u / (1.0 + e), v / (1.0 + e)); // u and 1 - u
+                let dz = (a * z - b * ((-z).max(0.0) + e.ln_1p()) - r) / (a + b * v);
+                z -= dz;
+                if dz.abs() <= 1e-7f64.max(1e-12 * z.abs()) {
+                    let (u, v) = (u - u * v * dz, v + u * v * dz); // to first order in dz
+                    *w = (z, r, v);
+                    return (u, v / (a + b * v));
+                }
+            }
+        }
+        *w = COLD;
+        (f64::NAN, f64::NAN)
+    }
+
     /// `bins` as it was before l(t) and (u, phi) were tabulated.
     fn bins_old(d: &Series, s: &Shape, n: &Nuisance, x: &Fixed, approx: bool) -> Option<Vec<f64>> {
         if !(s.mu0 > 0.0
@@ -1993,7 +2034,7 @@ mod tests {
         }
         let approx = approx && d.approx; // never on a series read from a file (A2.16)
         let mut w = COLD;
-        let mut c = |t: f64, o: f64| rate(t, o, growth(t, s, n.t_half, &mut w), s, n, x);
+        let mut c = |t: f64, o: f64| rate(t, o, growth_old(t, s, n.t_half, &mut w), s, n, x);
         let sec = |j: usize| (j as f64 + 0.5) / 3600.0;
         let mean = |r: &Vec<(usize, f64)>| {
             let (mut sum, mut k) = (0.0, 0);
@@ -2055,6 +2096,53 @@ mod tests {
             let (l, g) = (Ell::new(&d, x), grown(&d, &s, t_half));
             let old = bits(bins_old(&d, &s, &n, x, false));
             assert_eq!(bits(bins_with(&d, &s, &n, x, false, &l, Some(&g))), old);
+            // every (u, phi) of the table: one chain from COLD over all bins in file order
+            let (mut w, ug) = (COLD, |(u, phi): (f64, f64)| (u.to_bits(), phi.to_bits()));
+            let mut old = |j: usize| ug(growth_old((j as f64 + 0.5) / 3600.0, &s, t_half, &mut w));
+            let old: Vec<Vec<_>> = d
+                .sec
+                .iter()
+                .map(|r| r.iter().map(|e| old(e.0)).collect())
+                .collect();
+            let got: Vec<Vec<_>> =
+                g.1.iter()
+                    .map(|r| r.iter().map(|&e| ug(e)).collect())
+                    .collect();
+            assert_eq!(got, old);
+        }
+    }
+
+    #[test]
+    fn certify_equals_the_uncached_polish_to_the_bit() {
+        let (d, x) = (run_a(false), &TRUTH_FIXED);
+        let xs = vec![
+            vec![0.5, 1e6, 0.8, 0.2, 120.0, 900.0, 11.0],
+            vec![0.3, 50.0, 0.6, -0.1, 80.0, 1100.0, 13.0],
+        ];
+        let f = Fit {
+            xs: xs.clone(),
+            chi2: f64::INFINITY,
+            ..Fit::default()
+        };
+        let c = certify(&d, L2, x, f);
+        let c = if c.certified { c } else { *c.alt.unwrap() };
+        // the certificate fit as it was before (u, phi) were handed on: plain `polish`
+        let full = |v: &[f64]| [&v[..1], &[1e6], &v[1..]].concat();
+        let at = |v: &[f64]| {
+            let (s, n) = split(&full(v), L2);
+            bins_old(&d, &s, &n, x, false)
+        };
+        let k: Vec<usize> = coords(L2).into_iter().filter(|&j| j != 1).collect();
+        let bits = |v: &[f64]| v.iter().map(|v| v.to_bits()).collect::<Vec<_>>();
+        for (i, e) in xs.iter().enumerate() {
+            let v = [&e[..1], &e[2..]].concat();
+            let r = |v: &[f64]| resid(&d, at(v).as_deref(), x.s);
+            let (v, f, p) = polish(r, &k, &v, chi2(&d, at(&v).as_deref(), x.s));
+            assert_eq!(bits(&c.xs[i]), bits(&full(&v)));
+            assert_eq!(
+                (c.ends[i].to_bits(), c.ps[i].to_bits()),
+                (f.to_bits(), p.to_bits())
+            );
         }
     }
 
