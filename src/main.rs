@@ -1269,6 +1269,7 @@ fn recovery(beta: f64, seed: u64, reps: usize, approx: bool) -> Vec<Ladder> {
 fn main() -> Result<(), String> {
     let args: Vec<String> = std::env::args().skip(1).collect();
     match &args[..] {
+        [cmd, rest @ ..] if cmd == "study" => return driver::study::main(rest),
         [] => {}
         [cmd, dir] if cmd == "check" => return data::check(dir),
         [cmd, dir] if cmd == "run" => return driver::run(dir).map(|out| print!("{out}")),

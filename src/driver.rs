@@ -379,12 +379,7 @@ fn t2(s2: &Rec, runs: [&Rec; 3]) -> Row {
 fn t3(runs: [(&Rec, &Probe, &Stat); 2], f: &Stat) -> Row {
     let (mut stats, mut p, mut fl) = (vec![], vec![], vec![]);
     for ((r, pr, td), name) in runs.into_iter().zip(["b", "c"]) {
-        let d = td.clone().and_then(|td| {
-            let f = f.clone()?;
-            let after = r.at(td + sec(0.5))? - f;
-            let before = r.at(td - sec(0.25))? - f;
-            div(after, before, "ȳ(t_d − 0.25 h) − F").map(|q| 1.0 - q)
-        });
+        let d = td.clone().and_then(|td| d_r(r, td, f.clone()?));
         let om = td.clone().and_then(|td| {
             let k = samples(pr, (td - sec(0.25)) / 3600.0, (td + sec(0.5)) / 3600.0);
             if k.len() < 2 {
@@ -414,19 +409,31 @@ fn t3(runs: [(&Rec, &Probe, &Stat); 2], f: &Stat) -> Row {
     row("T3", text, stats, all(&p), any(&fl))
 }
 
+/// D_r of T3 (R-9): 1 − [ȳ(t_d + 0.5 h) − F] / [ȳ(t_d − 0.25 h) − F], t_d in s.
+fn d_r(r: &Rec, td: f64, f: f64) -> Stat {
+    let after = r.at(td + sec(0.5))? - f;
+    let before = r.at(td - sec(0.25))? - f;
+    div(after, before, "ȳ(t_d − 0.25 h) − F").map(|q| 1.0 - q)
+}
+
+/// The slope s_k of R-11 at sample k of the series x: the difference of the 3-sample
+/// running means 3 samples (15 min) later and earlier, divided by 0.5 h (A1.23, A3.5).
+fn slope(x: &[f64], k: usize) -> f64 {
+    let rm = |k: usize| (x[k - 1] + x[k] + x[k + 1]) / 3.0;
+    (rm(k + 3) - rm(k - 3)) / 0.5
+}
+
 /// t_pH of T4 in h (A1.23): the midpoint of the consecutive samples, both within 2 h of
 /// t_d (s), with the largest increase of the pH slope; the slope at a sample is the
 /// difference of the 3-sample running means 3 samples (15 min) later and earlier,
 /// divided by 0.5 h. Of equal increases the earlier.
 fn t_ph(p: &Probe, td: f64) -> Stat {
     let n = p.t.len();
-    let rm = |k: usize| (p.ph[k - 1] + p.ph[k] + p.ph[k + 1]) / 3.0;
-    let slope = |k: usize| (rm(k + 3) - rm(k - 3)) / 0.5;
     let mut best: Option<(f64, usize)> = None;
     for w in samples(p, td / 3600.0 - 2.0, td / 3600.0 + 2.0).windows(2) {
         let k = w[0];
         if w[1] == k + 1 && k >= 4 && k + 6 <= n {
-            let inc = slope(k + 1) - slope(k);
+            let inc = slope(&p.ph, k + 1) - slope(&p.ph, k);
             if best.is_none_or(|b| inc > b.0) {
                 best = Some((inc, k));
             }
@@ -1495,6 +1502,9 @@ pub fn run(dir: &str) -> Result<String, String> {
         )
     ))
 }
+
+mod exclusion;
+pub mod study;
 
 #[cfg(test)]
 mod tests {
