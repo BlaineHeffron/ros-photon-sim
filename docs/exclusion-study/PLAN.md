@@ -31,10 +31,10 @@ Per run r, from Eq. 3 of the spec (`growth` of src/main.rs), with:
 | Constant | Run a | Run b | Run c | Label, source |
 |---|---|---|---|---|
 | μ₀ (h⁻¹) | 0.2996 | 0.2996 | 0.2996 | post hoc: the L1 row of the record (line 33) |
-| κ_r | 0.0687 | 0.10305 | 0.02748 | 0.0687 is the L1 row (post hoc). The factors 1, 1.5, 0.4 are the misfit "sharpness per run" of Section 6.1: setting, unsupported |
+| κ_r | 0.0687 | 0.10305 | 0.02748 | 0.0687 is the L1 row (post hoc). The factors 1, 1.5, 0.4 are the misfit "sharpness per run" of Section 6.1: setting, unsupported; post hoc |
 | t_½,r (h) | 9.9968 | 10.3512 | 10.5894 | post hoc: line 33 |
 
-u_r(t) and φ_r(t) are those of Eq. 3. ρ_r(t) follows Eq. 16 of the note, τ_ρ·dρ/dt = [1 − φ_r(t)] − ρ, ρ(0) = 0, integrated on the 1 s grid by the exact update for φ constant over the second: ρ ← ρ·e^(−Δ/τ_ρ) + [1 − φ_r(t_j)]·(1 − e^(−Δ/τ_ρ)), Δ = 1 s, with ρ_r(t_j) the value at the start of row j. τ_ρ = 5 h in every setting but U7, where it is 10 h (speculative as a quantity, note Section 3.2; the values are settings, unsupported; 5 h was chosen so that the rise of the tail over 16.5 to 21.5 h, ρ from 0.51 to 0.82, is of the order of the rise of the run-a bin means over those hours, lines 63 to 68 as the note relays them: post hoc).
+u_r(t) and φ_r(t) are those of Eq. 3. ρ_r(t) follows Eq. 16 of the note, τ_ρ·dρ/dt = [1 − φ_r(t)] − ρ, ρ(0) = 0, integrated on the 1 s grid by the exact update for φ constant over the second: ρ ← ρ·e^(−Δ/τ_ρ) + [1 − φ_r(t_j)]·(1 − e^(−Δ/τ_ρ)), Δ = 1 s, with ρ_r(t_j) the value at the start of row j. The 1 s grid of ρ (and of P, plan §2.3) runs over j = 0 … 300·K_r − 1, past the last row of the photon file, so that it reaches the last probe sample. τ_ρ = 5 h in every setting but U7, where it is 10 h (speculative as a quantity, note Section 3.2; the values are settings, unsupported; 5 h was chosen so that the rise of the tail over 16.5 to 21.5 h, ρ from 0.51 to 0.82, is of the order of the rise of the run-a bin means over those hours, lines 63 to 68 as the note relays them: post hoc).
 
 ### 2.2 Photon series (Section 6.1)
 
@@ -44,15 +44,15 @@ Expected rate of row j of run r:
 C_r(t) = F_c + A_r·ℓ_r(t) + G_r·u_r(t)·[ c_μ·φ_r(t) + (1 − c_μ)·ρ_r(t) ]·o_r(t)^β          (P1)
 ```
 
-- ℓ_r is Eq. 6 of the spec with t₀ = 0 and T_e,r = 9.637668169384948 h × (1, 1, 0.2). The factor 0.2 in run c is the misfit "transient shape per run" of Section 6.1: setting, unsupported. Run c is the run with the large transient (A_c = 504.0382) and the transient outside the band (note, Section 1.1, items 6 and 15).
+- ℓ_r is Eq. 6 of the spec with t₀ = 0 and T_e,r = 9.637668169384948 h × (1, 1, 0.2) (T_e and t₀: post hoc, line 5). The factor 0.2 in run c is the misfit "transient shape per run" of Section 6.1: setting, unsupported; post hoc. Run c is the run with the large transient (A_c = 504.0382) and the transient outside the band (note, Section 1.1, items 6 and 15).
 - (A_r, G_r) = (18.6933, 1545.0255), (57.2064, 2030.5179), (504.0382, 1919.5976) and c_μ = 0.9771: post hoc, line 33.
 - The bracket [c_μ·φ + (1 − c_μ)·ρ] is Eq. 2b of the note: the misfit "a level after the drop that is not flat" of Section 6.1, with τ_ρ of plan §2.1.
 - o_r(t) is the synthetic reading of the same replicate (plan §2.4), sampled values with all their parts including the sample noise, made relative by R-4 (`data::oxygen`); rows before the first sample take its value, as `record` of src/main.rs does. That is "the synthetic reading of the same replicate" of Section 6.1, read as written (plan §10, item 2).
-- β = 0 in the arms marked 0; β = −0.4576264673839577 in the arms marked β (Section 6.1; the recorded value, C150; not an estimate).
+- β = 0 in the arms marked 0; β = −0.4576264673839577 in the arms marked β (Section 6.1; the recorded value, C150: post hoc; not an estimate).
 - **Arms Q** (Section 6.4): C_r(t) = F_c + A_r·ℓ_r(t) + G_r·u_r(t)·o_r(t)^(−1), spec Eq. 2 with c_μ = 0 and β = −1. The sharpness and transient misfits stay; ρ enters only the reading (plan §10, item 1).
-- **Floor** F_c = 76.87937116815307 + b, with b drawn once per replicate from N(0, 21²) and drawn again while F_c < 0 (Section 6.1; post hoc, line 107). The same b serves the three cell runs.
+- **Floor** F_c = 76.87937116815307 (post hoc, line 5) + b, with b drawn once per replicate from N(0, 21²) and drawn again while F_c < 0 (Section 6.1; the SD post hoc, line 107; that b has this distribution is unsupported, Section 6.1). The same b serves the three cell runs.
 - **Counts** y_j ~ Poisson(C_r(t_j)·(1 + ε_r,i)), i = ⌊j/3600⌋, ε_r = `ar1` of src/main.rs with SD 0.05 and lag-1 correlation e⁻¹ (Section 6.1; spec Section 4.3).
-- **S2**, made first in every replicate as beta-check made it: 63,408 rows, y_j ~ Poisson((F + A_S2·ℓ(t_j))·(1 + ε_i)), F = 76.87937116815307, A_S2 = 76.48772084640001, T_e = 9.637668169384948, t₀ = 0 (post hoc, line 5), ε = `ar1` with SD 0.0057 (a choice of beta-check: unsupported).
+- **S2**, made first in every replicate as beta-check made it: 63,408 rows, y_j ~ Poisson((F + A_S2·ℓ(t_j))·(1 + ε_i)), F = 76.87937116815307, A_S2 = 76.48772084640001, T_e = 9.637668169384948, t₀ = 0 (post hoc, line 5), ε = `ar1` with SD 0.0057 (post hoc, line 5, the recorded fractional RMS; its use as a systematic SD is a choice of beta-check: unsupported).
 - Every file is then read as a file is read: `Rec::new(y, true)` (exclusions of spec Section 5.4) and `data::grid` with the probe, 1 h bins. Synthetic series permit the approximate search of A2.13 to A2.16 with its control (R-5), and the study uses it (plan §8).
 
 ### 2.3 The reading: slow course by kind (Section 6.2)
@@ -63,7 +63,7 @@ Every reading is
 p_r,k = p* · exp[ L_r(t_k) + E_r(t_k) + W_r(t_k) + n_r,k ]                                   (P2)
 ```
 
-with p* = 100 in every arm. No statistic of Section 3 or Appendix B depends on p*, since each is formed from ratios or logarithms of the reading with the probe zero at 0 (setting; it stands for p*_r of Eq. 15 and is not an estimate).
+with p* = 100 in every arm. No statistic of Section 3 or Appendix B depends on p*, since each is formed from ratios or logarithms of the reading with the probe zero at 0 (setting, unsupported; it stands for p*_r of Eq. 15 and is not an estimate).
 
 **Kind U**: L_r = ln P_r, with P_r from Eq. 15 of the note, p* = 1:
 
@@ -71,7 +71,7 @@ with p* = 100 in every arm. No statistic of Section 3 or Appendix B depends on p
 τ_O·dP/dt = 1 − Γ_r·q_r(t) − P ,   q_r(t) = u_r(t)·[ φ_r(t) + χ·ρ_r(t) ] ,   P(0) = 1 − Γ_r·q_r(0)        (P3)
 ```
 
-integrated on the 1 s grid by the exact update for q constant over the second, P ← P·e^(−Δ/τ_O) + [1 − Γ_r·q_r(t_j)]·(1 − e^(−Δ/τ_O)), and read at the sample times. P is held at 0.02 or above, a guard that no listed setting reaches (max Γ_r·χ·ρ is 0.75 × 0.73 = 0.55 in run b).
+integrated on the 1 s grid by the exact update for q constant over the second, P ← P·e^(−Δ/τ_O) + [1 − Γ_r·q_r(t_j)]·(1 − e^(−Δ/τ_O)), and read at the sample times: P_r(t_k) is the value after 300·k updates from P(0) = 1 − Γ_r·u_r(0)·φ_r(0) (ρ(0) = 0). P is held at 0.02 or above, a guard that no listed setting reaches (max Γ_r·χ·ρ is 0.75 × 0.73 = 0.55 in run b).
 
 **Kind D**: L_r = δ_r, a drift drawn per run and replicate, independent of the latent state:
 
@@ -99,10 +99,10 @@ a fall to a minimum and a rise back, ended 3.5 h after the minimum. Per run and 
 
 ### 2.4 The draws, in order, and the seeds
 
-Two streams per replicate, each a `StdRng::seed_from_u64` of the merged code.
+A probe stream per run and one photon stream per replicate, each a `StdRng::seed_from_u64` of the merged code.
 
 - **Probe stream** of setting s (s = 1 … 13 in the order of plan §3), run r, replicate j: seed 70,000,000 + 1,000,000·s + 100,000·r + j. Draws in this order: v and t_m,r of the early course (two uniforms); the 50 pairs (ω_m, θ_m) of P4; the whole-hour values of W (`ar1`, ⌈L_r/3600⌉ + 1 values); the K_r sample noises. All are drawn in every kind, used or not, so that the streams do not depend on the kind.
-- **Photon stream** of setting s, replicate j: seed 80,000,000 + 1,000,000·s + j. Draws in this order: S2 (ε, then the counts), b (with its redraws), then for runs a, b, c in turn ε and the counts.
+- **Photon stream** of setting s, replicate j: seed 200,000,000 + 1,000,000·s + j (Change 1: with 80,000,000 the probe stream of settings 11 to 13, run a, shared its seed with the photon stream of settings 1 to 3). Draws in this order: S2 (ε, then the counts), b (with its redraws), then for runs a, b, c in turn ε and the counts.
 
 The arms s-0, s-β and Q-s share both seeds. Their probes are identical (q_r and the reading do not depend on β or c_μ); their counts are not, because the Poisson sampler draws by the rate. The base truth's L1 step and every arm's probe-admissibility therefore rest on the same probes in s-0, s-β and Q-s. Replicates are j = 0 … 299.
 
@@ -134,7 +134,7 @@ Labels and sources of the constants:
 | χ | 2.5; 5 in U5 | post hoc; unsupported as a value | of the order that takes the reading of runs b and c towards the lowest readings of spec Section A (13 and 34) within the run; capped by Γ_b·χ < 1; χ speculative (note, Section 3.1) |
 | τ_O | 0.05 h; 0.25 h in U4 | speculative for this vessel (note, Section 3.0); values settings, unsupported | 1/k_La of 0.7 to 3.3 min in other vessels (note, our arithmetic on C138); 15 min as the slow end |
 | τ_ρ | 5 h; 10 h in U7 | speculative; values settings, unsupported; 5 h post hoc | plan §2.1; it enters the emission tail and, through χ·ρ, the reading after the drop |
-| p* | 100 | setting; no statistic depends on it | plan §2.3 |
+| p* | 100 | setting, unsupported; no statistic depends on it | plan §2.3 |
 | a_E, v, t_m | 0.3 (0.15 in U6); U[0.5, 1.5]; U[6.5, 8.5] h | settings, unsupported | the turns of C71 on file time; a_E of the order of ln(103/67) = 0.43, the range of run a before the drop (spec Section A; seen) |
 | w_H | 0.03; 0.015 in U6 | setting, unsupported; post hoc | near the measured Ŵ (C171) |
 | σ_n | 0, 0.01, 0.03 | settings, unsupported | bracketed from 0 (Section 6.2) |
@@ -142,14 +142,14 @@ Labels and sources of the constants:
 | 50 components of P4 | 50 | setting, unsupported | enough for the covariance of P4 to be close to its limit |
 | Guard of P3 | P ≥ 0.02 | setting, unsupported | never reached by a listed setting |
 | M proportions | ½, ½ | setting, unsupported | – |
-| κ factors | 1, 1.5, 0.4 | setting, unsupported | Section 6.1 asks for a sharpness per run; run c approaches the drop unlike a and b (T5 slopes, line 15) |
-| T_e factors | 1, 1, 0.2 | setting, unsupported | Section 6.1 asks for a transient shape per run |
+| κ factors | 1, 1.5, 0.4 | setting, unsupported; post hoc | Section 6.1 asks for a sharpness per run; run c approaches the drop unlike a and b (T5 slopes, line 15) |
+| T_e factors | 1, 1, 0.2 | setting, unsupported; post hoc | Section 6.1 asks for a transient shape per run |
 
 **Arms.** For each setting s of kind X: the arm X·s-0 (β = 0) and the arm X·s-β (β = −0.4576264673839577). For each probe-admissible U setting, the arm Q·s (plan §2.2). That is 26 arms and up to 7 arms Q. Each has N = 300 replicates (Section 5; setting, unsupported, as beta-check's arms 1 and 2).
 
 **Probe-admissibility** (Section 6.3): per setting, from the probe pass, for each statistic T ∈ {Ŵ, K, σ_lin} and run r: at least 15 of 300 with T_r ≤ m_T,r and at least 15 with T_r ≥ m_T,r, all nine at once, with m of Appendix B. A replicate whose statistic is not computable counts on neither side. A setting's probe-admissibility is that of its arms 0, β and Q (they share the probes).
 
-**Admissibility** (Section 6.1): in each arm of a probe-admissible setting other than Q, the median over the replicates whose three L1 fits are converged of χ²_a (calibration), χ²_b and χ²_c (held out) lies in [31.9972/2, 2 × 31.9972], [27.5163/2, 2 × 27.5163], [103.6423/2, 2 × 103.6423]. Q arms are exempt.
+**Admissibility** (Section 6.1): in each arm of a probe-admissible setting other than Q, the median over the replicates whose three L1 fits are converged of χ²_a (calibration), χ²_b and χ²_c (held out) lies in [31.9972/2, 2 × 31.9972], [27.5163/2, 2 × 27.5163], [103.6423/2, 2 × 103.6423]. The median of an even count is the mean of the two middle values (Appendix B); an arm with no replicate whose three L1 fits are converged is not admissible. Q arms are exempt.
 
 ## 4. Per replicate: what is computed
 
@@ -164,7 +164,7 @@ Exactly the statistics of Section 3, by the functions of plan §8, which the ste
 - P-D (Section 3.5): D_r, Ω⁺_r, T_D,r.
 - Every value that is not computable is written as "nc" with its reason (A1.21).
 
-One line per replicate of a TSV, columns named in its header, numbers in full precision (Rust's shortest round-trip form), with the two seeds, the number of fits not converged by kind, and the q control record of the approximate search (fits voided and redone exactly, largest q). Every column is a function of the seeds alone. The wall time of each batch goes to standard error, not to the TSV, so the rerun can be compared byte for byte.
+One line per replicate of a TSV, columns named in its header, numbers in full precision (Rust's shortest round-trip form), with the probe seed of run a (runs b and c add 100,000 and 200,000) and the photon seed, the number of fits not converged by kind, and the q control record of the approximate search (fits voided and redone exactly, largest q). Every column is a function of the seeds alone. The wall time of each batch goes to standard error, not to the TSV, so the rerun can be compared byte for byte.
 
 The arms Q are computed in full, every rule included: Section 5 reports the rates of every rule in every arm.
 
@@ -188,9 +188,9 @@ mkdir -p $O/rerun
 for a in $($B study arms $O test); do $B study run $a 0 10 > $O/rerun/run-$a.tsv 2> /dev/null; head -n 11 $O/run-$a.tsv | cmp - $O/rerun/run-$a.tsv && echo "$a identical" >> $O/rerun/compare.txt || echo "$a DIFFER" >> $O/rerun/compare.txt; done
 ```
 
-`study arms <dir> settings|base|test` prints names, one per line: `settings` the 13 settings of plan §3 in order; `base` the arms 0 and β of the settings that admit.md shows probe-admissible; `test` those of them that check.md shows admissible, then Q of each probe-admissible U setting. It reads only admit.md and check.md and prints nothing else. `study run <arm> [from to]` makes replicates from (default 0) to to (default 300), in parallel batches of 12; the lines come out in replicate order, so the output does not depend on the batch size. Arm names: U1-0, U1-b, …, D4-b, and Q1 … Q5, Q7 (Q·s takes the number of its U setting). The start and end of every pass, the binary's SHA-256 and the commit are written to $O/RUNLOG.md. The output files are committed with the report.
+`study arms <dir> settings|base|test` prints names, one per line: `settings` the 13 settings of plan §3 in order; `base` the arms 0 and β of the settings that admit.md shows probe-admissible; `test` those of them that check.md shows admissible, then Q of each probe-admissible U setting. It reads only admit.md and check.md and prints nothing else. `study run <arm> [from to]` makes replicates from (default 0) to to (default 300), in parallel batches of 12; the lines come out in replicate order, so the output does not depend on the batch size. Arm names: U1-0, U1-b, …, D4-b, and Q1 … Q7, for the probe-admissible U settings (Q·s takes the number of its U setting). The loop of the test pass is started only if check.md leaves every kind an admissible arm (plan §1, step 4). The start and end of every pass, the binary's SHA-256 and the commit are written to $O/RUNLOG.md, appended by the commands that take $O. The output files are committed with the report.
 
-**Cost.** By beta-check, one exact primary ladder took about 43 CPU-s (its smoke replicate: 42.8 CPU-s, run log). A replicate here makes 18 calibration fits for P-A on 15 or 16 bins, the base fits, and nine fits in two coordinates. With the approximate search the estimate is 40 to 120 CPU-s per replicate, so about 9,000 replicates take about 4 to 13 h on 24 cores. No outcome stops the run early; only a program fault does (A4.3 for a window fit: Section 3.2).
+**Cost.** By beta-check, one exact primary ladder took about 43 CPU-s (its smoke replicate: 42.8 CPU-s, run log). A replicate here makes 18 calibration fits for P-A on 15 or 16 bins, the base fits, and nine fits in two coordinates. With the approximate search the estimate is 40 to 120 CPU-s per replicate, so about 9,000 replicates take about 4 to 13 h on 24 cores. No outcome stops the run early; only a program fault does. Under the approximate search a window fit whose χ² lies above that of its base point is void, is repeated exactly from the same starts and is recorded (A4.3, A4.4); only such a breach in an exact fit is the fault that stops the run (Section 3.2).
 
 ## 6. What the rules are evaluated on
 
@@ -208,22 +208,22 @@ Each rule of Section 3 is an event on per-run statistics, three-valued by `least
 
 ## 7. Tabulation
 
-All of it by `study tab`, from the run-*.tsv files and admit.md and check.md, in this order. Every count is out of N = 300.
+All of it by `study tab`, from the run-*.tsv and base-*.tsv files and admit.md and check.md, in this order. Every count is out of N = 300.
 
 1. **Admissibility**: per setting the nine counts of E5 on each side; per arm the three medians of the check and the number of replicates they rest on; the admissible arms.
 2. **Fireability** (Section 5): per rule and admissible null arm, the replicates whose per-run statistics are computable in all three runs (A-1: all three A_r; C-2, D-1: all three) or in at least two (B-1, G-1, G-2, C-1). A rule with fewer than 16 in any admissible null arm is demoted with no cut. Also per designated arm, for the report.
-3. **Cut**: for each rule that is not yet demoted and has at least one admissible null arm and one admissible designated arm, the 15-of-300 value: the smallest c among the values at which the count can change (the per-run statistics of the null arms, and S_A for A-1; the whole numbers 0 … 24 for C-1) such that at most 15 replicates fire in every admissible null arm. Then the cut: max(0, ·) for A-1, B-1, G-2, D-1; the value itself for G-1; c_C for C-1; c_C for C-2.
+3. **Cut**: for each rule that is not yet demoted and has at least one admissible null arm and one admissible designated arm, the 15-of-300 value: the smallest c among the values at which the count can change (the per-run statistics of the null arms as they enter the event: −β̂_pre,r for B-1, β̂_early,r for G-1, −β̂_early,r for G-2, T_D,r for D-1; S_A for A-1; the whole numbers 0 … 24 for C-1) such that at most 15 replicates fire in every admissible null arm. Then the cut: max(0, ·) for A-1, B-1, G-2, D-1; the value itself for G-1; c_C for C-1; c_C for C-2, and if no c_C is formed, C-2 is demoted with no cut (Section 5).
 4. **Rates** at the cut: per rule and every arm of the test pass, the number and fraction of replicates that fire, with SE √(p̂(1 − p̂)/300), or the one-sided 95 % bound 1 − 0.05^(1/300) = 0.0099 at 0 of 300 and its mirror at 300 of 300. The false-positive rate in each admissible null arm and the false-negative rate in each admissible designated arm are marked.
 Every table of cuts or rates in TABLES.md, and so in REPORT.md, opens with the line "Post hoc: the base truth and the SD of the floor error are fitted values of the runs whose outcome prompted the document (Section 6.1)."
 
 5. **Demotion** (Section 5): fireability below 16; no admissible null or designated arm; a false-negative rate above 0.20 in an admissible designated arm; a false-positive rate above 0.05 in an admissible null arm (C-2 alone can reach it). Applied as observed, with no allowance for sampling error.
-6. **Reported, deciding nothing**: per arm, the 5 %, 25 %, 50 %, 75 % and 95 % points of every per-run statistic and of every Z; the not-computable counts with their reasons; the medians of A_r(X) per placebo; the number of fits not converged per fit kind; the control record of the approximate search; and the wall times, from the .stderr files.
+6. **Reported, deciding nothing**: per arm, the 5 %, 25 %, 50 %, 75 % and 95 % points of every per-run statistic and of every Z; the not-computable counts with their reasons; the medians of A_r(X) per placebo; the number of fits not converged per fit kind; the control record of the approximate search; the wall times, from the .stderr files; and the comparison of the columns that the base and test passes share, the control record apart.
 
 ## 8. The code, and how it relates to the code of step 5
 
 The statistics are written once. Two new files, both child modules of src/driver.rs so that they call the merged private functions unchanged:
 
-- **src/driver/exclusion.rs**: everything Section 3 computes from a run's counts, its probe series and the quantities of the S2 fit and the base fits: B_r and the donor regressor (E1), the cubic (E2, Householder QR in x = (t − 1 h)/(T_r − 1 h)), the four fits of P-A and A_r(X), A_r, S_A; the window fit (Section 3.2, `fit_with` with the coordinates β and G of POLISH, starts (0.5, Ĝ_r), (0, Ĝ_r), (−0.5, Ĝ_r), the breach check of A4.3) and the windows of P-B and P-G; t_up,r, δ_r, n_r; D_r, Ω⁺_r, T_D,r; and the seven events of plan §6 with the cut as an argument. The step-5 code calls these functions on the real files and adds only what Section 7 adds: reading the files, the comparisons with the record, the band of F, the printing. So the real run uses the code the study validated, with one difference: the real files take exact bin values throughout (R-5), the study the approximate search with its control. Every χ² the study reports is exact at the point reported (A2.15), so the statistics of the two differ only by where the searches end.
+- **src/driver/exclusion.rs**: everything Section 3 computes from a run's counts, its probe series and the quantities of the S2 fit and the base fits: B_r and the donor regressor (E1), the cubic (E2, Householder QR in x = (t − 1 h)/(T_r − 1 h)), the four fits of P-A and A_r(X), A_r, S_A; the window fit (Section 3.2, `fit_with` with the coordinates β and G of POLISH, starts (0.5, Ĝ_r), (0, Ĝ_r), (−0.5, Ĝ_r), the breach check of A4.3: under the approximate search a breach voids the fit, which is repeated exactly from the same starts and recorded (A4.4); a breach in an exact fit is a fault) and the windows of P-B and P-G; t_up,r, δ_r, n_r; D_r, Ω⁺_r, T_D,r; and the seven events of plan §6 with the cut as an argument. The step-5 code calls these functions on the real files and adds only what Section 7 adds: reading the files, the comparisons with the record, the band of F, the printing. So the real run uses the code the study validated, with one difference: the real files take exact bin values throughout (R-5), the study the approximate search with its control. Every χ² the study reports is exact at the point reported (A2.15), so the statistics of the two differ only by where the searches end.
 - **src/driver/study.rs**: the generator of plan §2, the settings and arms of plan §3, Ŵ, K and σ_lin of Appendix B (from probe-w's probe.rs and reuse.rs, unchanged in what they compute), the passes and the tabulation of plan §7. Step 5 may reuse the generator for its recovery check; nothing else of it.
 - src/main.rs gains one dispatch line (`study …`), src/driver.rs the two module declarations. Two computations that the merged code makes inline are moved, unchanged, into functions that their old callers and the new code share: D_r of R-9 (from `t3`) and the slope s_k of R-11 (from `t_ph`, which applies it to pH; P-C applies it to column 3). No output of `run` or `check` changes; the end-to-end tests of src/driver.rs check that.
 - Unit tests, each by hand on a few numbers: the cubic on samples of an exact cubic (recovered to 10⁻⁹); E1 and B_r on two short probe files; t_up and n_r on a series with one known steepest rise; Ω⁺ and T_D on a three-sample interval; the window fit on a noise-free series made with a known β; the events and the cut search on a small table of statistics, including a not-computable run; and the generator's U reading against the closed form of P3 for constant q.
@@ -328,3 +328,30 @@ U6, predicted not probe-admissible, has no tests run and no arm Q; if it is admi
 4. **"The rates of every rule are reported in every arm"** (Section 5) is read to include the arms Q, though they enter only D-1: every statistic is computed there too.
 
 No other passage was found that cannot be computed as written. Whether a definition of Section 3 can be computed on the synthetic series is shown by the study; if it cannot, Section 5 asks for an amendment before step 4 and a repeat for that test.
+
+## 11. Changes
+
+**Change 1 (2026-12-08).** Made after the outside review of this plan's pull request and before any replicate, probe pass or pilot. The study code existed then in a local commit and had run only its unit tests on hand-made numbers. The photon seeds are the one change to what is computed. No prediction of plan §9 is changed. The edits:
+
+1. Plan §2.4: the photon seed is 200,000,000 + 1,000,000·s + j, not 80,000,000 + 1,000,000·s + j. With the old base, the probe stream of settings 11 to 13 in run a shared its seed with the photon stream of settings 1 to 3.
+2. Plan §2.1 and §2.3, a clarification that changes nothing computed. The 1 s grid of ρ and P runs over j = 0 … 300·K_r − 1. P_r(t_k) is the value after 300·k updates from P(0) = 1 − Γ_r·u_r(0)·φ_r(0).
+3. Plan §7 item 3, wording. The candidates of the cut search are the per-run statistics as they enter the event.
+4. Labels:
+   - 0.0057: post hoc, line 5, with its use as a systematic SD unsupported.
+   - The κ factors and the T_e factors: post hoc (§2.1, §2.2, §3 table).
+   - T_e and t₀ in the ℓ_r bullet: post hoc, line 5.
+   - The recorded β: post hoc.
+5. Labels:
+   - p*: setting, unsupported (§2.3, §3 table).
+   - The floor: 76.87937116815307 cites line 5, and the distribution of b is labelled unsupported.
+6. Plan §5 (Cost) and §8. Under the approximate search, a window fit above its base point is void, is repeated exactly and is recorded (A4.3, A4.4). Only a breach in an exact fit stops the run.
+7. Plan §7 item 3: if no c_C is formed, C-2 is demoted with no cut (Section 5).
+8. Plan §7: the base-*.tsv files are among its inputs, and item 6 lists the comparison of the columns the two passes share, the control record apart.
+9. Plan §2.4 and §4: there is a probe stream per run and one photon stream per replicate. The TSV carries the probe seed of run a and the photon seed.
+10. Plan §5: the arms are named "Q1 … Q7, for the probe-admissible U settings".
+11. Plan §3:
+    - The median of an even count is the mean of the two middle values (Appendix B).
+    - An arm with no replicate whose three L1 fits are converged is not admissible.
+12. Plan §5:
+    - The loop of the test pass is started only if check.md leaves every kind an admissible arm (plan §1, step 4).
+    - The RUNLOG lines are appended by the commands that take $O.
