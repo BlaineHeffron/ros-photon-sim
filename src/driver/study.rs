@@ -78,9 +78,10 @@ const COMMON: Setting = Setting {
     l_d: 4.0,
     tau_rho: 5.0,
 };
-/// The 13 settings in the order of plan §3, then the grid of plan Change 3 (s = 14 to 37);
+/// The 13 settings in the order of plan §3, then the grid of plan Change 3 (s = 14 to 37) and
+/// its counterparts at U9, the first probe-admissible U grid point (s = 38 to 40);
 /// s = index + 1 in the seeds.
-const SETTINGS: [Setting; 37] = [
+const SETTINGS: [Setting; 40] = [
     Setting {
         name: "U1",
         ..COMMON
@@ -311,6 +312,30 @@ const SETTINGS: [Setting; 37] = [
         s_d: 0.5,
         h: 0.75,
         gamma: [0.316, 0.30, 0.36],
+        ..COMMON
+    },
+    Setting {
+        name: "U26",
+        a_e: 0.35,
+        h: 0.9,
+        gamma: [0.11, 0.30, 0.36],
+        sig_n: 0.0,
+        ..COMMON
+    },
+    Setting {
+        name: "U27",
+        a_e: 0.35,
+        h: 0.9,
+        gamma: [0.11, 0.30, 0.36],
+        sig_n: 0.03,
+        ..COMMON
+    },
+    Setting {
+        name: "U28",
+        a_e: 0.35,
+        h: 0.9,
+        gamma: [0.11, 0.30, 0.36],
+        tau_o: 0.25,
         ..COMMON
     },
 ];
