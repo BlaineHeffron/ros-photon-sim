@@ -866,3 +866,169 @@ A session that fails any part does nothing else. It pushes its record, with the 
 - **Plan §7 item 6.** The wall times are sums over machines.
 - **Change 3: "After that the block of plan §5 runs again from the top".** It runs as in §4 here, with its byte-for-byte conditions checked on J.
 - Nothing in plan §9 and no number of Changes 3 to 5.
+
+**Change 7 (2026-12-09): after the outside review of Change 6.** This change is made after the outside review of Change 6 and before any step of J and any session. The text of Changes 1 to 6 above is left as written. Sections 3 to 9 of Change 6 are corrected; so that J and the sessions follow one text per step, they are given below in full as they now read, and they replace §3 to §9 of Change 6. Sections 1 and 2 of Change 6, with the 45 hashes of §1 and the eight hashes of §3(e), stand as written. No number of plan §9 or of Changes 3 to 5 changes.
+
+The corrections, by finding of the review:
+1. **The eight hashes on J.** Change 6 §5 asked them of J after the stop point of join A, but §4 gave J the check of §5 once, before the probe pass, and neither join had a step for them. J's step 1 now makes parts 1 to 3 of §5; join A makes part 4 after the stop point, if the study goes on. A failure of any part on J stops the run (§5).
+2. **When a file is complete.** `Table::read` needs exactly 300 rows, a rerun file has 11 lines and a .stderr file 25 (one line per batch of 12; the four committed ones have 25), and `tab` appends its RUNLOG line before it reads any file. §6 now gives the conditions by kind of file, and the first step of each join names every check, all before `study check` or `study tab`.
+3. **Who makes which rerun.** With B1 … BN, "B_(k+1 mod N)" named a B_0 that does not exist and left the arms of B_N with no rerun. Now B_k makes the reruns of B_((k mod N) + 1), with N fixed at join A; §8 makes lost reruns again as well as lost arms.
+4. **What §9 overrides.**
+   - The estimate of plan §5 Cost only is replaced; its last two sentences stay in force. A failed identity check also stops the run.
+   - Plan §8 on src/main.rs is listed.
+   - The whole sentence of plan §5 on the RUNLOG lines is quoted.
+   - The replicates of Change 6 §2 and §3(d), (e) depart from the order of plan §1, and §9 says so.
+5. **The commit and the branches.** The commit that J and the sessions build from is given by its SHA. J builds once. J's join-A commit and the final commit go to a branch of their own, study/exclusion-join.
+6. **The list of what is allowed before `tab`** gains what join B needs to collect the pieces, and the rule names who it binds.
+7. **What the evidence covers.** §3 adds the two bit-for-bit tests of the fix and says what the evidence does not cover; it corrects the parents of a43ac31, the reach of plan §8, and when the probe files are compared; and it records that the checker's review and run ((e) below) are done.
+8. **Faults and a cap.** A crash of the program (statuses 132, 134, 135, 136, 139) is a program fault, as 1 and 101 are. An arm or rerun lost in three sessions stops the run.
+9. **Wording.** The rerun is made by a session other than the one whose copy is joined, said directly. MACHINE.md also records the session's name and the branch.
+
+*3. The code.* The code of the run is that of a43ac3110efd083c800c685420c45e7b9198e15a, the merge of the speed fix into the study branch. a43ac31 merges 4805846 into 5bef9ef. 4805846 is the child of 9ecfd35, which holds the fixes F0, F1 and F2 in src/main.rs; 4805846 adds tests and one debug_assert, and the release binary's .text is byte for byte that of 9ecfd35. By its reviewers, it runs 1.51 and 1.58 times as fast as 5bef9ef on D1-b and Q9; an arm Q takes about 0.4 GB for 4 replicates, about 1.2 GB for a batch of 12 by extrapolation.
+
+It must change no output byte. Plan §8 says this of `run` and `check`; that no output of the study changes is this change's own claim and the condition of Changes 3 to 5. The evidence:
+- (a) The acceptance of the speed fix, as its reviewer and an outside reviewer report it, each with binaries they built themselves: six probe files, base-D1-0 and base-D1-b equal to the committed files; equal SHA-256 of `study run` between the binary of 5bef9ef and the new one for U9-0, U9-b, D1-b, M5-0 and Q9 (replicates 0 to 3), and for Q9 and D1-b (replicates 0 and 1).
+- (b) The two unit tests of 4805846 that pin the new code to the old to the bit: tabulated_bins_equal_the_plain_solve_to_the_bit and certify_equals_the_uncached_polish_to_the_bit.
+- (c) The check of every machine (§5).
+- (d) At step 3 of J's probe pass, every probe file equal to search/. At join A, base-D1-0, D1-b, D3-0 and D3-b equal to 28db08c, and the other 41 complete base files equal to the hashes of Change 6 §1.
+- (e) For `study run`, of which no committed file exists. The checker made `study run <arm> 100 102 | sha256sum` on the owner's machine with a binary of a43ac31 built apart, from a clean clone (`cargo build --release --locked`, rustc 1.98.0, SHA-256 3c97409d…bf89c81), under `nice -n 19` on 4 cores. The arms were D1-0, D1-b, U9-0, U9-b, U20-b, M5-0, M5-b and Q9: arms 0 and β of each kind and one arm Q. All eight hashes equal those of Change 6 §3(e), made by the binary of 5bef9ef; every command exited with status 0, and the output went to sha256sum only and was not kept. On the same clone `cargo test` gave 67 passed, 0 failed, 3 ignored.
+- The checker reviewed the fix commit and made (e) before Change 6 was committed. Both are done.
+
+A failure of (d), or a `cmp` difference of §8, stops the run and is reported. A failure of §5 is treated as §5 says.
+
+**What the evidence does not cover.**
+- `study run` was compared between the two codes on 36 arm-replicates of 8 arms: 20 in (a) and 16 in (e). It was not compared on the other test arms.
+- Since no output is read, it is not known whether any of the 36 entered `certify` or an exact repeat under A4.4.
+- §5 on a cloud machine is a spot check (2 probe files, 2 base files, 16 replicates), not a proof for every replicate.
+- The rerun of join B compares two sessions on the same code, not against 5bef9ef.
+- The widest comparison with 5bef9ef is that of the 45 base files at join A.
+
+**The commit and the build.** The tip of study/exclusion-synthetic is the commit that holds Change 7, from the first session to the last. J and every session build from that commit, with a clean tree. The session instructions give its SHA, and a session's first recorded line tests HEAD against it. It differs from a43ac31 in PLAN.md only; J and every session show this with `git diff --stat` between the two before they build:
+
+```
+cargo test
+cargo build --release --locked
+```
+
+A failure of `cargo test` means the session does nothing and is reported. J builds once, at step 1, and uses that binary to the end. The binary embeds the commit it was built from (build.rs), and RUNLOG.md prints it. Binaries may differ by machine: each record gives the binary's SHA-256 and `rustc -V`, and what must agree is the output, which §5 checks. No binary is linked statically.
+
+*4. The order.* $B and $O are those of plan §5.
+- **Names.** The coordinator names and starts the sessions: J, A1 …, B1 …. Arms are dealt in the order in which `study arms` prints them, round robin, and each piece of work is one command under the two-hour cap of a session.
+- **J** is the owner's machine. Every command of J runs under `nice -n 19` on at most 4 cores (`taskset -c 0-3`), and J runs only the commands this change gives it.
+- **J, the probe pass and admit** (plan §1 step 2), about 9 minutes:
+  1. `git diff --stat a43ac31 HEAD`, `cargo test`, the build, then parts 1 to 3 of the check of §5.
+  2. `for s in $($B study arms $O settings); do $B study probe $s > $O/probe-$s.tsv; done`.
+  3. `cmp` every probe file with search/.
+  4. `$B study admit $O > $O/admit.md`, then `cmp` with search/admit.md.
+  5. `$B study arms $O base`, whose list the coordinator deals.
+- **Phase A, the base pass** (plan §1 step 3), about 4 sessions. Each session A_k makes `$B study base <arm> > base-<arm>.tsv 2> base-<arm>.stderr` for its arms.
+- **Join A, on J:**
+  1. The checks, all before `study check`:
+     - each A session's MACHINE.md: §5 passed and every command's exit status, where a fault status stops the run (§6);
+     - `sha256sum -c` of its SHA256SUMS;
+     - `wc -l` of each file by its kind (§6);
+     - `cmp` of any two complete copies of one arm (§8);
+     - one complete base file and its .stderr for every name of `study arms $O base`.
+
+     Then copy into $O.
+  2. `cmp` the four D base files with 28db08c, and compare the other 41 with the hashes of Change 6 §1.
+  3. `$B study check $O > $O/check.md`, whose four old rows must equal 28db08c.
+  4. The stop point of plan §1 step 4.
+  5. If the study goes on: part 4 of §5, the eight commands of Change 6 §3(e).
+  6. `$B study arms $O test`.
+
+  Then J commits the joined probe and base files, admit.md, check.md and RUNLOG.md (the base files hold no statistic of Section 3) on a branch of its own, study/exclusion-join, made from the commit of Change 7. J pushes that branch; these files are committed and public from then on. study/exclusion-synthetic does not move. The coordinator deals the names of `study arms $O test` to the B sessions; a B session needs nothing of join A, since its arms are in its instructions.
+- **Phase B, the test pass** (plan §1 step 5), about 30 sessions in waves, each with 2 arms and the rerun of 2 others. N is the number of B sessions to which the coordinator deals the list of `study arms $O test`. N is fixed at join A, before any B session starts, and N ≥ 2.
+  - Each session B_k makes `$B study run <arm> > run-<arm>.tsv 2> run-<arm>.stderr` for its arms.
+  - It also makes `$B study run <arm> 0 10 > rerun-<arm>.tsv 2> /dev/null` for the arms dealt to B_((k mod N) + 1). So B_N makes the reruns of the arms of B_1.
+  - The rerun of an arm is made by a session other than the one whose copy of that arm is joined, and J shows this from the records. The two sessions may run on the same type of hardware; each records its CPU model.
+- **Join B, on J** (plan §1 step 6):
+  1. The checks, all before `study tab`:
+     - each B session's MACHINE.md: §5 passed and every command's exit status, where a fault status stops the run (§6);
+     - `sha256sum -c` of its SHA256SUMS;
+     - `wc -l` of each file by its kind (§6);
+     - `cmp` of any two complete copies of one arm (§8);
+     - one complete run file, its .stderr and one complete rerun file for every name of `study arms $O test`, the rerun from a session other than the one whose copy is joined.
+
+     Then copy into $O, the reruns as $O/rerun/run-<arm>.tsv.
+  2. `$B study tab $O > $O/TABLES.md`, once. A `tab` that ends with an error has written no table; it is reported before anything else is done.
+  3. Then the rerun comparison, over `$B study arms $O test`, which keeps the RUNLOG line at its start: `head -n 11 $O/run-$a.tsv | cmp - $O/rerun/run-$a.tsv`, written to rerun/compare.txt as in plan §5.
+  4. The acceptance needs "identical" for every arm. A DIFFER is reported, and nothing is replaced or made again without the owner.
+  5. REPORT.md.
+  6. One commit on study/exclusion-join, after the commit of join A, checked by the checker. It holds:
+     - out/;
+     - every session's MACHINE.md and SHA256SUMS, failed sessions included, with a list of every session's branch and head commit;
+     - the report.
+
+     Only study/exclusion-join moves. Whether and how it reaches study/exclusion-synthetic is decided with the pull request of the report.
+
+*5. The check of a machine, before any work.* After `cargo test` and the build:
+1. the CPU flags include fma and avx2;
+2. `$B study probe D1` and `$B study probe U9` are `cmp`-equal to probe-D1.tsv and probe-U9.tsv of search/;
+3. `$B study base D1-0` and `$B study base D1-b` (standard error discarded) are `cmp`-equal to the files of out/ at 28db08c;
+4. for J and every B session: the eight commands of Change 6 §3(e) give the eight hashes recorded there, with the output going to sha256sum only. J makes this part at join A after the stop point (§4); a B session makes it before its work. The hash of an arm of the eight is checked even if that arm is not a test arm after check.md, since this is a check of the machine; no file of it is kept.
+
+A session that fails any part does nothing else. It pushes its record, with the part that failed, and its share goes to another session. A failure of any part on J stops the run and is reported: J has no other session to take its share.
+
+*6. How pieces come back.*
+- **Public before the tabulation.** A session can only push to a branch of the public repository. Each session pushes one branch, the one the cloud service gives it. Its name is in the session's report and in MACHINE.md, and the final commit lists every session's branch and head commit. The branch holds docs/exclusion-study/pieces/<name>/ with the session's output files, SHA256SUMS and MACHINE.md. So the raw output files, the run-* files with every per-replicate statistic included, are public before the tabulation. The rule of §7 binds those it names, not readers of the repository.
+- **MACHINE.md** holds:
+  - the session's name (A1, B1, …) and the branch name, recorded as the git ref it is, which is public on the remote in any case;
+  - the commit, the instance type, the CPU model and flags, the kernel, `rustc -V`, glibc, the binary's SHA-256;
+  - the output of `git diff --stat a43ac31 HEAD` and the result of §5;
+  - each command with its start, end and exit status.
+
+  It holds no session identifier of the cloud service, no host or user name, no address, and no path outside the worktree.
+- **A file is taken as complete**, by its kind, when:
+  - **base-*.tsv and run-*.tsv:** its command exited with status 0 (recorded in MACHINE.md); SHA256SUMS was made after that exit, and `sha256sum -c` passes on J; `wc -l` gives 301; and `Table::read` accepts it in `check` or `tab`, which needs exactly 300 rows after the header and checks nothing else;
+  - **rerun-*.tsv:** its command exited with status 0; `sha256sum -c` passes on J; `wc -l` gives 11;
+  - **base-*.stderr and run-*.stderr:** the command that wrote it exited with status 0; `sha256sum -c` passes on J; `wc -l` gives 25, one line per batch of 12.
+- **A non-zero exit** of `probe`, `base` or `run`, with its status in MACHINE.md either way:
+  - **Status 1, 101, 132, 134, 135, 136 or 139** is a program fault: 1 when a command ends with an error, 101 on a panic, and the others when the program is killed by SIGILL, SIGABRT, SIGBUS, SIGFPE or SIGSEGV. It stops the whole run and is reported, and the last line of its standard error is left unread in its file.
+  - **Any other non-zero status** (another signal, the two-hour cap, the end of the session) is a lost piece of §8, run again whole from the same seeds.
+  - The fault statuses are those of `base` or `run` as a command of the work. In a line of the check of §5, or of the two tests before the build, the recorded status is that of `cmp` or `test`; a non-zero status there is a failure of §5 (or of the set-up), not a program fault.
+- **RUNLOG.md** is written only on J, by `arms`, `admit`, `check` and `tab`, as before. Its lines no longer mark the start and end of the passes; MACHINE.md does. `tab` appends its line before it reads any file, so the checks of join B come before it.
+- The pieces branches stay on the remote, and the final commit carries every record so that nothing rests on them.
+
+*7. Nobody reads a run file before `study tab`.* No session and no one who takes part in the study (the owner, the coordinator, the writer, the checker) reads, prints, views, greps or summarises a run-*.tsv, run-*.stderr or rerun file, or computes on one, before `$B study tab` has run on J.
+- **Allowed before then:**
+  - writing them by redirection;
+  - sha256sum and sha256sum -c;
+  - `wc -l` and `ls -l`;
+  - `cmp` between two complete copies of one arm;
+  - cp and `mkdir -p`;
+  - `git fetch`, `git checkout <ref> -- docs/exclusion-study/pieces/<name>/`, git add, commit and push;
+  - `tab`.
+
+  `git show` and `git diff` on those files are not allowed.
+- The rerun comparison comes after `tab`.
+- Every session's instructions say this in these words.
+- The wall times that `tab` sums from the .stderr files come from several machines. They decide nothing (plan §7 item 6), and REPORT.md says so.
+
+*8. A failed or lost session.*
+- A session that fails §5, ends, is lost, ends a piece with a status that is neither 0 nor a fault status of §6, or pushes a file that fails the checks of §6 has its arms, and its reruns, made again whole from the same seeds. Each is made by a session that passed §5; a rerun is not made by the session whose copy of that arm is joined.
+- Its partial files are not used and not read.
+- No arm is dropped or chosen by outcome: every arm and every rerun of the list is made until a complete copy exists.
+- If an arm or a rerun has its piece lost in three sessions, the run stops and this is reported to the owner. A session that fails §5 counts as a loss of each of its arms and reruns. No arm is dropped. Such a stop is a stop of procedure, since the length of life of a session is not measured. The owner decides how the run goes on (for example with fewer arms per session), and nothing already made is discarded.
+- If two complete copies of one arm exist, they are compared with `cmp`. A difference stops the run and is reported.
+- Every failed session is reported with its record.
+
+*9. What Changes 6 and 7 override.*
+- **Plan §1 step 6.** The rerun is made in phase B by a session other than the one whose copy is joined, and compared after `tab` on J.
+- **The order of plan §1.** The replicates of Change 6 §2 and §3(e), and those of §3(e) above, depart from it. Statistics of Section 3 were formed, unread, outside the test pass and before the check.md of the new settings (steps 3 to 5). Those of the audit, the pilot and Change 6 §3(e) were made by the binary of 5bef9ef, before the code of the run (a43ac31) was committed (step 1).
+- **The command block of plan §5.** The same commands, made by J and the sessions as in §4, with `cargo build --release --locked` in place of `cargo build --release` and with the check of §5.
+- **Plan §5: "These lines mark the start and the end of the probe, base and test passes; the rerun, part of the tabulation, has a line at its start only."** They no longer mark the passes; MACHINE.md records them. The reruns are made in phase B and recorded in MACHINE.md; the RUNLOG line of `arms $O test` marks the start of the comparison only.
+- **Plan §5: "The output files are committed with the report".** The probe and base files, admit.md, check.md and RUNLOG.md are committed and public after join A, on study/exclusion-join. The rest are committed with the report, on the same branch. The pieces are public on the sessions' branches before either.
+- **Plan §5, Cost: the estimate** (the sentences up to "on 24 cores"). It is replaced by:
+  - about 60 session-hours on 4-core sessions, from the pilot's figures at 5bef9ef (about 13 s per probe file, 5 min per base arm and 55 min per test arm) and the speed fix;
+  - the owner approved an estimate of up to about 50 US dollars, from the pilot's 0.40 dollars for 30 minutes;
+  - the cost of sessions that wait is not measured.
+
+  The last two sentences of plan §5 Cost stay in force: no outcome stops the run early, only a program fault does, and the rule for a window fit under the approximate search stands. The run also stops on a failed identity check (§3(d); a `cmp` difference of §8; a DIFFER), on a failure of §5 on J, and on the cap of §8. None of these is an outcome of the study.
+- **Plan §8: "src/main.rs gains one dispatch line", and the new files "call the merged private functions unchanged".**
+  - The speed fix changes the bodies of merged functions in src/main.rs (+337, −54: growth, bins, polish, certify), and no output byte (§3).
+  - "No output of `run` or `check` changes; the end-to-end tests of src/driver.rs check that" holds: `cargo test` at a43ac31 gave 67 passed, 0 failed, 3 ignored.
+  - The step-5 code is built on the code of this run, the speed fix included, as plan §8 says: "So the real run uses the code the study validated".
+- **Plan §7 item 6.** The wall times are sums over machines.
+- **Change 3: "After that the block of plan §5 runs again from the top".** It runs as in §4 here, with its byte-for-byte conditions checked on J.
+- Nothing in plan §9 and no number of Changes 3 to 5.
