@@ -1559,6 +1559,8 @@ mod tests {
                     _ => c[2] == text(&zw),
                 };
                 assert!(z_ok, "{}: Z {} against {zw:?}", rule.0, c[2]);
+                let demoted = if CUTS[i].1 { "yes" } else { "no" };
+                assert_eq!(c[..2], [CUTS[i].0.to_string(), demoted.to_string()]);
                 if CUTS[i].1 {
                     assert_eq!(c[3..], ["demoted (reported, decides nothing)", "–", "–"]);
                 } else {
@@ -1574,6 +1576,33 @@ mod tests {
                         c[3]
                     );
                 }
+            }
+            // D-1 at F− and F+, from the T_D the output prints at each floor: its outcome and
+            // Z, flagged where the outcome differs from that at F̂
+            let t_d = |k: usize| -> Vec<Stat> {
+                let v = RUNS.map(|r| printed(&out, &format!("T_D_{r}"))[k]);
+                let f = |v: &str| {
+                    v.parse()
+                        .map_err(|_| v.trim_start_matches("nc: ").to_string())
+                };
+                v.iter().map(|v| f(v)).collect()
+            };
+            for k in 1..3 {
+                let s = t_d(k);
+                let why: Vec<&str> = s
+                    .iter()
+                    .filter_map(|s| s.as_ref().err().map(|e| &e[..]))
+                    .collect();
+                let mut want = match event(6, &s, 0.0) {
+                    Some(true) => "fired".to_string(),
+                    Some(false) => "not fired".to_string(),
+                    None => format!("not computable: {}", why.join("; ")),
+                };
+                want += &format!(", Z = {}", text(&z(6, &s)));
+                if event(6, &s, 0.0) != event(6, &t_d(0), 0.0) {
+                    want += "; FLAG: differs from F̂";
+                }
+                assert_eq!(printed(&out, "D-1")[3 + k], want, "D-1 at floor {k}");
             }
             let fires = event(6, &RUNS.map(|r| stat(&format!("T_D_{r}"))), 0.0) == Some(true);
             assert!(out.contains(A1) && out.contains(D1) == fires);

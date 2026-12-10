@@ -664,8 +664,9 @@ pub fn program(dir: &str, record: &str) -> Result<String, String> {
     let runs: [Rec; 3] = std::array::from_fn(|r| Rec::new(data::col(&files[r].0, 1), true));
     let probes: [Probe; 3] = std::array::from_fn(|r| {
         let f = &files[r + 3].0;
-        let (t, ph, po2) = (data::col(f, 0), data::col(f, 1), data::col(f, 2));
-        Probe { t, ph, po2 }
+        let (t, po2) = (data::col(f, 0), data::col(f, 2));
+        // pH, column 2, is not used (Section 4, item 3)
+        Probe { t, ph: vec![], po2 }
     });
     let s2 = Rec::new(data::col(&files[6].0, 1), true);
     let mut cmp = String::from("| Item | Computed | Recorded | Same |\n|---|---|---|---|\n");
