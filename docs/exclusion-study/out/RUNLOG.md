@@ -7,3 +7,5 @@
 - 1796828052 s (Unix time): study arms docs/exclusion-study/out base; binary SHA-256 591e7ce1b0a6e556b6351b54e53c02089932e13ae10025b360d7cb9c3bbf7d8d; commit 43e5a951459a6cda4314e0b7aad0d9d2e7b44829
 - 1796835868 s (Unix time): study check docs/exclusion-study/out; binary SHA-256 591e7ce1b0a6e556b6351b54e53c02089932e13ae10025b360d7cb9c3bbf7d8d; commit 43e5a951459a6cda4314e0b7aad0d9d2e7b44829
 - 1796836036 s (Unix time): study arms docs/exclusion-study/out test; binary SHA-256 591e7ce1b0a6e556b6351b54e53c02089932e13ae10025b360d7cb9c3bbf7d8d; commit 43e5a951459a6cda4314e0b7aad0d9d2e7b44829
+- 1796874210 s (Unix time): study tab docs/exclusion-study/out; binary SHA-256 591e7ce1b0a6e556b6351b54e53c02089932e13ae10025b360d7cb9c3bbf7d8d; commit 43e5a951459a6cda4314e0b7aad0d9d2e7b44829
+- 1796874211 s (Unix time): study arms docs/exclusion-study/out test; binary SHA-256 591e7ce1b0a6e556b6351b54e53c02089932e13ae10025b360d7cb9c3bbf7d8d; commit 43e5a951459a6cda4314e0b7aad0d9d2e7b44829
