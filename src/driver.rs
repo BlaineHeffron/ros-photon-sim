@@ -1255,6 +1255,7 @@ fn outcomes(rows: &[Row]) -> String {
 fn provenance(
     sums: &[(&str, String)],
     readme: &str,
+    spec: &str,
     (voids, _, no_q, q): (usize, usize, usize, f64),
 ) -> String {
     let listed = |name: &str| {
@@ -1264,7 +1265,7 @@ fn provenance(
         })
     };
     let mut out = format!(
-        "## Provenance\n\n- Build: git commit {}\n- Specification: docs/model-spec.md as amended through Amendment 6 (A6.1–A6.16)\n- Seeds: none (the driver draws no random numbers)\n- Control breaches (A2.15): {voids} voided fits, {no_q} checked points with no q, largest q {}. Every fit searched with exact bin values (Eq. 10).\n\n| File read | SHA-256 | Against data/README.md |\n|---|---|---|\n",
+        "## Provenance\n\n- Build: git commit {}\n- Specification: {spec}\n- Seeds: none (the driver draws no random numbers)\n- Control breaches (A2.15): {voids} voided fits, {no_q} checked points with no q, largest q {}. Every fit searched with exact bin values (Eq. 10).\n\n| File read | SHA-256 | Against data/README.md |\n|---|---|---|\n",
         env!("GIT_COMMIT"),
         num(q)
     );
@@ -1498,12 +1499,14 @@ pub fn run(dir: &str) -> Result<String, String> {
         provenance(
             &sums,
             include_str!("../data/README.md"),
+            "docs/model-spec.md as amended through Amendment 6 (A6.1–A6.16)",
             breaches(ls.iter().flat_map(Ladder::fits))
         )
     ))
 }
 
 mod exclusion;
+pub use exclusion::{RECORD, program};
 pub mod study;
 
 #[cfg(test)]
@@ -2470,6 +2473,9 @@ mod tests {
         )
         .unwrap();
         let out = run(&dir).unwrap();
+        // the run of Section 7 stops there, before any statistic of Section 3 (Section 7.1)
+        let stop = program(&dir, RECORD).unwrap_err();
+        assert_eq!(stop, format!("{}: {S2_OPEN}", exclusion::STOP));
         std::fs::remove_dir_all(&dir).unwrap();
         assert!(
             out.lines()
@@ -2885,7 +2891,12 @@ mod tests {
             ("y.csv", "cc33".into()),
             ("z.csv", "dd44".into()),
         ];
-        let p = provenance(&sums, readme, (1, 0, 2, 0.004));
+        let p = provenance(
+            &sums,
+            readme,
+            "docs/model-spec.md as amended through Amendment 6 (A6.1–A6.16)",
+            (1, 0, 2, 0.004),
+        );
         assert!(p.contains("| x.csv | aa11 | matches |"), "{p}");
         assert!(
             p.contains("| y.csv | cc33 | DIFFERS: data/README.md lists bb22 |"),
@@ -2908,7 +2919,7 @@ mod tests {
         let readme = include_str!("../data/README.md");
         for (name, _, _) in data::FILES {
             assert!(
-                provenance(&[(name, "0".into())], readme, (0, 0, 0, 0.0)).contains("DIFFERS"),
+                provenance(&[(name, "0".into())], readme, "s", (0, 0, 0, 0.0)).contains("DIFFERS"),
                 "{name}"
             );
         }
@@ -2916,7 +2927,7 @@ mod tests {
 
     /// Lengths in rows of runs a, b, c, the 0.1 mM and 1 mM ascorbate runs, S2 and S3:
     /// those of the dataset (structural table, Section A).
-    const REAL: [usize; 7] = [85_043, 71_170, 62_142, 74_199, 96_583, 63_408, 133_769];
+    pub(crate) const REAL: [usize; 7] = [85_043, 71_170, 62_142, 74_199, 96_583, 63_408, 133_769];
 
     /// Fenton amplitudes A of files a-l (synthetic truth): 0, 10^7, 10^8, 10^9 cells.
     const FENTON_A: [f64; 4] = [4000.0, 5000.0, 14_000.0, 8000.0];
@@ -2954,7 +2965,7 @@ mod tests {
     /// multiplied by 0.25 (0.1 mM) or 0 (1 mM) from INJ, after a zero block of 187 or 285
     /// s; no probe. S2: F + 150 l(t). S3: 45 cps, 135 cps from 17 to 19 h. Fenton: 100
     /// cps, then from bin 40 100 + A (1 + t/2 s)^(-0.8). Counts are Poisson draws.
-    fn write_dataset(dir: &str, len: [usize; 7], seed: u64) {
+    pub(crate) fn write_dataset(dir: &str, len: [usize; 7], seed: u64) {
         let rng = &mut StdRng::seed_from_u64(seed);
         let x = TRUTH_FIXED;
         let draw = |c: f64, rng: &mut StdRng| Poisson::new(c).unwrap().sample(rng);
@@ -3024,7 +3035,7 @@ mod tests {
     }
 
     /// A fresh directory under the system temporary directory.
-    fn temp(tag: &str) -> String {
+    pub(crate) fn temp(tag: &str) -> String {
         let d = std::env::temp_dir().join(format!("ros-photon-sim-{tag}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         d.to_string_lossy().into_owned()

@@ -10,7 +10,6 @@ use rand::Rng;
 use std::f64::consts::{PI, TAU};
 use std::time::Instant;
 
-const RUNS: [&str; 3] = ["a", "b", "c"];
 /// Rows of the photon files, probe samples and fitted 1 h bins of runs a, b, c.
 const LEN: [usize; 3] = [85_043, 71_170, 62_142];
 const K: [usize; 3] = [284, 238, 208];
@@ -482,22 +481,9 @@ fn counts(rate: impl Fn(usize) -> f64, len: usize, sd: f64, rng: &mut StdRng) ->
         .collect()
 }
 
-/// A statistic as the TSV writes it: shortest round-trip form, or "nc: " and the reason.
-fn text(s: &Stat) -> String {
-    match s {
-        Ok(v) => v.to_string(),
-        Err(e) => format!("nc: {}", e.replace(['\t', '\n'], " ")),
-    }
-}
-
-/// One replicate of an arm (plan §4), as (column, value): the S2 calibration, t_d and the
-/// base fits; with full also every statistic of Section 3. An error only for a fault.
-fn replicate(
-    a: Arm,
-    j: usize,
-    full: bool,
-    lat: &[Latent; 3],
-) -> Result<Vec<(String, String)>, String> {
+/// The synthetic files of replicate j of arm a (plan §2, §4): S2, the photon files of runs a,
+/// b and c and their probes, and the seed of the photon stream.
+fn synth(a: Arm, j: usize, lat: &[Latent; 3]) -> (Rec, [Rec; 3], [Probe; 3], u64) {
     let (set, s) = (&SETTINGS[a.s], a.s as u64 + 1);
     let probes: [Probe; 3] = std::array::from_fn(|r| reading(set, a.s, r, j, &lat[r]));
     let seed = 200_000_000 + 1_000_000 * s + j as u64;
@@ -535,6 +521,19 @@ fn replicate(
             |k: usize| fc + a_r * ell(mid(k), &xr) + cell(a.v, g_r, l.g[k], l.rho[k], o[k].ln());
         Rec::new(counts(c, LEN[r], S_SYS, rng), true)
     });
+    (s2, recs, probes, seed)
+}
+
+/// One replicate of an arm (plan §4), as (column, value): the S2 calibration, t_d and the
+/// base fits; with full also every statistic of Section 3. An error only for a fault.
+fn replicate(
+    a: Arm,
+    j: usize,
+    full: bool,
+    lat: &[Latent; 3],
+) -> Result<Vec<(String, String)>, String> {
+    let s = a.s as u64 + 1;
+    let (s2, recs, probes, seed) = synth(a, j, lat);
     let series: [Series; 3] = std::array::from_fn(|r| {
         let p = &probes[r];
         let d = data::grid(&recs[r].y, &recs[r].out, 3600, Some((&p.t, &p.po2)));
@@ -612,55 +611,19 @@ fn replicate(
         ex = par([0, 1, 2].map(b))
             .into_iter()
             .collect::<Result<Vec<_>, String>>()?;
-        for (r, n) in RUNS.iter().enumerate() {
-            let p = &pa[r];
-            let bins = p
-                .bins
-                .as_ref()
-                .map(|b| b.iter().map(|i| i.to_string()).collect::<Vec<_>>());
-            put(
-                format!("B_{n}"),
-                bins.map_or_else(|e| text(&Err(e.clone())), |b| b.join(" ")),
-            );
-            put(format!("PA_chi2_L1_{n}"), text(&p.chi2_l1));
-            let xs: Vec<&str> = ["own"]
-                .into_iter()
-                .chain(RUNS.iter().copied().filter(|m| m != n))
-                .chain(["cub"])
-                .collect();
-            for (i, xn) in xs.iter().enumerate() {
-                put(format!("PA_chi2_{xn}_{n}"), text(&p.chi2[i]));
-                put(format!("PA_beta_{xn}_{n}"), text(&p.beta[i]));
-            }
-            for (i, xn) in xs[1..].iter().enumerate() {
-                put(format!("A_{xn}_{n}"), text(&p.adv[i]));
-            }
-            put(format!("A_{n}"), text(&p.a));
-        }
-        put("S_A".into(), text(&s_a([&pa[0].a, &pa[1].a, &pa[2].a])));
-        for (r, n) in RUNS.iter().enumerate() {
-            let (w, dr, _) = &ex[r];
-            for (i, win) in ["pre", "post", "early"].iter().enumerate() {
-                for (k, q) in ["beta", "G", "chi2"].iter().enumerate() {
-                    put(format!("{q}_{win}_{n}"), text(&w[i][k]));
-                }
-            }
-            put(format!("d_{n}"), text(dr));
-        }
         let f_hat: Stat = fx.as_ref().map(|x| x.f).map_err(String::clone);
-        for (r, n) in RUNS.iter().enumerate() {
-            let [t_up, delta, nr] = p_c(&probes[r], &tds[r]);
-            let [d, om, t] = p_d(&recs[r], &probes[r], &tds[r], &f_hat);
-            for (k, v) in ["t_up", "delta", "n", "D", "Om", "T_D"]
-                .iter()
-                .zip([t_up, delta, nr, d, om, t])
-            {
-                put(format!("{k}_{n}"), text(&v));
-            }
+        let pcd: Vec<[Stat; 6]> = (0..3)
+            .map(|r| p_cd(&recs[r], &probes[r], &tds[r], &f_hat))
+            .collect();
+        for (k, v) in section3(&pa, &ex, &pcd) {
+            put(k, v);
         }
         let open = |f: &[&Fit]| f.iter().filter(|f| !f.converged()).count().to_string();
-        let pf: Vec<&Fit> = pa.iter().flat_map(|p| &p.fits).collect();
-        let wf: Vec<&Fit> = ex.iter().flat_map(|e| &e.2).collect();
+        let pf: Vec<&Fit> = pa
+            .iter()
+            .flat_map(|p| p.fits.iter().map(|f| &f.1))
+            .collect();
+        let wf: Vec<&Fit> = ex.iter().flat_map(|e| e.2.iter().map(|f| &f.1)).collect();
         put("open_PA".into(), open(&pf));
         put("open_window".into(), open(&wf));
         fits.extend(pf.into_iter().chain(wf));
@@ -1475,6 +1438,208 @@ pub fn main(args: &[String]) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::driver::tests::{REAL, temp, write_dataset};
+
+    /// Replicate j of arm as files laid out as the dataset (data::FILES) in a fresh directory:
+    /// S2, the photon files of runs a, b and c and their probe files from synth, the readings
+    /// and times in shortest round-trip form and pH 7; the ascorbate, S3 and Fenton files by
+    /// the recipe of the end-to-end test of src/driver.rs. Returns the directory and every
+    /// reading written.
+    fn dataset(arm: &str, j: usize) -> (String, Vec<f64>) {
+        let a = Arm::parse(arm).unwrap();
+        let lat = [0, 1, 2].map(|r| latent(r, SETTINGS[a.s].tau_rho));
+        let (s2, recs, probes, _) = synth(a, j, &lat);
+        let dir = temp(&format!("{arm}-{j}"));
+        write_dataset(&dir, [7200, 7200, 7200, REAL[3], REAL[4], 7200, REAL[6]], 7);
+        let put = |i: usize, t: String| std::fs::write(format!("{dir}/{}", data::FILES[i].0), t);
+        let rows = |y: &[f64], sep: char| -> String {
+            y.iter()
+                .enumerate()
+                .map(|(j, c)| format!("{j}{sep}{c}\n"))
+                .collect()
+        };
+        for (r, p) in probes.iter().enumerate() {
+            put(r, rows(&recs[r].y, ';')).unwrap();
+            let line = |(t, p): (&f64, &f64)| format!("{t};7;{p};178;30\n").replace('.', ",");
+            put(r + 3, p.t.iter().zip(&p.po2).map(line).collect()).unwrap();
+        }
+        put(9, rows(&s2.y, ',')).unwrap();
+        (dir, probes.into_iter().flat_map(|p| p.po2).collect())
+    }
+
+    /// The cells after the first of the row of out that starts "| name |".
+    fn printed<'a>(out: &'a str, name: &str) -> Vec<&'a str> {
+        let l = out.lines().find(|l| l.starts_with(&format!("| {name} |")));
+        let l = l.unwrap_or_else(|| panic!("no row {name}"));
+        l.trim_end_matches(" |").split(" | ").skip(1).collect()
+    }
+
+    /// The recovery check of step 5 (Section 5): the program of Section 7, as the command line
+    /// calls it, on replicates of the study's generator written as files, with the record
+    /// that `run` makes of the same files; what it prints against the committed row of the
+    /// replicate (docs/exclusion-study/out), made by the study's code on the same series.
+    #[test]
+    fn recovery_on_the_study_series() {
+        for (arm, j) in [("D1-b", 0), ("U14-0", 0)] {
+            let (dir, readings) = dataset(arm, j);
+            let record = run(&dir).unwrap();
+            // the committed record against these files: a stop at line 5, before the base fits
+            let stop = program(&dir, RECORD).unwrap_err();
+            assert!(
+                stop.starts_with(STOP) && stop.contains("line 5: F: computed"),
+                "{stop}"
+            );
+            let out = program(&dir, &record).unwrap();
+            let path = format!(
+                "{}/docs/exclusion-study/out/run-{arm}.tsv",
+                env!("CARGO_MANIFEST_DIR")
+            );
+            let tsv = std::fs::read_to_string(path).unwrap();
+            let mut lines = tsv.lines().map(|l| l.split('\t').collect::<Vec<_>>());
+            let head = lines.next().unwrap();
+            let row = lines.nth(j).unwrap();
+            assert_eq!(row[1], j.to_string());
+            // (a) exact where no search is involved; (b) a tolerance where a fit's search
+            // ends, the study's approximate, the program's exact (R-5)
+            let exact = [
+                "S2_", "t_d_", "B_", "t_up_", "delta_", "n_", "D_", "Om_", "T_D_",
+            ];
+            let skip = [
+                "arm",
+                "rep",
+                "probe_seed_a",
+                "photon_seed",
+                "S2_converged",
+                "open_",
+                "ctl_",
+            ];
+            let mut bad = vec![];
+            for (n, want) in head.iter().zip(&row) {
+                if skip.iter().any(|s| n.starts_with(s)) {
+                    continue;
+                }
+                let got = printed(&out, n)[0];
+                let tol = if n.contains("chi2") { 1e-4 } else { 1e-3 };
+                let ok = match (
+                    exact.iter().any(|p| n.starts_with(p)),
+                    got.parse::<f64>(),
+                    want.parse::<f64>(),
+                ) {
+                    (true, ..) => got == *want,
+                    (_, Ok(g), Ok(w)) => (g - w).abs() <= tol * w.abs().max(1.0),
+                    (_, Err(_), Err(_)) => got.starts_with("nc: ") && want.starts_with("nc: "),
+                    _ => false,
+                };
+                if !ok {
+                    bad.push(format!("{n}: program {got}, study {want}"));
+                }
+            }
+            assert!(bad.is_empty(), "{arm} {j}: {bad:#?}");
+            // (c) the rules: Z of the row's statistics; D-1's outcome at its cut; the demoted six
+            let stat = |n: &str| -> Stat {
+                let v = row[head.iter().position(|h| *h == n).unwrap()];
+                v.parse()
+                    .map_err(|_| v.trim_start_matches("nc: ").to_string())
+            };
+            for (i, rule) in RULES.iter().enumerate() {
+                let s: Vec<Stat> = match rule.1 {
+                    "S_A" => vec![stat("S_A")],
+                    p => RUNS.iter().map(|r| stat(&format!("{p}_{r}"))).collect(),
+                };
+                let (c, zw) = (printed(&out, rule.0), z(i, &s));
+                let z_ok = match (c[2].parse::<f64>(), &zw) {
+                    (Ok(g), Ok(w)) if i < 4 => (g - w).abs() <= 1e-3 * w.abs().max(1.0),
+                    _ => c[2] == text(&zw),
+                };
+                assert!(z_ok, "{}: Z {} against {zw:?}", rule.0, c[2]);
+                if CUTS[i].1 {
+                    assert_eq!(c[3..], ["demoted (reported, decides nothing)", "–", "–"]);
+                } else {
+                    let want = match event(i, &s, CUTS[i].0) {
+                        Some(true) => "fired",
+                        Some(false) => "not fired",
+                        None => "not computable",
+                    };
+                    assert!(
+                        c[3].starts_with(want),
+                        "{}: {} against {want}",
+                        rule.0,
+                        c[3]
+                    );
+                }
+            }
+            let fires = event(6, &RUNS.map(|r| stat(&format!("T_D_{r}"))), 0.0) == Some(true);
+            assert!(out.contains(A1) && out.contains(D1) == fires);
+            // (d) the truth of S2 and the band of F from the row of the fractional RMS (A5.8)
+            let v = |n: &str, k: usize| printed(&out, n)[k].parse::<f64>().unwrap();
+            let (f, rms) = (v("S2_F", 0), v("S2_rms", 0));
+            assert!((f - 76.87937116815307).abs() < 8.0, "{f}");
+            let sd = if rms <= 0.005 { 9.3 } else { 21.0 };
+            let band = format!(
+                "F− = {} cps, F+ = {} cps",
+                (f - 2.0 * sd).max(0.0),
+                f + 2.0 * sd
+            );
+            assert!(out.contains(&band), "{band}");
+            // (e) D_b and D_c at the three floors equal those of T3 in run's record; D_a
+            // rises with F; what does not rest on F is printed once
+            let t3: Vec<&str> = record.lines().filter(|l| l.starts_with("| T3 |")).collect();
+            for (k, t3) in t3.iter().enumerate() {
+                for r in ["b", "c"] {
+                    let d = t3
+                        .split(&format!("D_{r} = "))
+                        .nth(1)
+                        .unwrap()
+                        .split(';')
+                        .next();
+                    assert_eq!(d, Some(printed(&out, &format!("D_{r}"))[k]), "D_{r} at {k}");
+                }
+            }
+            assert!(v("D_a", 1) < v("D_a", 0) && v("D_a", 0) < v("D_a", 2));
+            let once = [
+                "B",
+                "t_up",
+                "delta",
+                "n",
+                "Om",
+                "window_pre",
+                "window_post",
+                "window_early",
+            ];
+            for n in once.iter().flat_map(|n| RUNS.map(|r| format!("{n}_{r}"))) {
+                assert_eq!(printed(&out, &n)[1..], ["–", "–"], "{n}");
+            }
+            // the probe files: no reading is printed (Section 7.2)
+            // in full precision or as num prints it
+            let words: Vec<&str> = out
+                .split([' ', '|', ',', ';', '(', ')', '[', ']', '\n'])
+                .collect();
+            let shown: Vec<f64> = words.iter().filter_map(|t| t.parse().ok()).collect();
+            let hits: Vec<f64> = (readings.iter().copied())
+                .filter(|p| shown.contains(p) || words.contains(&num(*p).as_str()))
+                .collect();
+            assert!(hits.is_empty(), "readings printed: {hits:?}");
+            assert!(out.contains("## What was printed about the probe files"));
+            if arm == "D1-b" {
+                // a recorded digit of line 40 changed: a stop after the base comparison that
+                // names the item and the recorded text, not the computed statistic (A1)
+                let l40 = record
+                    .lines()
+                    .find(|l| l.starts_with("| c, held out a and b | L2 |"));
+                let l40 = l40.unwrap();
+                let chi = l40.split(" | ").nth(3).unwrap();
+                let last = chi.chars().last().unwrap().to_digit(10).unwrap();
+                let bumped = format!("{}{}", &chi[..chi.len() - 1], (last + 1) % 10);
+                let changed = l40.replacen(&format!(" {chi} "), &format!(" {bumped} "), 1);
+                let stop = program(&dir, &record.replacen(l40, &changed, 1)).unwrap_err();
+                let want = format!(
+                    "{STOP}: differs from the record: line 40, L2: chi2, calibration: recorded {bumped}"
+                );
+                assert_eq!(stop, want);
+            }
+            std::fs::remove_dir_all(&dir).unwrap();
+        }
+    }
 
     #[test]
     fn u_reading_against_the_closed_form_of_p3() {

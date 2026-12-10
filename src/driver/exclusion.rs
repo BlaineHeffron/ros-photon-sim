@@ -4,6 +4,8 @@
 
 use super::*;
 
+pub(crate) const RUNS: [&str; 3] = ["a", "b", "c"];
+
 /// The chi2 of a fit, or why it is not computable (R-7).
 fn conv(f: &Fit, what: &str) -> Stat {
     match f.converged() {
@@ -128,7 +130,7 @@ fn cubic_regressor(p: &Probe, t_end: f64) -> Result<impl Fn(f64) -> f64, String>
 
 /// P-A on one run (Section 3.1): B_r; chi2 of L1; chi2 and β̂ of L2 with the regressors
 /// own, the two donors (in run order) and the cubic; A_r(X) of the three placebos; A_r; and
-/// every fit made.
+/// every fit made, named by its rung or, for L2, by its regressor.
 pub(crate) struct Pa {
     pub bins: Result<Vec<f64>, String>,
     pub chi2_l1: Stat,
@@ -136,7 +138,7 @@ pub(crate) struct Pa {
     pub beta: [Stat; 4],
     pub adv: [Stat; 3],
     pub a: Stat,
-    pub fits: Vec<Fit>,
+    pub fits: Vec<(&'static str, Fit)>,
 }
 
 /// P-A on run r of the three runs (their series, probes and t_d in s), at the S2 quantities.
@@ -212,9 +214,9 @@ pub(crate) fn p_a(
         beta,
         adv,
         a,
-        fits: [l0, l1]
+        fits: [("L0", l0), ("L1", l1)]
             .into_iter()
-            .chain(l2.into_iter().flatten())
+            .chain(names.into_iter().zip(l2).filter_map(|(n, f)| Some((n, f?))))
             .collect(),
     }
 }
@@ -280,11 +282,26 @@ pub(crate) fn window(
     ))
 }
 
+/// The windows of P-B and P-G (Sections 3.2, 3.3) as bin indices of the kept bins of d, its
+/// drop at td s: before the drop, after it, and bins 1 to 9.
+pub(crate) fn windows(d: &Series, td: &Stat) -> [Result<Vec<f64>, String>; 3] {
+    let pick = |keep: &dyn Fn(f64) -> bool| -> Vec<f64> {
+        d.t.iter().map(|t| t.floor()).filter(|&i| keep(i)).collect()
+    };
+    [
+        td.clone()
+            .map(|td| pick(&|i| (i + 1.0) * 3600.0 <= td - sec(0.25))),
+        td.clone().map(|td| pick(&|i| i * 3600.0 >= td + sec(0.5))),
+        Ok(pick(&|i| i + 1.0 <= 10.0)),
+    ]
+}
+
 /// P-B and P-G (Sections 3.2, 3.3) on run r (its series and t_d in s): [β̂, Ĝ, chi2] of the
-/// window fits before the drop, after it and on bins 1 to 9; d_r; and the fits made. base:
+/// window fits before the drop, after it and on bins 1 to 9; d_r; and the fits made, named
+/// by their window. base:
 /// the L0 and L1 steps of the base fits and the S2 quantities, or why there are none. An
 /// error only for a fault (A4.3).
-pub(crate) type Exponents = ([[Stat; 3]; 3], Stat, Vec<Fit>);
+pub(crate) type Exponents = ([[Stat; 3]; 3], Stat, Vec<(&'static str, Fit)>);
 pub(crate) fn exponents(
     d: &Series,
     td: &Stat,
@@ -300,19 +317,17 @@ pub(crate) fn exponents(
         Ok((s1.shape, nuisance(&s1.fits[r]), x))
     };
     let mut fits = vec![];
-    let mut one = |keep: Result<Box<dyn Fn(f64) -> bool>, String>| match (at(), keep) {
+    let mut one = |name, w: Result<Vec<f64>, String>| match (at(), w) {
         (Err(e), _) | (_, Err(e)) => Ok([0; 3].map(|_| Err(e.clone()))),
-        (Ok((s, n, x)), Ok(k)) => window(d, k, s, n, x).map(|(v, f)| {
-            fits.extend(f);
+        (Ok((s, n, x)), Ok(w)) => window(d, |i| w.contains(&i), s, n, x).map(|(v, f)| {
+            fits.extend(f.map(|f| (name, f)));
             v
         }),
     };
-    let td = td.clone();
-    let pre = one(td.clone().map(|td| {
-        Box::new(move |i: f64| (i + 1.0) * 3600.0 <= td - sec(0.25)) as Box<dyn Fn(f64) -> bool>
-    }))?;
-    let post = one(td.map(|td| Box::new(move |i: f64| i * 3600.0 >= td + sec(0.5)) as _))?;
-    let early = one(Ok(Box::new(|i: f64| i + 1.0 <= 10.0)))?;
+    let [pre, post, early] = windows(d, td);
+    let pre = one("pre", pre)?;
+    let post = one("post", post)?;
+    let early = one("early", early)?;
     let dr = (|| Ok(post[0].clone()? - pre[0].clone()?))();
     Ok(([pre, post, early], dr, fits))
 }
@@ -358,6 +373,70 @@ pub(crate) fn p_d(r: &Rec, p: &Probe, td: &Stat, f: &Stat) -> [Stat; 3] {
     [d, om, t]
 }
 
+/// A statistic as the TSV writes it: shortest round-trip form, or "nc: " and the reason.
+pub(crate) fn text(s: &Stat) -> String {
+    match s {
+        Ok(v) => v.to_string(),
+        Err(e) => format!("nc: {}", e.replace(['\t', '\n'], " ")),
+    }
+}
+
+/// Every statistic of Section 3 on the three runs as (name, text), with the names and in the
+/// order of the columns of the study's tables (plan §7): P-A and S_A, the window fits and d_r,
+/// and t_up, δ, n, D, Ω⁺ and T_D of each run (pcd, from `p_cd`).
+pub(crate) fn section3(pa: &[Pa], ex: &[Exponents], pcd: &[[Stat; 6]]) -> Vec<(String, String)> {
+    let mut c = vec![];
+    let mut put = |k: String, v: String| c.push((k, v));
+    for (r, n) in RUNS.iter().enumerate() {
+        let p = &pa[r];
+        let bins = p
+            .bins
+            .as_ref()
+            .map(|b| b.iter().map(|i| i.to_string()).collect::<Vec<_>>());
+        put(
+            format!("B_{n}"),
+            bins.map_or_else(|e| text(&Err(e.clone())), |b| b.join(" ")),
+        );
+        put(format!("PA_chi2_L1_{n}"), text(&p.chi2_l1));
+        let xs: Vec<&str> = ["own"]
+            .into_iter()
+            .chain(RUNS.iter().copied().filter(|m| m != n))
+            .chain(["cub"])
+            .collect();
+        for (i, xn) in xs.iter().enumerate() {
+            put(format!("PA_chi2_{xn}_{n}"), text(&p.chi2[i]));
+            put(format!("PA_beta_{xn}_{n}"), text(&p.beta[i]));
+        }
+        for (i, xn) in xs[1..].iter().enumerate() {
+            put(format!("A_{xn}_{n}"), text(&p.adv[i]));
+        }
+        put(format!("A_{n}"), text(&p.a));
+    }
+    put("S_A".into(), text(&s_a([&pa[0].a, &pa[1].a, &pa[2].a])));
+    for (r, n) in RUNS.iter().enumerate() {
+        let (w, dr, _) = &ex[r];
+        for (i, win) in ["pre", "post", "early"].iter().enumerate() {
+            for (k, q) in ["beta", "G", "chi2"].iter().enumerate() {
+                put(format!("{q}_{win}_{n}"), text(&w[i][k]));
+            }
+        }
+        put(format!("d_{n}"), text(dr));
+    }
+    for (r, n) in RUNS.iter().enumerate() {
+        for (k, v) in ["t_up", "delta", "n", "D", "Om", "T_D"].iter().zip(&pcd[r]) {
+            put(format!("{k}_{n}"), text(v));
+        }
+    }
+    c
+}
+
+/// P-C and P-D on a run (its counts, probe, t_d in s, F̂): t_up, δ, n, D, Ω⁺ and T_D.
+pub(crate) fn p_cd(r: &Rec, p: &Probe, td: &Stat, f: &Stat) -> [Stat; 6] {
+    let [t_up, delta, n] = p_c(p, td);
+    let [d, om, t] = p_d(r, p, td, f);
+    [t_up, delta, n, d, om, t]
+}
+
 /// The seven rules of plan §6: name; per-run statistic; its transform z; k, how many runs
 /// must hold (1 for A-1, whose one statistic is S_A); and whether the event is z <= c (C-2)
 /// rather than z > c.
@@ -392,6 +471,495 @@ pub(crate) fn z(i: usize, s: &[Stat]) -> Stat {
         "D-1" => v[0],
         _ => v[v.len() / 2],
     })
+}
+
+/// The record of the second real-data run (results/2026-12-03-second-run), with which the
+/// run of Section 7 compares its S2 calibration, t_d and base fits (Section 7.1).
+pub const RECORD: &str = include_str!("../../results/2026-12-03-second-run/run.stdout");
+
+/// The cut of each rule of RULES and whether it is demoted: Amendment 1 of
+/// docs/exclusion-tests-spec.md (2026-12-09), table "Cuts and demotions".
+pub(crate) const CUTS: [(f64, bool); 7] = [
+    (1.406654293807824, true),
+    (0.352129449558022, true),
+    (0.3119651051998407, true),
+    (0.31359825941422603, true),
+    (9.0, true),
+    (9.0, true),
+    (0.0, false),
+];
+
+/// The statement of D-1 (Section 3.5) and the sentence of Section 7.3 for A-1, which
+/// Amendment 1 demotes; every other rule is demoted there and yields no statement.
+pub(crate) const D1: &str = "In all three runs the drop of net emission exceeds what a quench by oxygen allows for the rise of the reading at the drop, with the probe zero as the spec assumes it. Quenching can only modulate a signal whose drop has another cause.";
+pub(crate) const A1: &str = "The oxygen exponent of the registered model is not interpretable in these files: nothing computed here separates it from the regression of a structured misfit on a slow course of the reading.";
+
+const FLOORS: [&str; 3] = ["F̂", "F−", "F+"];
+pub(crate) const STOP: &str = "stopped before any statistic of Section 3 (Section 7.1)";
+
+/// The line of the record that starts with p, the n-th such (from 0).
+fn find<'a>(record: &'a str, p: &str, n: usize) -> Result<&'a str, String> {
+    let mut l = record.lines().filter(|l| l.starts_with(p));
+    l.nth(n).ok_or(format!(
+        "the record has no line {} that starts {p:?}",
+        n + 1
+    ))
+}
+
+/// The lines of a record that Section 7.1 compares with, found by content: the S2 line
+/// (line 5 of the record), the T5 row (15), the L1 rows of the primary ladder at F̂, F− and
+/// F+ (33, 126, 146) and the L0, L1 and L2 rows of the ladder calibrated on run c (38-40).
+fn recorded(r: &str) -> Result<[&str; 8], String> {
+    let (a, c) = ("| a, held out b and c | L1 |", "| c, held out a and b | L");
+    Ok([
+        find(r, "F = ", 0)?,
+        find(r, "| T5 |", 0)?,
+        find(r, a, 0)?,
+        find(r, a, 1)?,
+        find(r, a, 2)?,
+        find(r, &format!("{c}0 |"), 0)?,
+        find(r, &format!("{c}1 |"), 0)?,
+        find(r, &format!("{c}2 |"), 0)?,
+    ])
+}
+
+/// The text after key in line, to ", ", ";" or " |"; key at the start or after " " or "(".
+fn item<'a>(line: &'a str, key: &str) -> Option<&'a str> {
+    let at = |i: &usize| *i == 0 || line[..*i].ends_with([' ', '(']);
+    let (i, _) = line.match_indices(key).find(|(i, _)| at(i))?;
+    let rest = &line[i + key.len()..];
+    let end = [", ", ";", " |"].iter().filter_map(|d| rest.find(d)).min();
+    Some(&rest[..end.unwrap_or(rest.len())])
+}
+
+/// A compared item: its name, the computed text and the recorded one.
+type Item<'a> = (String, Option<String>, Option<&'a str>);
+
+/// The items of keys in a line of the program and a line of the record.
+fn items<'a>(what: &str, ours: &str, rec: &'a str, keys: &[&str]) -> Vec<Item<'a>> {
+    let name = |k: &str| format!("{what}: {}", k.trim_end_matches(" = "));
+    let pair = |k: &&str| (name(k), item(ours, k).map(String::from), item(rec, k));
+    keys.iter().map(pair).collect()
+}
+
+/// Adds the items to the table t; the program stops if any differs. show: the stop names the
+/// computed text too, which it must not where that is a statistic of Section 3.
+fn compare(t: &mut String, v: Vec<Item>, show: bool) -> Result<(), String> {
+    let mut bad = vec![];
+    for (name, ours, rec) in v {
+        let same = ours.is_some() && ours.as_deref() == rec;
+        let ours = ours.unwrap_or("not computable".into());
+        let rec = rec.unwrap_or("not in the record");
+        *t += &format!("| {name} | {ours} | {rec} | {} |\n", yes(same));
+        if !same {
+            bad.push(match show {
+                true => format!("{name}: computed {ours}, recorded {rec}"),
+                false => format!("{name}: recorded {rec}"),
+            });
+        }
+    }
+    match bad.is_empty() {
+        true => Ok(()),
+        false => Err(format!(
+            "{STOP}: differs from the record: {}",
+            bad.join("; ")
+        )),
+    }
+}
+
+/// Every base fit at F̂, F− and F+ is converged, or the program stops (Section 7.1).
+fn gate(base: &[(Step, Step)]) -> Result<(), String> {
+    for (k, s) in base.iter().enumerate() {
+        for s in [&s.0, &s.1] {
+            if let Some(j) = (0..3).find(|&j| !s.fits[j].converged()) {
+                let (r, f) = (rung_name(s.rung), FLOORS[k]);
+                return Err(format!(
+                    "{STOP}: the base {r} fit on run {} at {f} is not converged",
+                    RUNS[j]
+                ));
+            }
+        }
+    }
+    Ok(())
+}
+
+/// The check of Section 4.3 (A4.3) on exact calibration fits, as Ladder::check makes it: the
+/// second fit took its nested start from the first, every later one from the second; a fit
+/// above the one it started from is a fault and stops the program.
+fn nested(what: &str, fits: &[(&str, &Fit)]) -> Result<(), String> {
+    for (i, (up, u)) in fits.iter().enumerate().skip(1) {
+        let (down, d) = fits[usize::from(i > 1)];
+        if u.searched() > d.chi2 {
+            let up = if i > 1 {
+                format!("L2 {up}")
+            } else {
+                up.to_string()
+            };
+            return Err(format!(
+                "{STOP}: the check of Section 4.3 failed, {what}: the {up} fit has chi2 {}, above the {} of the {down} fit it took a nested start from",
+                u.searched(),
+                d.chi2
+            ));
+        }
+    }
+    Ok(())
+}
+
+/// The per-run statistics of rule i (Section 3), or its one statistic S_A.
+fn rule_stats(i: usize, pa: &[Pa], ex: &[Exponents], pcd: &[[Stat; 6]]) -> Vec<Stat> {
+    match RULES[i].1 {
+        "S_A" => vec![s_a([&pa[0].a, &pa[1].a, &pa[2].a])],
+        "beta_pre" => ex.iter().map(|e| e.0[0][0].clone()).collect(),
+        "beta_early" => ex.iter().map(|e| e.0[2][0].clone()).collect(),
+        "n" => pcd.iter().map(|p| p[2].clone()).collect(),
+        _ => pcd.iter().map(|p| p[5].clone()).collect(),
+    }
+}
+
+/// The row of rule i (Section 7.2) on its statistics at F̂, F− and F+ (empty where not
+/// formed again): cut, demotion, Z and outcome; a rule not demoted is also evaluated at F−
+/// and F+, flagged where its outcome differs from that at F̂.
+fn rule_row(i: usize, at: [&[Stat]; 3]) -> String {
+    let ((name, ..), (cut, demoted)) = (RULES[i], CUTS[i]);
+    let ev = |s: &[Stat]| event(i, s, cut);
+    let out = |s: &[Stat]| match ev(s) {
+        Some(true) => "fired".into(),
+        Some(false) => "not fired".into(),
+        None => {
+            let why: Vec<&str> = s
+                .iter()
+                .filter_map(|s| s.as_ref().err().map(|e| &e[..]))
+                .collect();
+            format!("not computable: {}", why.join("; "))
+        }
+    };
+    let zt = |s: &[Stat]| text(&z(i, s));
+    if demoted {
+        return format!(
+            "| {name} | {cut} | yes | {} | demoted (reported, decides nothing) | – | – |\n",
+            zt(at[0])
+        );
+    }
+    let band = |s: &[Stat]| match s.is_empty() {
+        true => "not formed again".into(),
+        false if ev(s) != ev(at[0]) => format!("{}, Z = {}; FLAG: differs from F̂", out(s), zt(s)),
+        false => format!("{}, Z = {}", out(s), zt(s)),
+    };
+    format!(
+        "| {name} | {cut} | no | {} | {} | {} | {} |\n",
+        zt(at[0]),
+        out(at[0]),
+        band(at[1]),
+        band(at[2])
+    )
+}
+
+/// The run of Section 7 on the files under dir, laid out as the dataset: its record
+/// (Section 7.2), or why it stopped before any statistic of Section 3 was written. record
+/// is the text the comparisons of Section 7.1 read: RECORD on the real files.
+pub fn program(dir: &str, record: &str) -> Result<String, String> {
+    let rec = recorded(record)?;
+    let read = [0, 1, 2, 3, 4, 5, 9];
+    let files = (read.iter().map(|&i| data::load(dir, i))).collect::<Result<Vec<_>, _>>()?;
+    let runs: [Rec; 3] = std::array::from_fn(|r| Rec::new(data::col(&files[r].0, 1), true));
+    let probes: [Probe; 3] = std::array::from_fn(|r| {
+        let f = &files[r + 3].0;
+        let (t, ph, po2) = (data::col(f, 0), data::col(f, 1), data::col(f, 2));
+        Probe { t, ph, po2 }
+    });
+    let s2 = Rec::new(data::col(&files[6].0, 1), true);
+    let mut cmp = String::from("| Item | Computed | Recorded | Same |\n|---|---|---|---|\n");
+
+    // the S2 calibration and t_d, each compared as soon as it is formed
+    let (cal, rms, x, nb) = calibrate_s2(&s2)?;
+    if !cal.s2_converged() {
+        return Err(format!("{STOP}: {S2_OPEN}"));
+    }
+    let ours = medium_params(&cal, TE_MIN);
+    compare(
+        &mut cmp,
+        items("line 5", &ours, rec[0], &["F = ", "T_e = ", "t0 = "]),
+        true,
+    )?;
+    let tds = runs.each_ref().map(|r| r.t_d(sec(6.0)));
+    let t_5 = t5(runs.each_ref(), &tds, &Ok(x)).note;
+    let keys = ["t_d,a = ", "t_d,b = ", "t_d,c = "];
+    compare(&mut cmp, items("line 15", &t_5, rec[1], &keys), true)?;
+    let (row, sd, fs) = f_band(rms, &Ok(x)).map_err(|e| format!("{STOP}: no band of F: {e}"))?;
+    let xs = [x, Fixed { f: fs[0], ..x }, Fixed { f: fs[1], ..x }];
+
+    // the base fits at the three floors (A5.8), then their comparison
+    let mut series = vec![];
+    for (r, p) in runs.iter().zip(&probes) {
+        series.push(data::grid(&r.y, &r.out, 3600, Some((&p.t, &p.po2)))?);
+    }
+    let Ok(series): Result<[Series; 3], _> = series.try_into() else {
+        unreachable!("three runs")
+    };
+    let s = &series;
+    let base = par(xs.map(|x| {
+        move || {
+            let s0 = score(s, L0, &x, &[]);
+            let s1 = score(s, L1, &x, &[(&s0.fits[0], L0)]);
+            (s0, s1)
+        }
+    }));
+    gate(&base)?;
+    for (k, (s0, s1)) in base.iter().enumerate() {
+        let what = format!("base fits at {}", FLOORS[k]);
+        nested(&what, &[("L0", &s0.fits[0]), ("L1", &s1.fits[0])])?;
+    }
+    for (k, line) in ["line 33", "line 126", "line 146"].iter().enumerate() {
+        let (st, f) = (&base[k].1, &base[k].1.fits);
+        let ours = [
+            shape_text(L1, &st.shape),
+            num(f[0].chi2),
+            format!("{}; {}", num(f[1].chi2), num(f[2].chi2)),
+            f.iter().map(nuisance_text).collect::<Vec<_>>().join("; "),
+        ];
+        let cols = [
+            (2, "shape"),
+            (3, "chi2, calibration"),
+            (4, "chi2, held out"),
+            (8, "A, G, t_half"),
+        ];
+        let v = cols.iter().zip(ours).map(|(&(i, n), o)| {
+            (
+                format!("{line}, L1 at {}: {n}", FLOORS[k]),
+                Some(o),
+                rec[2 + k].split(" | ").nth(i),
+            )
+        });
+        compare(&mut cmp, v.collect(), true)?;
+    }
+
+    // P-A on run c, the first statistics of Section 3, against the ladder calibrated on c
+    let (pr, fx) = (probes.each_ref(), xs.map(Ok::<Fixed, String>));
+    let pa_c = p_a(s, pr, &tds, &fx[0], 2);
+    let check = |p: &Pa, r: usize, k: usize| {
+        let what = format!("P-A on run {} at {}", RUNS[r], FLOORS[k]);
+        nested(
+            &what,
+            &p.fits.iter().map(|(n, f)| (*n, f)).collect::<Vec<_>>(),
+        )
+    };
+    let all_c: Vec<f64> = s[2].t.iter().map(|t| t.floor()).collect();
+    if pa_c.bins.as_ref().ok() != Some(&all_c) {
+        return Err(format!(
+            "{STOP}: B_c is not every kept bin of run c, so the fits of P-A on run c are not those of the ladder calibrated on run c"
+        ));
+    }
+    let ok = |f: &Fit| f.converged().then(|| num(f.chi2));
+    let cell = |l: usize, i: usize| rec[l].split(" | ").nth(i);
+    let v = vec![
+        (
+            "line 38, L0: chi2, calibration".into(),
+            ok(&pa_c.fits[0].1),
+            cell(5, 3),
+        ),
+        (
+            "line 39, L1: chi2, calibration".into(),
+            ok(&pa_c.fits[1].1),
+            cell(6, 3),
+        ),
+        (
+            "line 40, L2: chi2, calibration".into(),
+            pa_c.chi2[0].as_ref().ok().map(|v| num(*v)),
+            cell(7, 3),
+        ),
+        (
+            "line 40, L2: β".into(),
+            pa_c.beta[0].as_ref().ok().map(|v| num(*v)),
+            cell(7, 2).and_then(|c| item(c, "β = ")),
+        ),
+    ];
+    compare(&mut cmp, v, false)?;
+
+    // every statistic of Section 3 at F̂, then P-A, P-B, P-G and P-D at F− and F+
+    let mut first = Some(pa_c);
+    let mut at = vec![];
+    for k in 0..3 {
+        let (t, x) = (&tds, &fx[k]);
+        let mut pa = par((0..3)
+            .filter(|&r| k > 0 || r < 2)
+            .map(|r| move || p_a(s, pr, t, x, r)));
+        pa.extend(first.take());
+        for (r, p) in pa.iter().enumerate() {
+            check(p, r, k)?;
+        }
+        let (s0, s1) = &base[k];
+        let b = |r: usize| move || exponents(&s[r], &t[r], Ok((s0, s1, &xs[k])), r);
+        let ex = par([0, 1, 2].map(b))
+            .into_iter()
+            .collect::<Result<Vec<_>, _>>()?;
+        let f = Ok(xs[k].f);
+        let pcd: Vec<[Stat; 6]> = (0..3)
+            .map(|r| p_cd(&runs[r], &probes[r], &tds[r], &f))
+            .collect();
+        at.push((pa, ex, pcd));
+    }
+    let (mut cols, mut rules, mut fits) = (vec![], vec![], String::new());
+    let bins = |b: &[f64]| {
+        b.iter()
+            .map(|i| i.to_string())
+            .collect::<Vec<_>>()
+            .join(" ")
+    };
+    for (k, (pa, ex, pcd)) in at.iter().enumerate() {
+        let (s0, s1) = &base[k];
+        let mut c = vec![];
+        for (i, st) in [s0, s1].iter().enumerate() {
+            for (r, n) in RUNS.iter().enumerate() {
+                c.push((format!("chi2_L{i}_{n}"), text(&st.chi2(r, RUNS))));
+            }
+        }
+        c.extend(section3(pa, ex, pcd));
+        cols.push(c);
+        rules.push(
+            (0..7)
+                .map(|i| rule_stats(i, pa, ex, pcd))
+                .collect::<Vec<_>>(),
+        );
+        // every fit (A4.8): its bins, point, chi2 and search
+        let mut put = |what: String, r: usize, b: &[f64], f: &Fit, nested: &[&str]| {
+            let (p, c, w) = (point(&f.v), f.chi2, search_text(f, nested));
+            fits += &format!(
+                "| {what} | {} | {} | {} | {p} | {c} | {w} |\n",
+                FLOORS[k],
+                RUNS[r],
+                bins(b)
+            );
+        };
+        for (st, below) in [(s0, &[][..]), (s1, &["L0"][..])] {
+            for (j, f) in st.fits.iter().enumerate() {
+                let all: Vec<f64> = s[j].t.iter().map(|t| t.floor()).collect();
+                let (role, nested) = if j == 0 {
+                    ("calibration", below)
+                } else {
+                    ("held out", &[][..])
+                };
+                put(
+                    format!("base {} {role}", rung_name(st.rung)),
+                    j,
+                    &all,
+                    f,
+                    nested,
+                );
+            }
+        }
+        for (r, p) in pa.iter().enumerate() {
+            for (n, f) in &p.fits {
+                let below: &[&str] = match *n {
+                    "L0" => &[],
+                    "L1" => &["L0"],
+                    _ => &["L1"],
+                };
+                put(
+                    format!("P-A {n}"),
+                    r,
+                    p.bins.as_ref().expect("a fit made"),
+                    f,
+                    below,
+                );
+            }
+        }
+        for (r, e) in ex.iter().enumerate() {
+            let w = windows(&s[r], &tds[r]);
+            for (n, f) in &e.2 {
+                let i = ["pre", "post", "early"]
+                    .iter()
+                    .position(|w| w == n)
+                    .expect("a window");
+                put(
+                    format!("window {n}"),
+                    r,
+                    w[i].as_ref().expect("a fit made"),
+                    f,
+                    &[],
+                );
+            }
+        }
+    }
+
+    // the record (Section 7.2)
+    let once = ["B_", "t_up_", "delta_", "n_", "Om_"];
+    let mut tab = String::from("| Statistic | at F̂ | at F− | at F+ |\n|---|---|---|---|\n");
+    let mut put =
+        |n: &str, v: &str, f1: &str, f2: &str| tab += &format!("| {n} | {v} | {f1} | {f2} |\n");
+    for (n, v) in ["S2_F", "S2_T_e", "S2_t0", "S2_s", "S2_rms"]
+        .iter()
+        .zip([x.f, x.t_e, x.t0, x.s, rms])
+    {
+        put(n, &v.to_string(), "–", "–");
+    }
+    for (r, n) in RUNS.iter().enumerate() {
+        put(
+            &format!("t_d_{n}"),
+            &text(&tds[r].clone().map(|t| t / 3600.0)),
+            "–",
+            "–",
+        );
+        for (w, b) in ["pre", "post", "early"].iter().zip(windows(&s[r], &tds[r])) {
+            let b = b.map_or_else(|e| text(&Err(e)), |b| bins(&b));
+            put(&format!("window_{w}_{n}"), &b, "–", "–");
+        }
+    }
+    for (i, (n, v)) in cols[0].iter().enumerate() {
+        let f = |k: usize| match once.iter().any(|p| n.starts_with(p)) {
+            true => "–".to_string(),
+            false => cols[k][i].1.clone(),
+        };
+        put(n, v, &f(1), &f(2));
+    }
+    let mut rows = String::from(
+        "| Rule | Cut | Demoted | Z at F̂ | Outcome at F̂ | At F− | At F+ |\n|---|---|---|---|---|---|---|\n",
+    );
+    for i in 0..7 {
+        let again = |k: usize| match RULES[i].1 {
+            "n" => &[][..],
+            _ => &rules[k][i][..],
+        };
+        rows += &rule_row(i, [&rules[0][i][..], again(1), again(2)]);
+    }
+    let mut says = format!("- {A1}\n");
+    if !CUTS[6].1 && event(6, &rules[0][6], CUTS[6].0) == Some(true) {
+        says +=
+            &format!("- D-1 fires: \"{D1}\" Candidate (g) is removed as the cause of the drop.\n");
+    }
+    let sums: Vec<(&str, String)> = read
+        .iter()
+        .zip(&files)
+        .map(|(&i, f)| (data::FILES[i].0, f.1.clone()))
+        .collect();
+    let ends: Vec<String> = (0..cal.ends.len())
+        .map(|j| format!("({}, {})", cal.ends[j], p_text(cal.ps[j])))
+        .collect();
+    let all = base.iter().flat_map(|b| b.0.fits.iter().chain(&b.1.fits));
+    let pf = at.iter().flat_map(|a| a.0.iter().flat_map(|p| &p.fits));
+    let wf = at.iter().flat_map(|a| a.1.iter().flat_map(|e| &e.2));
+    Ok(format!(
+        "# The run of Section 7 of docs/exclusion-tests-spec.md\n\n\
+         ## S2 calibration\n\n{ours}; chi2 = {} on {nb} bins of 1 h; fractional RMS of the residuals = {rms}; s = {}; search (A5.2): fixed start {}, ends (chi2, P) {}, converged (A5.3); band of F (A5.8): row {row}, SD = {sd} cps, F− = {} cps, F+ = {} cps\n\n\
+         ## Comparison with the record (Section 7.1)\n\n{cmp}\n\
+         ## Statistics of Section 3\n\nFull precision; \"nc\": not computable, with the reason. Each row is a statistic of Section 3, by its section, named as in the study's tables: the run it is formed on last (_a, _b, _c); chi2_L0 and chi2_L1, the base fits; B, PA_chi2, PA_beta, A and S_A, P-A (Section 3.1), with the regressor before the run (own, the donor run, cub the cubic: PA_beta_b_a is β̂_a with the reading of run b, A_cub_c is A_c(cubic)); beta, G and chi2 with pre, post or early, and d, the window fits of P-B and P-G (Sections 3.2, 3.3); t_up, delta and n, P-C (Section 3.4); D, Om (Ω⁺) and T_D, P-D (Section 3.5). At F− and F+, P-A, P-B, P-G and P-D are formed again with the base fits there; \"–\": does not depend on F and not formed again.\n\n{tab}\n\
+         ## Rules\n\nCuts and demotions of Amendment 1 (2026-12-09). The outcome at F− and F+ decides nothing; a flag is not an outcome.\n\n{rows}\n\
+         ## Statements (Section 7.3)\n\n{says}\n\
+         ## Fits\n\n| Fit | Floor | Run | Bins | Point | chi2 | Search (A4.8, A5.5) |\n|---|---|---|---|---|---|---|\n{fits}\n\
+         ## What was printed about the probe files\n\nTheir SHA-256; t_up,r, δ_r and n_r (P-C); Ω⁺_r and T_D,r (P-D); the statistics, points and chi2 of the fits of P-A, P-B and P-G, whose regressors are made from the readings; B_r and the windows as bin lists. No reading, no sample time other than t_up,r, and no series.\n\n\
+         ## Exposure\n\nEvery statistic of Section 3 was computed and printed in this record, whatever the outcome of its rule, and is seen from the date of the run, so that any later specification declares it. No fitted value of this run is a finding: the exponents of P-A, P-B and P-G are statistics of tests, and none is an estimate of an effect of oxygen.\n\n{}",
+        num(cal.chi2),
+        num(x.s),
+        cal.start + 1,
+        ends.join(", "),
+        fs[0],
+        fs[1],
+        provenance(
+            &sums,
+            include_str!("../../data/README.md"),
+            "docs/exclusion-tests-spec.md with Amendment 1 (2026-12-09) in force",
+            breaches(all.chain(pf.chain(wf).map(|f| &f.1))),
+        )
+    ))
 }
 
 #[cfg(test)]
@@ -512,6 +1080,101 @@ mod tests {
         assert!(c.unwrap() < 1e-8);
         let (v, f) = window(&d, |i| i <= 2.0, s0, n, &x).unwrap();
         assert!(v[0].is_err() && f.is_none());
+    }
+
+    #[test]
+    fn record_rows_by_content() {
+        let r = recorded(RECORD).unwrap();
+        let line = |s: &str| RECORD.lines().position(|l| l == s).unwrap() + 1;
+        assert_eq!(r.map(line), [5, 15, 33, 126, 146, 38, 39, 40]);
+        assert_eq!(item(r[0], "F = "), Some("76.87937116815307"));
+        assert_eq!(item(r[0], "T_e = "), Some("9.637668169384948 h"));
+        assert_eq!(item(r[0], "t0 = "), Some("0 (on bound) h"));
+        assert_eq!(item(r[1], "t_d,c = "), Some("13.333333333333334 h"));
+        let cell = |l: usize, i: usize| r[l].split(" | ").nth(i).unwrap();
+        assert_eq!([cell(2, 3), cell(2, 4)], ["31.9972", "27.5163; 103.6423"]);
+        assert_eq!([cell(6, 3), cell(7, 3)], ["34.6639", "34.6103"]);
+        assert_eq!(item(cell(7, 2), "β = "), Some("-0.0973"));
+    }
+
+    #[test]
+    fn a_base_fit_not_converged_stops_at_each_floor() {
+        let fit = |ok: bool| Fit {
+            ends: if ok { vec![0.0; 3] } else { vec![] },
+            ..Fit::default()
+        };
+        let shape = Shape {
+            mu0: 0.3,
+            kappa: 0.07,
+            c_mu: 0.9,
+            beta: 0.0,
+        };
+        let step = |rung, bad: Option<usize>| Step {
+            rung,
+            shape,
+            fits: std::array::from_fn(|j| fit(bad != Some(j))),
+        };
+        let base = |k: usize| -> Vec<_> {
+            (0..3)
+                .map(|i| (step(L0, None), step(L1, (i == k).then_some(2))))
+                .collect()
+        };
+        assert!(gate(&base(3)).is_ok());
+        for (k, f) in FLOORS.iter().enumerate() {
+            let e = gate(&base(k)).unwrap_err();
+            let want = format!("{STOP}: the base L1 fit on run c at {f} is not converged");
+            assert_eq!(e, want);
+        }
+    }
+
+    #[test]
+    fn a_nested_fit_above_its_start_stops() {
+        let fit = |chi2: f64| Fit {
+            chi2,
+            ..Fit::default()
+        };
+        let (l0, l1, own, cub) = (fit(10.0), fit(9.0), fit(9.0), fit(9.5));
+        let fits = [("L0", &l0), ("L1", &l1), ("own", &own)];
+        assert!(nested("x", &fits).is_ok());
+        let e = nested("x", &[fits[0], fits[1], fits[2], ("cubic", &cub)]).unwrap_err();
+        let want = format!(
+            "{STOP}: the check of Section 4.3 failed, x: the L2 cubic fit has chi2 9.5, above the 9 of the L1 fit it took a nested start from"
+        );
+        assert_eq!(e, want);
+        let e = nested("x", &[("L0", &l1), ("L1", &l0)]).unwrap_err();
+        assert!(e.ends_with(
+            "the L1 fit has chi2 10, above the 9 of the L0 fit it took a nested start from"
+        ));
+    }
+
+    #[test]
+    fn rule_rows_by_hand() {
+        let nc: Stat = Err("why".into());
+        // D-1, not demoted, cut 0: fired at F̂; not computable at F− and not fired at F+,
+        // each flagged
+        let r = rule_row(
+            6,
+            [
+                &[Ok(0.2), Ok(0.1), Ok(0.3)],
+                &[Ok(0.2), nc.clone(), Ok(0.3)],
+                &[Ok(0.2), Ok(-0.1), Ok(0.3)],
+            ],
+        );
+        let f = "FLAG: differs from F̂";
+        let want = format!(
+            "| D-1 | 0 | no | 0.1 | fired | not computable: why, Z = nc: why; {f} | not fired, Z = -0.1; {f} |\n"
+        );
+        assert_eq!(r, want);
+        // the same outcome: no flag; not formed again: not evaluated
+        let s = [Ok(0.2), Ok(-0.1), Ok(0.3)];
+        let r = rule_row(6, [&s, &s, &[]]);
+        let want = "| D-1 | 0 | no | -0.1 | not fired | not fired, Z = -0.1 | not formed again |\n";
+        assert_eq!(r, want);
+        // a demoted rule: its cut and Z, no outcome and no flag, even where it would fire
+        let s = [Ok(-0.9), Ok(-0.9), Ok(-0.9)];
+        let r = rule_row(1, [&s, &[], &[]]);
+        let want = "| B-1 | 0.352129449558022 | yes | 0.9 | demoted (reported, decides nothing) | – | – |\n";
+        assert_eq!(r, want);
     }
 
     #[test]

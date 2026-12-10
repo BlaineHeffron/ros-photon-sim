@@ -9,7 +9,7 @@ publish = false
 rand = { version = "0.9", default-features = false, features = ["std_rng"] }
 rand_distr = { version = "0.5", default-features = false, features = ["std"] }
 
-# The end-to-end test fits five exact ladders (three at F, two at F- and F+); unoptimised, it would not fit the
-# four minutes the suite is allowed on CI.
+# The end-to-end test fits five exact ladders (three at F, two at F- and F+), and the recovery check of the exclusion
+# tests runs their Section 7 program on two replicates; optimised, the suite took 581 s on four cores (local run).
 [profile.test]
 opt-level = 3

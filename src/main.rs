@@ -1392,7 +1392,13 @@ fn main() -> Result<(), String> {
         [] => {}
         [cmd, dir] if cmd == "check" => return data::check(dir),
         [cmd, dir] if cmd == "run" => return driver::run(dir).map(|out| print!("{out}")),
-        _ => return Err("usage: ros-photon-sim [check <dir> | run <dir>]".into()),
+        [cmd, dir] if cmd == "exclusion" => {
+            let out = driver::program(dir, driver::RECORD);
+            return out.map(|out| print!("{out}"));
+        }
+        _ => {
+            return Err("usage: ros-photon-sim [check <dir> | run <dir> | exclusion <dir>]".into());
+        }
     }
     println!("approximate search (Gauss-Legendre on 300 s, A2.13) with the control of A2.15;");
     println!("no q: an exact bin value not finite or not positive, or an approximate value NaN");
