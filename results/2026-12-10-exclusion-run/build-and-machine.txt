@@ -1,0 +1,16 @@
+Build and machine record (steps 1 and 2)
+
+Worktree: <worktree>
+Branch: results/exclusion-run (no upstream)
+HEAD before anything was written: b26d645eaded1e197476d7ad144dca4f22a54735 (= origin/main after a fetch, checked again immediately before the build)
+git status --short before anything was written: (empty); after the build: (empty)
+CI on main at b26d645eaded1e197476d7ad144dca4f22a54735: workflow "ci", run 48551434600, conclusion success (it was in progress at the first look and was waited for)
+
+Build: nice -n 19 taskset -c 0-3 cargo build --release --locked, exit status 0, no warnings (full output in build.log)
+Binary: target/release/ros-photon-sim
+SHA-256: c10071d125de1fe0eff6b73bce33c4da20ed0d046edadd471bf9ccdaaeb2e258
+rustc 1.98.0 (88d9e12ae 2026-08-18)
+cargo 1.98.0 (797e8a9bc 2026-08-05)
+CPU: 13th Gen Intel(R) Core(TM) i7-13700KF
+Cores (nproc / nproc --all): 24 / 24
+Cap: every build and program command ran as nice -n 19 taskset -c 0-3 (four cores, lowest priority)

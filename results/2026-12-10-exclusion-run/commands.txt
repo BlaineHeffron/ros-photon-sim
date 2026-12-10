@@ -1,0 +1,92 @@
+# Commands exactly as run, by bash, on 2026-12-10 (local time, EST), from the worktree root
+# <worktree> unless stated. <scratch> is a directory outside every repository; every output
+# went there first and was copied into this directory after the run.
+# A line ending in "# (equivalent)" was done by the session's script tool (a file read, a test that a file
+# exists, a string replacement) and not by bash; the line gives the shell command that does the same.
+
+# Step 1: preconditions
+git status --short          # empty
+git fetch origin
+git rev-parse HEAD          # b26d645eaded1e197476d7ad144dca4f22a54735
+git rev-parse origin/main   # b26d645eaded1e197476d7ad144dca4f22a54735
+rustc -V                    # rustc 1.98.0 (88d9e12ae 2026-08-18)
+cargo -V                    # cargo 1.98.0 (797e8a9bc 2026-08-05)
+gh run list --branch main --commit b26d645eaded1e197476d7ad144dca4f22a54735 --json status,conclusion,name,databaseId,headSha   # run 48551434600 in progress
+gh run watch 48551434600 --exit-status --interval 30   # waited; exit 0
+gh run view 48551434600 --json status,conclusion,headSha   # completed, success, b26d645eaded1e197476d7ad144dca4f22a54735
+
+# Step 2: build, once, and machine record
+git fetch origin
+git rev-parse origin/main HEAD   # both b26d645eaded1e197476d7ad144dca4f22a54735
+git status --short               # empty
+nice -n 19 taskset -c 0-3 cargo build --release --locked > <scratch>/build.log 2>&1; echo $? > <scratch>/build.exit   # 0
+sha256sum target/release/ros-photon-sim
+grep -m1 'model name' /proc/cpuinfo
+nproc; nproc --all
+git status --short               # empty
+
+# Step 3: machine check (reads no file of the dataset); each exit 0, no output
+nice -n 19 taskset -c 0-3 ./target/release/ros-photon-sim study run D1-b 0 2 2>/dev/null | cmp - <(head -n 3 docs/exclusion-study/out/run-D1-b.tsv)
+nice -n 19 taskset -c 0-3 ./target/release/ros-photon-sim study run U14-0 0 2 2>/dev/null | cmp - <(head -n 3 docs/exclusion-study/out/run-U14-0.tsv)
+nice -n 19 taskset -c 0-3 ./target/release/ros-photon-sim study run Q14 0 2 2>/dev/null | cmp - <(head -n 3 docs/exclusion-study/out/run-Q14.tsv)
+
+# Step 4: the pre-check, executed once, after the checker's confirmation in the room.
+# Launch script <scratch>/precheck.sh:
+#   #!/bin/bash
+#   cd <worktree> || exit 99
+#   O=<scratch>
+#   start=$(date +%s.%N)
+#   nice -n 19 taskset -c 0-3 ./target/release/ros-photon-sim run <dataset> > $O/precheck.stdout 2> $O/precheck.stderr
+#   s=$?
+#   end=$(date +%s.%N)
+#   echo "$start $end" | awk '{printf "%.3f s\n", $2-$1}' > $O/precheck.walltime
+#   echo $s > $O/precheck.exit
+cd <scratch> && setsid bash precheck.sh </dev/null >/dev/null 2>&1 & echo $!   # launched 08:18:43 EST
+date '+%Y-%m-%d %H:%M:%S %Z'
+while [ ! -e <scratch>/precheck.exit ]; do sleep 5; done; sleep 0.5   # the wait; tests that file only (equivalent)
+cat <scratch>/precheck.exit <scratch>/precheck.walltime   # (equivalent)
+wc -c < <scratch>/precheck.stderr   # 0
+cd <scratch> && diff <worktree>/results/2026-12-03-second-run/run.stdout precheck.stdout > precheck.diff   # exit 1: line 155 only
+
+# Step 5: the run, `exclusion` executed ONCE, after the checker's separate confirmation in the room.
+# Launch script <scratch>/exclusion.sh:
+#   #!/bin/bash
+#   cd <worktree> || exit 99
+#   O=<scratch>
+#   start=$(date +%s.%N)
+#   nice -n 19 taskset -c 0-3 ./target/release/ros-photon-sim exclusion <dataset> > $O/exclusion.stdout 2> $O/exclusion.stderr
+#   s=$?
+#   end=$(date +%s.%N)
+#   echo "$start $end" | awk '{printf "%.3f s\n", $2-$1}' > $O/exclusion.walltime
+#   echo $s > $O/exclusion.exit
+cd <scratch> && setsid bash exclusion.sh </dev/null >/dev/null 2>&1 & echo $!   # launched 08:20:06 EST
+date '+%Y-%m-%d %H:%M:%S %Z'
+while [ ! -e <scratch>/exclusion.exit ]; do sleep 10; done; sleep 0.5   # the wait; tests that file only (equivalent)
+cat <scratch>/exclusion.exit <scratch>/exclusion.walltime <scratch>/exclusion.stderr   # (equivalent)
+wc -c < <scratch>/exclusion.stdout   # 39254
+
+# Step 6: the three places, read in <scratch>/exclusion.stdout (no command on the dataset)
+cat <scratch>/exclusion.stdout   # (equivalent)
+grep 'Build: git commit' <scratch>/exclusion.stdout   # (equivalent)
+grep -cE '\| matches \|$' <scratch>/exclusion.stdout   # 7 (equivalent)
+grep -E '^\| line [0-9]' <scratch>/exclusion.stdout   # 22 rows, "yes" in the last column of each (equivalent)
+grep -l /home <scratch>/{exclusion.stdout,exclusion.stderr,precheck.stdout,precheck.stderr,precheck.diff,build.log,machine-check.txt}   # build.log only
+
+# Step 7: the record
+mkdir -p results/2026-12-10-exclusion-run
+cp <scratch>/{exclusion.stdout,exclusion.stderr,exclusion.exit,exclusion.walltime,precheck.stdout,precheck.stderr,precheck.exit,precheck.walltime,precheck.diff,machine-check.txt} results/2026-12-10-exclusion-run/
+sed "s|$PWD|<worktree>|g" <scratch>/build.log > results/2026-12-10-exclusion-run/build.log   # $PWD = the absolute worktree path; the untouched file stays in <scratch> (equivalent)
+# (README.md, commands.txt, build-and-machine.txt and the entry in results/README.md were written with the editor)
+for f in exclusion.stdout exclusion.stderr exclusion.exit exclusion.walltime precheck.stdout precheck.stderr precheck.exit precheck.walltime precheck.diff machine-check.txt; do cmp <scratch>/$f results/2026-12-10-exclusion-run/$f; done   # all identical
+diff <scratch>/build.log results/2026-12-10-exclusion-run/build.log   # line 5 only
+grep -rnE '/home|<user name>|thr_|msg_|claude:|<e-mail domain>' results/2026-12-10-exclusion-run results/README.md   # no match
+git add results/README.md results/2026-12-10-exclusion-run
+git commit -q -F <message>; git commit -q --amend -F <message>   # one local commit; the amend carries the checker's corrections
+git status --short                              # empty
+git diff --name-only origin/main...HEAD         # 15 files, all under results/
+git log -1 --format=%B | grep -nE '/home|<user name>|thr_|msg_|claude:'   # no match
+
+# Besides these, the session read files of the repository (docs/exclusion-tests-spec.md, results/README.md,
+# results/2026-12-03-second-run/) and of <scratch>; none of these reads named the dataset.
+
+# No other command was pointed at the dataset directory or at a file in it.
