@@ -168,42 +168,75 @@ fn join(s: &Shape, n: &Nuisance, r: Rung) -> Vec<f64> {
 /// 100 steps, the result is NaN, never a value short of the criterion. Below kappa of
 /// about 3e-311, 1 - u at arrest is subnormal, and phi carries its quantisation.
 fn growth(t: f64, s: &Shape, t_half: f64, w: &mut (f64, f64, f64)) -> (f64, f64) {
-    let b = 1.0 / (1.0 + s.kappa);
-    let a = s.kappa * b;
-    let r = -LN_2 * b + s.mu0 * (t - t_half);
-    if r >= 745.0 * a || r <= -745.0 {
-        *w = COLD;
-        return if r > -745.0 { (1.0, 0.0) } else { (0.0, 1.0) };
-    }
-    if a == 0.0 {
-        return (r.exp(), 1.0);
-    }
-    let cold = || match r < 0.0 {
-        true => r,
-        false => {
-            let lc = (0.5 * b).ln() - a.ln(); // ln c; c itself can overflow
-            let lower = if lc > 1.0 { lc - lc.ln() } else { 0.0 };
-            (r / a).max(lower)
+    Eq3::new(s, t_half).at(t, w)
+}
+
+/// `growth` at one shape and t_half, with what depends on them alone computed once.
+struct Eq3 {
+    a: f64,
+    b: f64,
+    r0: f64,
+    top: f64,
+    mu0: f64,
+    t_half: f64,
+}
+
+impl Eq3 {
+    fn new(s: &Shape, t_half: f64) -> Eq3 {
+        let b = 1.0 / (1.0 + s.kappa);
+        let a = s.kappa * b;
+        let (r0, top, mu0) = (-LN_2 * b, 745.0 * a, s.mu0);
+        Eq3 {
+            a,
+            b,
+            r0,
+            top,
+            mu0,
+            t_half,
         }
-    };
-    let warm = w.0 + (r - w.1) / (a + b * w.2);
-    for z0 in [warm, f64::NAN] {
-        let mut z = if z0.is_finite() { z0 } else { cold() };
-        for _ in 0..100 {
-            let e = (-z.abs()).exp();
-            let (u, v) = if z >= 0.0 { (1.0, e) } else { (e, 1.0) };
-            let (u, v) = (u / (1.0 + e), v / (1.0 + e)); // u and 1 - u
-            let dz = (a * z - b * ((-z).max(0.0) + e.ln_1p()) - r) / (a + b * v);
-            z -= dz;
-            if dz.abs() <= 1e-7f64.max(1e-12 * z.abs()) {
-                let (u, v) = (u - u * v * dz, v + u * v * dz); // to first order in dz
-                *w = (z, r, v);
-                return (u, v / (a + b * v));
+    }
+
+    /// The lower bound of the root of a z = (b/2) e^-z, out of line.
+    #[cold]
+    fn lower(&self) -> f64 {
+        let lc = (0.5 * self.b).ln() - self.a.ln(); // ln c; c itself can overflow
+        if lc > 1.0 { lc - lc.ln() } else { 0.0 }
+    }
+
+    #[inline(always)]
+    fn at(&self, t: f64, w: &mut (f64, f64, f64)) -> (f64, f64) {
+        let (a, b) = (self.a, self.b);
+        let r = self.r0 + self.mu0 * (t - self.t_half);
+        if r >= self.top || r <= -745.0 {
+            *w = COLD;
+            return if r > -745.0 { (1.0, 0.0) } else { (0.0, 1.0) };
+        }
+        if a == 0.0 {
+            return (r.exp(), 1.0);
+        }
+        let cold = || match r < 0.0 {
+            true => r,
+            false => (r / a).max(self.lower()),
+        };
+        let warm = w.0 + (r - w.1) / (a + b * w.2);
+        for z0 in [warm, f64::NAN] {
+            let mut z = if z0.is_finite() { z0 } else { cold() };
+            for _ in 0..100 {
+                let e = (-z.abs()).exp();
+                let (u, v) = if z >= 0.0 { (1.0, e) } else { (e, 1.0) };
+                let (u, v) = (u / (1.0 + e), v / (1.0 + e)); // u and 1 - u
+                let dz = (a * z - b * ((-z).max(0.0) + e.ln_1p()) - r) / (a + b * v);
+                z -= dz;
+                if dz.abs() <= 1e-7f64.max(1e-12 * z.abs()) {
+                    let (u, v) = (u - u * v * dz, v + u * v * dz); // to first order in dz
+                    *w = (z, r, v);
+                    return (u, v / (a + b * v));
+                }
             }
         }
+        *w = COLD;
+        (f64::NAN, f64::NAN)
     }
-    *w = COLD;
-    (f64::NAN, f64::NAN)
 }
 
 /// Start of the solve of Eq. 3 with no previous solution.
@@ -258,39 +291,103 @@ const GL: [(f64, f64, f64); 5] = [
 /// 0 <= c_mu <= 1, A >= 0, G >= 0). A and G are count rates; a negative G would let
 /// rung L0 fall, which Section 4.1 excludes.
 fn bins(d: &Series, s: &Shape, n: &Nuisance, x: &Fixed, approx: bool) -> Option<Vec<f64>> {
+    bins_with(d, s, n, x, approx, &Ell::new(d, x), None)
+}
+
+/// l(t) of Eq. 6 at x at the times `bins` evaluates it on d: per bin, at each surviving
+/// second, and at the five nodes of each block of 300 seconds, in the order of `bins`.
+struct Ell {
+    row: Vec<Vec<f64>>,
+    node: Vec<Vec<[f64; 5]>>,
+}
+
+impl Ell {
+    fn new(d: &Series, x: &Fixed) -> Ell {
+        let sec = |j: usize| (j as f64 + 0.5) / 3600.0;
+        let row = |r: &Vec<(usize, f64)>| r.iter().map(|e| ell(sec(e.0), x)).collect();
+        let node = |r: &Vec<(usize, f64)>| {
+            let (mut v, mut k) = (vec![], 0);
+            while k < r.len() {
+                if !(d.approx && r.get(k + 299).is_some_and(|e| e.0 == r[k].0 + 299)) {
+                    k += 1;
+                    continue;
+                }
+                v.push(GL.map(|(node, ..)| ell(sec(r[k].0) + (149.5 + 150.0 * node) / 3600.0, x)));
+                k += 300;
+            }
+            v
+        };
+        let (row, node) = (
+            d.sec.iter().map(row).collect(),
+            d.sec.iter().map(node).collect(),
+        );
+        Ell { row, node }
+    }
+}
+
+/// (u, phi) of Eq. 3 at every surviving second of d, with the bit patterns of the mu0,
+/// kappa and t_half they were solved at.
+type Grown = std::sync::Arc<([u64; 3], Vec<Vec<(f64, f64)>>)>;
+
+/// The `Grown` of s and t_half, by the chain of solves of an exact `bins`.
+fn grown(d: &Series, s: &Shape, t_half: f64) -> Grown {
+    let (eq, mut w) = (Eq3::new(s, t_half), COLD);
+    let sec = |j: usize| (j as f64 + 0.5) / 3600.0;
+    let row = |r: &Vec<(usize, f64)>| r.iter().map(|e| eq.at(sec(e.0), &mut w)).collect();
+    let key = [s.mu0, s.kappa, t_half].map(f64::to_bits);
+    std::sync::Arc::new((key, d.sec.iter().map(row).collect()))
+}
+
+/// `bins` with l(t) from l, and in exact mode (u, phi) from g if given.
+fn bins_with(
+    d: &Series,
+    s: &Shape,
+    n: &Nuisance,
+    x: &Fixed,
+    approx: bool,
+    l: &Ell,
+    g: Option<&Grown>,
+) -> Option<Vec<f64>> {
     if !(s.mu0 > 0.0 && s.kappa >= 0.0 && (0.0..=1.0).contains(&s.c_mu) && n.a >= 0.0 && n.g >= 0.0)
     {
         return None;
     }
+    debug_assert!(!(approx && g.is_some()));
     let approx = approx && d.approx; // never on a series read from a file (A2.16)
+    let eq = Eq3::new(s, n.t_half);
     let mut w = COLD;
-    let mut c = |t: f64, o: f64| rate(t, o, growth(t, s, n.t_half, &mut w), s, n, x);
+    let mut c = |t: f64, o: f64, l: f64, g: Option<(f64, f64)>| {
+        x.f + n.a * l + sigma(o, g.unwrap_or_else(|| eq.at(t, &mut w)), s, n) // `rate`
+    };
     let sec = |j: usize| (j as f64 + 0.5) / 3600.0;
-    let mean = |r: &Vec<(usize, f64)>| {
-        let (mut sum, mut k) = (0.0, 0);
+    let mean = |(i, r): (usize, &Vec<(usize, f64)>)| {
+        let (mut sum, mut k, mut b) = (0.0, 0, 0);
         while k < r.len() {
             if !(approx && r.get(k + 299).is_some_and(|e| e.0 == r[k].0 + 299)) {
-                sum += c(sec(r[k].0), r[k].1);
+                sum += c(sec(r[k].0), r[k].1, l.row[i][k], g.map(|g| g.1[i][k]));
                 k += 1;
                 continue;
             }
             let (mut g3, mut g2) = (0.0, 0.0);
-            for (node, w3, w2) in GL {
+            for (q, (node, w3, w2)) in GL.into_iter().enumerate() {
                 let tau = 149.5 + 150.0 * node; // seconds after the centre of row k
                 let (m, f) = (tau as usize, tau.fract());
                 let o = r[k + m].1 + f * (r[k + m + 1].1 - r[k + m].1);
-                let v = c(sec(r[k].0) + tau / 3600.0, o);
+                let v = c(sec(r[k].0) + tau / 3600.0, o, l.node[i][b][q], None);
                 (g3, g2) = (g3 + w3 * v, g2 + w2 * v);
             }
             sum += match (g3 - g2).abs() <= 0.01 * ETA * (g3 / r.len() as f64).sqrt() {
                 true => 300.0 * g3,
-                false => r[k..k + 300].iter().map(|e| c(sec(e.0), e.1)).sum(),
+                false => (k..k + 300)
+                    .map(|j| c(sec(r[j].0), r[j].1, l.row[i][j], None))
+                    .sum(),
             };
             k += 300;
+            b += 1;
         }
         sum / r.len() as f64
     };
-    Some(d.sec.iter().map(mean).collect())
+    Some(d.sec.iter().enumerate().map(mean).collect())
 }
 
 /// Normalised residuals r_i = (y_i - c_i)/D_i of Section 4.3 on bin values c (A4.5), with
@@ -438,9 +535,10 @@ fn fit(
     k: &[usize],
     p: impl Fn(&[f64]) -> (Shape, Nuisance) + Sync,
 ) -> Fit {
+    let l = Ell::new(d, x);
     fit_with(d, x.s, starts, k, |v, approx| {
         let (s, n) = p(v);
-        (s.kappa >= KAPPA_MIN).then(|| bins(d, &s, &n, x, approx))?
+        (s.kappa >= KAPPA_MIN).then(|| bins_with(d, &s, &n, x, approx, &l, None))?
     })
 }
 
@@ -537,25 +635,37 @@ fn polish(
     x0: &[f64],
     f0: f64,
 ) -> (Vec<f64>, f64, f64) {
+    polish_with(|x, _: Option<&()>| Some((r(x)?, ())), k, x0, f0)
+}
+
+/// `polish` with residuals r that also return a value T made at the point, which r is
+/// given back when it evaluates a point of the Jacobian or a step from that point.
+fn polish_with<T: Sync>(
+    r: impl Fn(&[f64], Option<&T>) -> Option<(Vec<f64>, T)> + Sync,
+    k: &[usize],
+    x0: &[f64],
+    f0: f64,
+) -> (Vec<f64>, f64, f64) {
     let n = x0.len();
     let set = |j: usize| POLISH[k[j]];
     let dot = |a: &[f64], b: &[f64]| a.iter().zip(b).map(|(a, b)| a * b).sum::<f64>();
     // residuals and chi2 at a valid point; None at an invalid one
-    let at = |x: &[f64]| {
-        let r = r(x).filter(|r| r.iter().all(|v| v.is_finite()))?;
+    let at = |x: &[f64], t: Option<&T>| {
+        let (r, t) = r(x, t).filter(|r| r.0.iter().all(|v| v.is_finite()))?;
         let f = squares(&r);
-        f.is_finite().then_some((r, f))
+        f.is_finite().then_some((r, f, t))
     };
     // g = J'r and H = J'J at x, forward differences, backward if the forward point is out
     // of bounds or invalid; a column with neither is zero
-    let gn = |x: &[f64], r: &[f64]| {
+    let gn = |x: &[f64], r: &[f64], t: &T| {
         let col = |j: usize| {
             let (lo, hi, typ, ..) = set(j);
             let h = 1e-6 * x[j].abs().max(typ);
             for h in [h, -h] {
                 let mut y = x.to_vec();
                 y[j] += h;
-                if let Some((ry, _)) = (lo..=hi).contains(&y[j]).then(|| at(&y)).flatten() {
+                if let Some((ry, ..)) = (lo..=hi).contains(&y[j]).then(|| at(&y, Some(t))).flatten()
+                {
                     return ry.iter().zip(r).map(|(a, b)| (a - b) / h).collect();
                 }
             }
@@ -614,11 +724,11 @@ fn polish(
     // the polish begins at the simplex end clamped into the bounds (step 1 to 4)
     let mut x: Vec<f64> = (0..n).map(|j| x0[j].clamp(set(j).0, set(j).1)).collect();
     let (mut lam, mut small, mut its) = (1e-3, 0, 0);
-    let (f, p) = match at(&x) {
+    let (f, p) = match at(&x, None) {
         None => (f64::INFINITY, f64::NAN),
-        Some((mut res, mut f)) => {
+        Some((mut res, mut f, mut t)) => {
             let p = 'polish: loop {
-                let (g, hm) = gn(&x, &res);
+                let (g, hm) = gn(&x, &res, &t);
                 let free: Vec<usize> = (0..n)
                     .filter(|&j| {
                         let (lo, hi, ..) = set(j);
@@ -644,14 +754,14 @@ fn polish(
                         };
                         (0..n).map(y).collect::<Vec<f64>>()
                     });
-                    match y.and_then(|y| Some((at(&y)?, y))) {
-                        Some(((ry, fy), y)) if fy < f => {
+                    match y.and_then(|y| Some((at(&y, Some(&t))?, y))) {
+                        Some(((ry, fy, ty), y)) if fy < f => {
                             small = if f - fy <= 1e-12 * (1.0 + f) {
                                 small + 1
                             } else {
                                 0
                             };
-                            (x, res, f, lam) = (y, ry, fy, (lam / 3.0).max(1e-12));
+                            (x, res, f, lam, t) = (y, ry, fy, (lam / 3.0).max(1e-12), ty);
                             break;
                         }
                         _ => {
@@ -791,17 +901,26 @@ fn calibrate(d: &Series, r: Rung, x: &Fixed, below: &[(&Fit, Rung)]) -> Fit {
 /// exact throughout; then `choose`.
 fn certify(d: &Series, r: Rung, x: &Fixed, f: Fit) -> Fit {
     let full = |v: &[f64]| [&v[..1], &[1e6], &v[1..]].concat();
-    let at = |v: &[f64]| {
+    let l = Ell::new(d, x);
+    // bin values at v, with (u, phi) from g if made at the same mu0, kappa and t_half;
+    // and the (u, phi) used
+    let at = |v: &[f64], g: Option<&Grown>| {
         let (s, n) = split(&full(v), r);
-        bins(d, &s, &n, x, false)
+        let key = [s.mu0, s.kappa, n.t_half].map(f64::to_bits);
+        let g = g.filter(|g| g.0 == key).cloned();
+        let g = g.unwrap_or_else(|| grown(d, &s, n.t_half));
+        (bins_with(d, &s, &n, x, false, &l, Some(&g)), g)
     };
     let k: Vec<usize> = coords(r).into_iter().filter(|&j| j != 1).collect();
     let pts = par(f.xs.iter().map(|e| {
         let k = &k;
         move || {
             let v = [&e[..1], &e[2..]].concat();
-            let r = |v: &[f64]| resid(d, at(v).as_deref(), x.s);
-            let (v, c, p) = polish(r, k, &v, chi2(d, at(&v).as_deref(), x.s));
+            let r = |v: &[f64], g: Option<&Grown>| {
+                let (c, g) = at(v, g);
+                Some((resid(d, c.as_deref(), x.s)?, g))
+            };
+            let (v, c, p) = polish_with(r, k, &v, chi2(d, at(&v, None).0.as_deref(), x.s));
             (full(&v), c, p)
         }
     }));
@@ -1269,10 +1388,17 @@ fn recovery(beta: f64, seed: u64, reps: usize, approx: bool) -> Vec<Ladder> {
 fn main() -> Result<(), String> {
     let args: Vec<String> = std::env::args().skip(1).collect();
     match &args[..] {
+        [cmd, rest @ ..] if cmd == "study" => return driver::study::main(rest),
         [] => {}
         [cmd, dir] if cmd == "check" => return data::check(dir),
         [cmd, dir] if cmd == "run" => return driver::run(dir).map(|out| print!("{out}")),
-        _ => return Err("usage: ros-photon-sim [check <dir> | run <dir>]".into()),
+        [cmd, dir] if cmd == "exclusion" => {
+            let out = driver::program(dir, driver::RECORD);
+            return out.map(|out| print!("{out}"));
+        }
+        _ => {
+            return Err("usage: ros-photon-sim [check <dir> | run <dir> | exclusion <dir>]".into());
+        }
     }
     println!("approximate search (Gauss-Legendre on 300 s, A2.13) with the control of A2.15;");
     println!("no q: an exact bin value not finite or not positive, or an approximate value NaN");
@@ -1859,6 +1985,170 @@ mod tests {
             for (a, b) in a.iter().zip(&b) {
                 assert!((a - b).abs() <= 1e-9 * b, "{a} {b}");
             }
+        }
+    }
+
+    /// `growth` as it was before its terms in the shape alone were hoisted.
+    fn growth_old(t: f64, s: &Shape, t_half: f64, w: &mut (f64, f64, f64)) -> (f64, f64) {
+        let b = 1.0 / (1.0 + s.kappa);
+        let a = s.kappa * b;
+        let r = -LN_2 * b + s.mu0 * (t - t_half);
+        if r >= 745.0 * a || r <= -745.0 {
+            *w = COLD;
+            return if r > -745.0 { (1.0, 0.0) } else { (0.0, 1.0) };
+        }
+        if a == 0.0 {
+            return (r.exp(), 1.0);
+        }
+        let cold = || match r < 0.0 {
+            true => r,
+            false => {
+                let lc = (0.5 * b).ln() - a.ln(); // ln c; c itself can overflow
+                let lower = if lc > 1.0 { lc - lc.ln() } else { 0.0 };
+                (r / a).max(lower)
+            }
+        };
+        let warm = w.0 + (r - w.1) / (a + b * w.2);
+        for z0 in [warm, f64::NAN] {
+            let mut z = if z0.is_finite() { z0 } else { cold() };
+            for _ in 0..100 {
+                let e = (-z.abs()).exp();
+                let (u, v) = if z >= 0.0 { (1.0, e) } else { (e, 1.0) };
+                let (u, v) = (u / (1.0 + e), v / (1.0 + e)); // u and 1 - u
+                let dz = (a * z - b * ((-z).max(0.0) + e.ln_1p()) - r) / (a + b * v);
+                z -= dz;
+                if dz.abs() <= 1e-7f64.max(1e-12 * z.abs()) {
+                    let (u, v) = (u - u * v * dz, v + u * v * dz); // to first order in dz
+                    *w = (z, r, v);
+                    return (u, v / (a + b * v));
+                }
+            }
+        }
+        *w = COLD;
+        (f64::NAN, f64::NAN)
+    }
+
+    /// `bins` as it was before l(t) and (u, phi) were tabulated.
+    fn bins_old(d: &Series, s: &Shape, n: &Nuisance, x: &Fixed, approx: bool) -> Option<Vec<f64>> {
+        if !(s.mu0 > 0.0
+            && s.kappa >= 0.0
+            && (0.0..=1.0).contains(&s.c_mu)
+            && n.a >= 0.0
+            && n.g >= 0.0)
+        {
+            return None;
+        }
+        let approx = approx && d.approx; // never on a series read from a file (A2.16)
+        let mut w = COLD;
+        let mut c = |t: f64, o: f64| rate(t, o, growth_old(t, s, n.t_half, &mut w), s, n, x);
+        let sec = |j: usize| (j as f64 + 0.5) / 3600.0;
+        let mean = |r: &Vec<(usize, f64)>| {
+            let (mut sum, mut k) = (0.0, 0);
+            while k < r.len() {
+                if !(approx && r.get(k + 299).is_some_and(|e| e.0 == r[k].0 + 299)) {
+                    sum += c(sec(r[k].0), r[k].1);
+                    k += 1;
+                    continue;
+                }
+                let (mut g3, mut g2) = (0.0, 0.0);
+                for (node, w3, w2) in GL {
+                    let tau = 149.5 + 150.0 * node; // seconds after the centre of row k
+                    let (m, f) = (tau as usize, tau.fract());
+                    let o = r[k + m].1 + f * (r[k + m + 1].1 - r[k + m].1);
+                    let v = c(sec(r[k].0) + tau / 3600.0, o);
+                    (g3, g2) = (g3 + w3 * v, g2 + w2 * v);
+                }
+                sum += match (g3 - g2).abs() <= 0.01 * ETA * (g3 / r.len() as f64).sqrt() {
+                    true => 300.0 * g3,
+                    false => r[k..k + 300].iter().map(|e| c(sec(e.0), e.1)).sum(),
+                };
+                k += 300;
+            }
+            sum / r.len() as f64
+        };
+        Some(d.sec.iter().map(mean).collect())
+    }
+
+    #[test]
+    fn tabulated_bins_equal_the_plain_solve_to_the_bit() {
+        let mut d = awkward();
+        d.approx = true; // blocks of 300 s beside gaps, some failing at small kappa
+        let x = &TRUTH_FIXED;
+        for (mu0, kappa, c_mu, beta, t_half) in [
+            (0.4, 0.5, 0.9, 0.0, 6.0),
+            (0.4, 0.0, 0.9, 1.3, 5.0),
+            (0.7, 1e-3, 0.6, -0.8, 7.2),
+            (0.2, 40.0, 0.0, 2.0, 9.0),
+            (0.4, 1e-9, 0.9, 0.5, 6.3),
+            (30.0, 1e6, 0.5, 0.0, 6.0),
+        ] {
+            let s = Shape {
+                mu0,
+                kappa,
+                c_mu,
+                beta,
+            };
+            let n = Nuisance {
+                a: 300.0,
+                g: 1200.0,
+                t_half,
+            };
+            let bits =
+                |v: Option<Vec<f64>>| v.unwrap().iter().map(|v| v.to_bits()).collect::<Vec<_>>();
+            for approx in [true, false] {
+                let old = bits(bins_old(&d, &s, &n, x, approx));
+                assert_eq!(bits(bins(&d, &s, &n, x, approx)), old);
+            }
+            let (l, g) = (Ell::new(&d, x), grown(&d, &s, t_half));
+            let old = bits(bins_old(&d, &s, &n, x, false));
+            assert_eq!(bits(bins_with(&d, &s, &n, x, false, &l, Some(&g))), old);
+            // every (u, phi) of the table: one chain from COLD over all bins in file order
+            let (mut w, ug) = (COLD, |(u, phi): (f64, f64)| (u.to_bits(), phi.to_bits()));
+            let mut old = |j: usize| ug(growth_old((j as f64 + 0.5) / 3600.0, &s, t_half, &mut w));
+            let old: Vec<Vec<_>> = d
+                .sec
+                .iter()
+                .map(|r| r.iter().map(|e| old(e.0)).collect())
+                .collect();
+            let got: Vec<Vec<_>> =
+                g.1.iter()
+                    .map(|r| r.iter().map(|&e| ug(e)).collect())
+                    .collect();
+            assert_eq!(got, old);
+        }
+    }
+
+    #[test]
+    fn certify_equals_the_uncached_polish_to_the_bit() {
+        let (d, x) = (run_a(false), &TRUTH_FIXED);
+        let xs = vec![
+            vec![0.5, 1e6, 0.8, 0.2, 120.0, 900.0, 11.0],
+            vec![0.3, 50.0, 0.6, -0.1, 80.0, 1100.0, 13.0],
+        ];
+        let f = Fit {
+            xs: xs.clone(),
+            chi2: f64::INFINITY,
+            ..Fit::default()
+        };
+        let c = certify(&d, L2, x, f);
+        let c = if c.certified { c } else { *c.alt.unwrap() };
+        // the certificate fit as it was before (u, phi) were handed on: plain `polish`
+        let full = |v: &[f64]| [&v[..1], &[1e6], &v[1..]].concat();
+        let at = |v: &[f64]| {
+            let (s, n) = split(&full(v), L2);
+            bins_old(&d, &s, &n, x, false)
+        };
+        let k: Vec<usize> = coords(L2).into_iter().filter(|&j| j != 1).collect();
+        let bits = |v: &[f64]| v.iter().map(|v| v.to_bits()).collect::<Vec<_>>();
+        for (i, e) in xs.iter().enumerate() {
+            let v = [&e[..1], &e[2..]].concat();
+            let r = |v: &[f64]| resid(&d, at(v).as_deref(), x.s);
+            let (v, f, p) = polish(r, &k, &v, chi2(&d, at(&v).as_deref(), x.s));
+            assert_eq!(bits(&c.xs[i]), bits(&full(&v)));
+            assert_eq!(
+                (c.ends[i].to_bits(), c.ps[i].to_bits()),
+                (f.to_bits(), p.to_bits())
+            );
         }
     }
 
