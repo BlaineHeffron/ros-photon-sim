@@ -1,0 +1,11 @@
+   Compiling zerocopy v0.8.66
+   Compiling autocfg v1.5.1
+   Compiling libm v0.2.16
+   Compiling rand_core v0.9.5
+   Compiling ros-photon-sim v0.1.0 (<worktree>)
+   Compiling num-traits v0.2.19
+   Compiling ppv-lite86 v0.2.21
+   Compiling rand_chacha v0.9.0
+   Compiling rand v0.9.5
+   Compiling rand_distr v0.5.1
+    Finished `release` profile [optimized] target(s) in 9.03s

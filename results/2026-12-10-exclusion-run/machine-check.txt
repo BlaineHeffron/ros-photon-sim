@@ -1,0 +1,10 @@
+Machine check (step 3), from the worktree root, with the binary of the build; reads no file of the dataset. Run 2026-12-10 after the build.
+
+nice -n 19 taskset -c 0-3 ./target/release/ros-photon-sim study run D1-b 0 2 2>/dev/null | cmp - <(head -n 3 docs/exclusion-study/out/run-D1-b.tsv)
+  exit status 0, no output
+nice -n 19 taskset -c 0-3 ./target/release/ros-photon-sim study run U14-0 0 2 2>/dev/null | cmp - <(head -n 3 docs/exclusion-study/out/run-U14-0.tsv)
+  exit status 0, no output
+nice -n 19 taskset -c 0-3 ./target/release/ros-photon-sim study run Q14 0 2 2>/dev/null | cmp - <(head -n 3 docs/exclusion-study/out/run-Q14.tsv)
+  exit status 0, no output
+
+All three identical.
