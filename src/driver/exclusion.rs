@@ -585,7 +585,7 @@ fn gate(base: &[(Step, Step)]) -> Result<(), String> {
 
 /// The check of Section 4.3 (A4.3) on exact calibration fits, as Ladder::check makes it: the
 /// second fit took its nested start from the first, every later one from the second; a fit
-/// above the one it started from is a fault and stops the program.
+/// above the one it started from is a fault of the program and ends it (A4.3).
 fn nested(what: &str, fits: &[(&str, &Fit)]) -> Result<(), String> {
     for (i, (up, u)) in fits.iter().enumerate().skip(1) {
         let (down, d) = fits[usize::from(i > 1)];
@@ -596,7 +596,7 @@ fn nested(what: &str, fits: &[(&str, &Fit)]) -> Result<(), String> {
                 up.to_string()
             };
             return Err(format!(
-                "{STOP}: the check of Section 4.3 failed, {what}: the {up} fit has chi2 {}, above the {} of the {down} fit it took a nested start from",
+                "the check of Section 4.3 failed, {what}: the {up} fit has chi2 {}, above the {} of the {down} fit it took a nested start from",
                 u.searched(),
                 d.chi2
             ));
@@ -1137,9 +1137,7 @@ mod tests {
         let fits = [("L0", &l0), ("L1", &l1), ("own", &own)];
         assert!(nested("x", &fits).is_ok());
         let e = nested("x", &[fits[0], fits[1], fits[2], ("cubic", &cub)]).unwrap_err();
-        let want = format!(
-            "{STOP}: the check of Section 4.3 failed, x: the L2 cubic fit has chi2 9.5, above the 9 of the L1 fit it took a nested start from"
-        );
+        let want = "the check of Section 4.3 failed, x: the L2 cubic fit has chi2 9.5, above the 9 of the L1 fit it took a nested start from";
         assert_eq!(e, want);
         let e = nested("x", &[("L0", &l1), ("L1", &l0)]).unwrap_err();
         assert!(e.ends_with(

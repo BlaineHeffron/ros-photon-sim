@@ -1499,11 +1499,13 @@ mod tests {
             let head = lines.next().unwrap();
             let row = lines.nth(j).unwrap();
             assert_eq!(row[1], j.to_string());
-            // (a) exact where no search is involved; (b) a tolerance where a fit's search
-            // ends, the study's approximate, the program's exact (R-5)
+            // (a) exact where no fit is involved; (a') 1e-6 where only the S2 fit is, whose
+            // exact search ends a few bits apart on other machines; (b) a tolerance where a
+            // fit's search ends, the study's approximate, the program's exact (R-5)
             let exact = [
-                "S2_", "t_d_", "B_", "t_up_", "delta_", "n_", "D_", "Om_", "T_D_",
+                "S2_t0", "S2_s", "t_d_", "B_", "t_up_", "delta_", "n_", "Om_",
             ];
+            let s2 = ["S2_F", "S2_T_e", "S2_rms", "D_", "T_D_"];
             let skip = [
                 "arm",
                 "rep",
@@ -1519,7 +1521,11 @@ mod tests {
                     continue;
                 }
                 let got = printed(&out, n)[0];
-                let tol = if n.contains("chi2") { 1e-4 } else { 1e-3 };
+                let tol = match (s2.iter().any(|p| n.starts_with(p)), n.contains("chi2")) {
+                    (true, _) => 1e-6,
+                    (_, true) => 1e-4,
+                    _ => 1e-3,
+                };
                 let ok = match (
                     exact.iter().any(|p| n.starts_with(p)),
                     got.parse::<f64>(),
@@ -1549,6 +1555,7 @@ mod tests {
                 let (c, zw) = (printed(&out, rule.0), z(i, &s));
                 let z_ok = match (c[2].parse::<f64>(), &zw) {
                     (Ok(g), Ok(w)) if i < 4 => (g - w).abs() <= 1e-3 * w.abs().max(1.0),
+                    (Ok(g), Ok(w)) if i == 6 => (g - w).abs() <= 1e-6 * w.abs().max(1.0),
                     _ => c[2] == text(&zw),
                 };
                 assert!(z_ok, "{}: Z {} against {zw:?}", rule.0, c[2]);
