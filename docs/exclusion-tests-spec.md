@@ -369,8 +369,6 @@ With the recorded t_d, B_c holds every kept bin of run c, and the fits of P-A on
 
 ## 10. Amendment log
 
-Empty. No amendment has been made.
-
 The rules of the spec for choosing a reading (Section 12, Amendment 1) are adopted. They are quoted as written there:
 
 - "R1. Where the text of the specification settles the point, the text stands. A number that the text relays as a description does not override a rule that the text states."
@@ -379,6 +377,40 @@ The rules of the spec for choosing a reading (Section 12, Amendment 1) are adopt
 - "R4. No reading was chosen for its expected effect on a prediction of Section 6. Where the direction of an effect on a test is known, the body text states it (A1.6, A1.19, A1.23)."
 
 How they read here. In R1, "the specification" is this document; where it is silent and reuses a rule of the spec, the spec's text stands. In R2, the merged code is the code of Section 5, step 5, and the reading must have been taken before the run of Section 7; its second and third sentences describe the first specification and have no counterpart here. In R4, "a prediction of Section 6" is a rule of Section 3. Every amendment is dated, says what was known when it was written, and names the alternative not taken. After the run of Section 7 no amendment changes a definition, a cut or a rule of Sections 3 and 5; a later amendment can only correct a statement of fact.
+
+### Amendment 1, 2026-12-09: the cuts and the demotions of the synthetic study
+
+**What it does.** It records what Section 5, step 4, names: the cut of each rule and whether the rule is demoted, with the reason. It changes no definition, rule, prediction or procedure of this document, and no text outside this section. The Status line describes the document as written on 2026-12-04; the cuts it says are not yet fixed are those below.
+
+**Source.** The synthetic study of Section 6, planned in [exclusion-study/PLAN.md](exclusion-study/PLAN.md) and reported in [exclusion-study/REPORT.md](exclusion-study/REPORT.md). Every number below is taken from [exclusion-study/out/TABLES.md](exclusion-study/out/TABLES.md), made once by `study tab` and the source of every number of the report; "part" names a part of TABLES.md. The report gives rates to three digits, TABLES.md to four; the four are used here. The outputs and the report were committed at 901a79e22c57d4f4b54da348310d01c53a060a74 on the branch study/exclusion-join and are brought here unchanged. By REPORT.md §8.1, every binary of the study was built from commit 43e5a951459a6cda4314e0b7aad0d9d2e7b44829 (branch study/exclusion-synthetic) with `cargo build --release --locked`; the binary that ran `study tab` has SHA-256 591e7ce1b0a6e556b6351b54e53c02089932e13ae10025b360d7cb9c3bbf7d8d, and the cloud sessions that made the base, run and rerun files built one with SHA-256 c92e5fd077e1b4975d4dc4e962f5b9b8d3b55fe74282780aa0f277d7593838e1. They are builds on different machines; the identity checks of REPORT.md §8.2 are on their outputs. That code is not on main; it is step 5 of Section 5.
+
+**What the values are.** Every value is from synthetic series made by the generator of plan §2; no real file was read for the study. The generator is a hypothesis, not evidence, and each cut is the output of the procedure of Section 5 on it: it rests on the settings of plan §2 and §3 and of plan Changes 3 and 4, with their labels, and is no better supported than they are. Post hoc: the base truth and the SD of the floor error are fitted values of the runs whose outcome prompted the document (Section 6.1). The settings of kinds U and M in the test pass were chosen post hoc, after the record was read and after the probe pass of the 13 first settings was seen (plan Changes 3 and 4). The values say what the rules do on the simulator's arms. They say nothing about any measurement, and none is an estimate of an effect.
+
+**Arms.** The test pass had 60 arms (TABLES.md, opening): 43 admissible arms, D1-0, D1-b, D3-0, D3-b and 39 of kinds U and M, and 17 probe-admissible arms Q. U23-b, U24-b and M8-b are probe-admissible, failed the check of Section 6.1 (REPORT.md §2.3) and were not run. Every rule has at least one admissible null arm and one admissible designated arm.
+
+**Fireability** (part 2). No rule is demoted for fireability. The fewest replicates that can fire in an admissible null arm, against the 16 of Section 5: A-1 254 (M7-0); B-1 296 (U14-0); G-1 296 (U14-b); G-2 296 (U14-0); C-1 300; C-2 300; D-1 222 (Q27).
+
+**Cuts and demotions.** Cuts from part 3; demotions and their reasons from part 5, which follow from the counts of part 4 under the demotion rule of Section 5 and plan §7.5.
+
+| Rule | 15-of-300 value | Cut | Demoted | Reason |
+|---|---|---|---|---|
+| A-1 | 1.406654293807824 | 1.406654293807824 | yes | false-negative rate 0.8667 in D1-b and 0.8633 in D3-b, its two admissible designated arms |
+| B-1 | 0.352129449558022 | 0.352129449558022 | yes | false-negative rate above 0.20 in all 20 admissible designated arms, from 0.6533 (U28-b) to 0.8233 (U21-b) |
+| G-1 | 0.3119651051998407 | 0.3119651051998407 | yes | false-negative rate above 0.20 in all 23 admissible designated arms, from 0.8467 (U28-0) to 0.9533 (U25-0) |
+| G-2 | 0.31359825941422603 | 0.31359825941422603 | yes | false-negative rate above 0.20 in all 20 admissible designated arms, from 0.6367 (U28-b) to 0.8333 (U20-b and U21-b) |
+| C-1 | 9 | 9 steps | yes | false-negative rate 0.6533 in D1-0, 0.6500 in D1-b, 0.7467 in D3-0 and 0.7833 in D3-b, its four designated arms |
+| C-2 | 9 (c_C) | 9 steps | yes | false-positive rate 0.2167 in D1-0, 0.2400 in D1-b, 0.3300 in D3-0 and 0.3300 in D3-b, its four null arms; false-negative rate above 0.20 in 29 of its 32 admissible designated arms, from 0.2033 (U17-0) to 0.3600 (U26-b) |
+| D-1 | -0.0069980423222649624 | 0 | no | see below |
+
+At its cut, no rule but C-2 has a null arm with more than 15 of 300 firing (part 4). Each demotion is by the rates; none is by fireability or by a missing arm.
+
+**D-1.** Its 15-of-300 value is -0.0069980423222649624; the cut is the larger of 0 and that value, so 0 (Section 5; part 3). At the cut its null arms, the 17 arms Q, fire in 0 to 11 of 300, the most being Q28 at 11/300 = 0.0367 (part 4). Its 43 admissible designated arms fire in 243 to 272 of 300; the fewest, U16-b at 243/300 = 0.8100, give the largest false-negative rate, 0.190 (REPORT.md §1), against the limit 0.20. The rates "are applied as observed" with no allowance for sampling error (Section 5; plan §7.5), so D-1 is not demoted.
+
+**What follows.** D-1 is the one rule not demoted. Section 7.1: "The run is made if at least one rule survives the study, that is, is not demoted (Section 5)." For the other six, Section 5: "A demoted rule is still computed in the run of Section 7 and its statistics are printed. It removes no candidate and yields no statement."
+
+**State of knowledge.** This amendment was written after the study was run and reported, with all its outputs known. Its writer read this document, PLAN.md, REPORT.md and the opening and parts 1 to 5 of TABLES.md, and checked each demotion against the counts of part 4. The writer opened no file of the dataset, ran no command of the study, and ran no program on a file of the dataset; the outputs are taken as committed, not made again.
+
+**Alternative not taken.** No cut or demotion here is a choice: each follows from Section 5 and the counts of TABLES.md. The one point where another course could be argued is D-1, whose largest false-negative rate, 0.190, is within one standard error (0.023 at 0.20, Section 5) of the limit. Reading it with an allowance for sampling error, which would leave D-1's standing open, was not taken: Section 5 and plan §7.5 exclude it.
 
 ## Appendix B. The three statistics of the probe-w report
 
