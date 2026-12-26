@@ -655,4 +655,4 @@ Lookups of papers already in the ledger; no new sources were sought.
 | L7 | paper-search (NASA ADS, cap 5) | `Organ chemiluminescence: noninvasive assay for oxidative radical reactions` | 1 | Boveris1980 abstract read |
 | L8 | paper-search (DOI records) | Watanabe1993, Salvador1995, Antunes1996 | 1 each | records only, no abstract |
 
-Open PDFs read in part: Dlask2019, Kobayashi2014 and Oros2018 (detectors and dark counts, C47 and C50). Bereta2021, Burgos2017 and Vahalova2021 did not open to a scripted request. Locators for those three, for the three papers of L8 and for the six models of C22 rest on readings already recorded in this ledger and in `review/prior-work.md`.
+Open PDFs read in part: Dlask2019, Kobayashi2014 and Oros2018 (detectors and dark counts, C33, C47 and C50). Bereta2021, Burgos2017 and Vahalova2021 did not open to a scripted request. Locators for those three, for the three papers of L8 and for the six models of C22 rest on readings already recorded in this ledger and in `review/prior-work.md`.
