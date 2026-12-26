@@ -630,3 +630,29 @@ Also run (lookups, not searches): Europe PMC DOI lookups for PMCIDs; Crossref pe
 - kLa effect of ethanol or PPG in bubble-aerated stirred yeast vessels with numbers: not found in 111 screened records (Q4, Q8, Q9, Q11, Q19, Q20, Q25). 10.1016/j.bej.2022.108505 returned HTTP 403 and was not read.
 - A documented explanation of a DO rise during exponential growth at constant gas flow and stirring: not found in 61 screened records (Q5, Q18, Q24, Q25).
 - Q7 returned an HTML error page and is counted as 0 screened.
+
+## V4. Source check for ledger rows C02, C38 and C41 (2026-12-25)
+
+Lookups of papers already in the ledger; no new sources were sought.
+
+| ID | Source | Query | Returned | Outcome |
+|---|---|---|---:|---|
+| L1 | paper-search (Europe PMC, OpenAlex, Crossref; cap 8) | `10.1016/j.jphotobiol.2026.113585` | 1 | Mould2026 abstract read: doxorubicin raised emission in MCF10A cells |
+| L2 | paper-search (Europe PMC, cap 4; OpenAlex, cap 4) | `Excited singlet molecular O2 is generated enzymatically from excited carbonyls in the dark` | 4; 4 | Mano2014 record only |
+
+The open PDFs of Mano2014 and Mould2026 did not open to a scripted request in this check. The Mano2014 locator added to C02 therefore rests on the reading already recorded for C06.
+
+## V5. Source check for collective locators (2026-12-25)
+
+Lookups of papers already in the ledger; no new sources were sought.
+
+| ID | Source | Query | Returned | Outcome |
+|---|---|---|---:|---|
+| L3 | paper-search (Europe PMC, DOI lookup) | `10.1111/j.1432-1033.1981.tb05640.x` | 1 | Cadenas1981hep abstract read |
+| L4 | paper-search (DOI record) | `10.1042/bj1980645` | 1 | Cadenas1981brain abstract read |
+| L5 | paper-search (Europe PMC, DOI lookup) | `10.1042/bj1840149` | 1 | Lloyd1979 abstract read |
+| L6 | paper-search (DOI record) | `10.1016/j.jphotobiol.2026.113585` | 1 | Mould2026 abstract read |
+| L7 | paper-search (NASA ADS, cap 5) | `Organ chemiluminescence: noninvasive assay for oxidative radical reactions` | 1 | Boveris1980 abstract read |
+| L8 | paper-search (DOI records) | Watanabe1993, Salvador1995, Antunes1996 | 1 each | records only, no abstract |
+
+Open PDFs read in part: Dlask2019, Kobayashi2014 and Oros2018 (detectors and dark counts, C33, C47 and C50). Bereta2021, Burgos2017 and Vahalova2021 did not open to a scripted request. Locators for those three, for the three papers of L8 and for the six models of C22 rest on readings already recorded in this ledger and in `review/prior-work.md`.
