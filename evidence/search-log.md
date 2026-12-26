@@ -648,9 +648,9 @@ Lookups of papers already in the ledger; no new sources were sought.
 
 | ID | Source | Query | Returned | Outcome |
 |---|---|---|---:|---|
-| L3 | paper-search (DOI record) | `10.1111/j.1432-1033.1981.tb05640.x` | 1 | Cadenas1981hep abstract read |
+| L3 | paper-search (Europe PMC, DOI lookup) | `10.1111/j.1432-1033.1981.tb05640.x` | 1 | Cadenas1981hep abstract read |
 | L4 | paper-search (DOI record) | `10.1042/bj1980645` | 1 | Cadenas1981brain abstract read |
-| L5 | paper-search (DOI record) | `10.1042/bj1840149` | 1 | Lloyd1979 abstract read |
+| L5 | paper-search (Europe PMC, DOI lookup) | `10.1042/bj1840149` | 1 | Lloyd1979 abstract read |
 | L6 | paper-search (DOI record) | `10.1016/j.jphotobiol.2026.113585` | 1 | Mould2026 abstract read |
 | L7 | paper-search (NASA ADS, cap 5) | `Organ chemiluminescence: noninvasive assay for oxidative radical reactions` | 1 | Boveris1980 abstract read |
 | L8 | paper-search (DOI records) | Watanabe1993, Salvador1995, Antunes1996 | 1 each | records only, no abstract |
