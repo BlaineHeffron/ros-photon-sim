@@ -234,7 +234,7 @@ The deposits found with time-resolved emission and an intervention are (C38):
 
 - **Yeast:** Fenton, ascorbate and glucose [Vahalova2020data].
 - **Leaf:** wounding under air or N₂ [Oros2018data].
-- **Mammalian cell lines:** doxorubicin, per the abstract [Mould2026data].
+- **Mammalian cell lines:** doxorubicin, per the abstract [Mould2026].
 
 Dlask et al. deposit mung-bean counts together with matching detector-noise runs, without an intervention [Dlask2019].
 
