@@ -641,3 +641,18 @@ Lookups of papers already in the ledger; no new sources were sought.
 | L2 | paper-search (Europe PMC, cap 4; OpenAlex, cap 4) | `Excited singlet molecular O2 is generated enzymatically from excited carbonyls in the dark` | 4; 4 | Mano2014 record only |
 
 The open PDFs of Mano2014 and Mould2026 did not open to a scripted request in this check. The Mano2014 locator added to C02 therefore rests on the reading already recorded for C06.
+
+## V5. Source check for collective locators (2026-12-25)
+
+Lookups of papers already in the ledger; no new sources were sought.
+
+| ID | Source | Query | Returned | Outcome |
+|---|---|---|---:|---|
+| L3 | paper-search (DOI record) | `10.1111/j.1432-1033.1981.tb05640.x` | 1 | Cadenas1981hep abstract read |
+| L4 | paper-search (DOI record) | `10.1042/bj1980645` | 1 | Cadenas1981brain abstract read |
+| L5 | paper-search (DOI record) | `10.1042/bj1840149` | 1 | Lloyd1979 abstract read |
+| L6 | paper-search (DOI record) | `10.1016/j.jphotobiol.2026.113585` | 1 | Mould2026 abstract read |
+| L7 | paper-search (NASA ADS, cap 5) | `Organ chemiluminescence: noninvasive assay for oxidative radical reactions` | 1 | Boveris1980 abstract read |
+| L8 | paper-search (DOI records) | Watanabe1993, Salvador1995, Antunes1996 | 1 each | records only, no abstract |
+
+Open PDFs read in part: Dlask2019, Kobayashi2014 and Oros2018 (detectors and dark counts, C47 and C50). Bereta2021, Burgos2017 and Vahalova2021 did not open to a scripted request. Locators for those three, for the three papers of L8 and for the six models of C22 rest on readings already recorded in this ledger and in `review/prior-work.md`.
